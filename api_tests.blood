@@ -154,3 +154,13 @@ test "search JSON decodes shows and episodes" {
     if decoded.shows is .Some(shows) { assert shows.items.len() == 1 } else { assert false }
     if decoded.episodes is .Some(episodes) { assert episodes.items.len() == 1 } else { assert false }
 }
+
+test "saved track conversion marks tracks as liked" {
+    let page = SpotifySavedTracksPage {
+        items: [SpotifySavedTrack { track: .Some(SpotifyTrackObject { id: "saved", uri: "spotify:track:saved", name: "Saved" }) }]
+    }
+    let out: Vec<Track> = []
+    append_saved_page(mut out, page)
+    assert out.len() == 1
+    assert out[0].liked
+}

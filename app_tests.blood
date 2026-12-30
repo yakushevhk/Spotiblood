@@ -41,3 +41,15 @@ test "queue track inserts after the current song" {
     assert s.queue[1].id == "shadows"
     let _ = move returned
 }
+
+test "artist page finds liked songs by that artist" {
+    let tracks = [
+        Track { id: "one", uri: "spotify:track:one", name: "One", artists: "Bonobo", album: "A", duration_ms: 1, liked: true },
+        Track { id: "two", uri: "spotify:track:two", name: "Two", artists: "Bonobo, Guest", album: "B", duration_ms: 1, liked: true },
+        Track { id: "three", uri: "spotify:track:three", name: "Three", artists: "Bonobo", album: "C", duration_ms: 1, liked: false },
+    ]
+    let found = liked_tracks_for_artist(tracks, "Bonobo")
+    assert found.len() == 2
+    assert found[0].id == "one"
+    assert found[1].id == "two"
+}

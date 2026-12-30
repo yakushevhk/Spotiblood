@@ -507,7 +507,11 @@ pub fn fetch_playlists(token: str) -> Vec<Playlist> needs { http.Client } fails 
 
 pub fn append_saved_page(mut out: Vec<Track>, page: SpotifySavedTracksPage) {
     for item in page.items {
-        if item.track is .Some(track) { out.push(track_from_spotify(track.clone())) }
+        if item.track is .Some(track) {
+            let converted = track_from_spotify(track.clone())
+            converted.liked = true
+            out.push(converted)
+        }
     }
 }
 

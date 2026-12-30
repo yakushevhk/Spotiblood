@@ -577,6 +577,15 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn liked_tracks_for_artist(tracks: [Track], artist_name: str) -> Vec<Track> {
+    let out: Vec<Track> = []
+    if artist_name.is_empty() { return move out }
+    for track in tracks {
+        if track.artists.contains(artist_name) && track.liked { out.push(track.clone()) }
+    }
+    move out
+}
+
 pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
     let artist = find_artist_any(s, s.selected_artist)
     let rows = if s.signed_in && s.artist_tracks.len() > 0u64 { s.artist_tracks.clone() } else { s.tracks.clone() }
@@ -599,6 +608,13 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, "Popular", "Top tracks reported by Spotify")
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of()) }
+            }
+            let liked = liked_tracks_for_artist(s.tracks.view_of(), artist.name)
+            if liked.len() > 0u64 {
+                section_title(mut v, "Liked songs", "Your liked songs by this artist")
+                v.col("liked-rows", ui.Box { gap: 3.0 }) { mut v =>
+                    for i in 0..std.num.min<u64>(5u64, liked.len()) { track_row(mut v, liked[i], i, s.playback, false, s.covers.view_of()) }
+                }
             }
             if s.artist_albums.len() > 0u64 {
                 section_title(mut v, "Releases", "Albums and singles by this artist")
