@@ -109,3 +109,12 @@ test "playlist editing request bodies use Spotify's wire shape" {
     assert created.contains("\"name\":\"Mix\"")
     assert created.contains("\"public\":false")
 }
+
+test "top and recent playback JSON decode personal history" {
+    let top = std.json.decode<SpotifyTopTracksResponse>("{\"items\":[{\"id\":\"top\",\"uri\":\"spotify:track:top\",\"name\":\"Top\",\"duration_ms\":1000,\"explicit\":false,\"artists\":[]}]}")?
+    assert top.items.len() == 1
+    assert track_from_spotify(top.items[0].clone()).name == "Top"
+    let recent = std.json.decode<SpotifyRecentlyPlayedPage>("{\"items\":[{\"played_at\":\"2026-01-01T00:00:00Z\",\"track\":{\"id\":\"recent\",\"uri\":\"spotify:track:recent\",\"name\":\"Recent\",\"duration_ms\":2000,\"explicit\":false,\"artists\":[]}}]}")?
+    assert recent.items.len() == 1
+    if recent.items[0].track is .Some(track) { assert track.name == "Recent" } else { assert false }
+}

@@ -58,6 +58,8 @@ pub struct Bridge {
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
+    pub top_tracks: Vec<Track> = []
+    pub recent_tracks: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
     pub local_player_pid: u64 = 0
     pub revision: u64 = 0
@@ -85,6 +87,8 @@ pub struct BridgeView {
     pub devices: Vec<Device>
     pub playback: Playback
     pub queue: Vec<Track>
+    pub top_tracks: Vec<Track>
+    pub recent_tracks: Vec<Track>
     pub lyrics: Lyrics
     pub local_player_pid: u64
     pub revision: u64
@@ -113,6 +117,8 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         devices: b.devices.clone()
         playback: b.playback.clone()
         queue: b.queue.clone()
+        top_tracks: b.top_tracks.clone()
+        recent_tracks: b.recent_tracks.clone()
         lyrics: b.lyrics.clone()
         local_player_pid: b.local_player_pid
         revision: b.revision
@@ -199,7 +205,7 @@ pub fn mark_signed_out(raw: u64, status: str) {
     })
 }
 
-pub fn publish_account(raw: u64, profile_name: str, profile_id: str, tracks: Vec<Track>, playlists: Vec<Playlist>, albums: Vec<Album>, artists: Vec<Artist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
+pub fn publish_account(raw: u64, profile_name: str, profile_id: str, tracks: Vec<Track>, playlists: Vec<Playlist>, albums: Vec<Album>, artists: Vec<Artist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>, top_tracks: Vec<Track>, recent_tracks: Vec<Track>) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.profile_name = profile_name.clone()
         b.profile_id = profile_id.clone()
@@ -210,6 +216,8 @@ pub fn publish_account(raw: u64, profile_name: str, profile_id: str, tracks: Vec
         b.devices = devices.clone()
         b.playback = playback.clone()
         b.queue = queue.clone()
+        b.top_tracks = top_tracks.clone()
+        b.recent_tracks = recent_tracks.clone()
         b.signed_in = true
         b.busy = false
         b.status = "Connected to Spotify"
@@ -342,12 +350,16 @@ pub fn load_account(raw: u64, token: str) needs { http.Client, std.sys.Env, std.
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
     let queue = try { fetch_queue(token)? } catch { _err => [] }
+    let top_tracks = try { fetch_top_tracks(token)? } catch { _err => [] }
+    let recent_tracks = try { fetch_recently_played(token)? } catch { _err => [] }
     let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id.clone() })
     cache_playlist_covers(playlists.view_of(), 16u64)
     cache_track_covers(tracks.view_of(), 16u64)
     cache_album_covers(albums.view_of(), 12u64)
     cache_artist_covers(artists.view_of(), 12u64)
-    publish_account(raw, name, profile.id.clone(), tracks, playlists, albums, artists, devices, playback, queue)
+    cache_track_covers(top_tracks.view_of(), 10u64)
+    cache_track_covers(recent_tracks.view_of(), 10u64)
+    publish_account(raw, name, profile.id.clone(), tracks, playlists, albums, artists, devices, playback, queue, top_tracks, recent_tracks)
 }
 
 pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {

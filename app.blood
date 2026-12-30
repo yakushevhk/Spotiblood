@@ -53,6 +53,8 @@ pub struct AppState {
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
+    pub top_tracks: Vec<Track> = []
+    pub recent_tracks: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
@@ -336,6 +338,18 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
                     track_row(mut v, s.tracks[i], i, s.playback, false, s.covers.view_of())
+                }
+            }
+            if s.signed_in && s.top_tracks.len() > 0u64 {
+                section_title(mut v, "Your top tracks", "Most played over the last several months")
+                v.col("top-rows", ui.Box { gap: 3.0 }) { mut v =>
+                    for i in 0..std.num.min<u64>(5u64, s.top_tracks.len()) { track_row(mut v, s.top_tracks[i], i, s.playback, false, s.covers.view_of()) }
+                }
+            }
+            if s.signed_in && s.recent_tracks.len() > 0u64 {
+                section_title(mut v, "Recently played", "Jump back into what you just heard")
+                v.col("recent-rows", ui.Box { gap: 3.0 }) { mut v =>
+                    for i in 0..std.num.min<u64>(5u64, s.recent_tracks.len()) { track_row(mut v, s.recent_tracks[i], i, s.playback, false, s.covers.view_of()) }
                 }
             }
         }
@@ -864,6 +878,8 @@ pub fn sync_bridge(mut s: AppState) {
             s.devices = view.devices.clone()
             s.playback = view.playback.clone()
             s.queue = view.queue.clone()
+            s.top_tracks = view.top_tracks.clone()
+            s.recent_tracks = view.recent_tracks.clone()
             s.lyrics = view.lyrics.clone()
             s.local_player_pid = view.local_player_pid
         }

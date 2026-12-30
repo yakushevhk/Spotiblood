@@ -187,6 +187,24 @@ pub struct SpotifyArtistAlbumsPage {
     pub next: Option<str> = .None
 }
 
+
+@derive(std.Json)
+pub struct SpotifyTopTracksResponse {
+    pub items: Vec<SpotifyTrackObject> = []
+}
+
+@derive(std.Json)
+pub struct SpotifyRecentlyPlayedItem {
+    pub track: Option<SpotifyTrackObject> = .None
+    pub played_at: str = ""
+}
+
+@derive(std.Json)
+pub struct SpotifyRecentlyPlayedPage {
+    pub items: Vec<SpotifyRecentlyPlayedItem> = []
+    pub next: Option<str> = .None
+}
+
 @derive(std.Json)
 pub struct SpotifyDevice {
     pub id: Option<str> = .None
@@ -517,6 +535,22 @@ pub fn fetch_artist_albums(token: str, artist_id: str) -> Vec<Album> needs { htt
     let response = spotify_get<SpotifyArtistAlbumsPage>(token, api_url("/artists/$encoded/albums?include_groups=album,single&limit=30"))?
     let out: Vec<Album> = []
     for item in response.items { out.push(album_from_spotify(item.clone())) }
+    move out
+}
+
+pub fn fetch_top_tracks(token: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let response = spotify_get<SpotifyTopTracksResponse>(token, api_url("/me/top/tracks?limit=20&time_range=medium_term"))?
+    let out: Vec<Track> = []
+    for item in response.items { out.push(track_from_spotify(item.clone())) }
+    move out
+}
+
+pub fn fetch_recently_played(token: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let response = spotify_get<SpotifyRecentlyPlayedPage>(token, api_url("/me/player/recently-played?limit=20"))?
+    let out: Vec<Track> = []
+    for item in response.items {
+        if item.track is .Some(track) { out.push(track_from_spotify(track.clone())) }
+    }
     move out
 }
 
