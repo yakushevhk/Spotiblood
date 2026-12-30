@@ -385,13 +385,61 @@ pub fn show_card_row(mut v: ui.View<Msg>, key: str, shows: [PodcastShow], start:
     }
 }
 
+pub fn card_columns(width: f32) -> u64 {
+    let sidebar_w = if width < 700.0 { 62.0 } else { 254.0 }
+    let queue_w = if width >= 1200.0 { 306.0 } else { 0.0 }
+    let available = width - sidebar_w - queue_w - 70.0
+    if available >= 698.0 { return 4u64 }
+    if available >= 520.0 { return 3u64 }
+    if available >= 342.0 { return 2u64 }
+    1u64
+}
+
+pub fn playlist_cards_grid(mut v: ui.View<Msg>, key: str, playlists: [Playlist], covers: [UploadedCover]) {
+    let per = card_columns(v.width())
+    let start: u64 = 0u64
+    while start < playlists.len() {
+        let end = std.num.min<u64>(start + per, playlists.len())
+        card_row(mut v, "${key}-${start}", playlists, start, end, covers)
+        start = end
+    }
+}
+
+pub fn album_cards_grid(mut v: ui.View<Msg>, key: str, albums: [Album], covers: [UploadedCover]) {
+    let per = card_columns(v.width())
+    let start: u64 = 0u64
+    while start < albums.len() {
+        let end = std.num.min<u64>(start + per, albums.len())
+        album_card_row(mut v, "${key}-${start}", albums, start, end, covers)
+        start = end
+    }
+}
+
+pub fn artist_cards_grid(mut v: ui.View<Msg>, key: str, artists: [Artist], covers: [UploadedCover]) {
+    let per = card_columns(v.width())
+    let start: u64 = 0u64
+    while start < artists.len() {
+        let end = std.num.min<u64>(start + per, artists.len())
+        artist_card_row(mut v, "${key}-${start}", artists, start, end, covers)
+        start = end
+    }
+}
+
+pub fn show_cards_grid(mut v: ui.View<Msg>, key: str, shows: [PodcastShow], covers: [UploadedCover]) {
+    let per = card_columns(v.width())
+    let start: u64 = 0u64
+    while start < shows.len() {
+        let end = std.num.min<u64>(start + per, shows.len())
+        show_card_row(mut v, "${key}-${start}", shows, start, end, covers)
+        start = end
+    }
+}
+
 pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("home", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 22.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 22.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             section_title(mut v, "Good evening", "Your library, new releases and the queue are one keystroke away.")
-            let count = s.playlists.len()
-            card_row(mut v, "cards-a", s.playlists.view_of(), 0u64, std.num.min<u64>(4u64, count), s.covers.view_of())
-            if count > 4u64 { card_row(mut v, "cards-b", s.playlists.view_of(), 4u64, count, s.covers.view_of()) }
+            playlist_cards_grid(mut v, "cards", s.playlists.view_of(), s.covers.view_of())
             section_title(mut v, "Heavy rotation", "Tracks from the current collection")
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
@@ -415,6 +463,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false) {
+    let dense = compact || v.width() < 900.0
     let is_current = if playback.track is .Some(current) { current.id == track.id } else { false }
     let row_bg = if is_current { ui.Color.over_srgb(panel_soft(), spotify_green(), 0.10) } else { ui.Color.clear() }
     let row_st = v.style(ui.Style {
@@ -422,9 +471,9 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         radius: 8.0
         pad: ui.Insets.xy(9.0, 6.0)
     })
-    v.row_ix(ix, ui.Box { style: row_st, h: .Fixed(if compact { 52.0 } else { 60.0 }), align: .Center, gap: 12.0 }) { mut v =>
+    v.row_ix(ix, ui.Box { style: row_st, h: .Fixed(if dense { 52.0 } else { 60.0 }), align: .Center, gap: 12.0 }) { mut v =>
         v.on_right_click(.OpenTrackMenu { id: track.id.clone() })
-        cover_rect(mut v, "cover", track.cover, if compact { 38.0 } else { 46.0 }, uploaded_cover(covers, track.cover_url))
+        cover_rect(mut v, "cover", track.cover, if dense { 38.0 } else { 46.0 }, uploaded_cover(covers, track.cover_url))
         v.col("label", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             let name_color = if is_current { spotify_green() } else { text_main() }
             let title_st = font_style(mut v, 13.5, ui.FACE_SEMIBOLD, name_color)
@@ -433,11 +482,11 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
             let artist_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text_box("artist", artist, .Fill, .Fixed(18.0), artist_st)
         }
-        if !compact {
+        if !dense {
             let album_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text_box("album", track.album, .Fixed(210.0), .Fixed(20.0), album_st)
         }
-        if !compact {
+        if !dense {
             tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
             tiny_button(mut v, "copylink", "⧉", false, .CopyTrackLink { id: track.id.clone() })
             if playlist_target {
@@ -513,7 +562,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
     let shows = if s.signed_in { s.search_shows.clone() } else { s.shows.clone() }
     let episodes = if s.signed_in { s.search_episodes.clone() } else { [] }
     v.scroll("search-results", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             let plural = if results.len() == 1u64 { "" } else { "s" }
             section_title(mut v, "Search", "${results.len()} result$plural in the loaded library")
             if results.len() == 0u64 {
@@ -525,12 +574,11 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if albums.len() > 0u64 {
                 section_title(mut v, "Albums", "Open an album for its track listing")
-                album_card_row(mut v, "albums-a", albums.view_of(), 0u64, std.num.min<u64>(4u64, albums.len()), s.covers.view_of())
-                if albums.len() > 4u64 { album_card_row(mut v, "albums-b", albums.view_of(), 4u64, albums.len(), s.covers.view_of()) }
+                album_cards_grid(mut v, "albums", albums.view_of(), s.covers.view_of())
             }
             if artists.len() > 0u64 {
                 section_title(mut v, "Artists", "Open an artist for top tracks and releases")
-                artist_card_row(mut v, "artists-a", artists.view_of(), 0u64, std.num.min<u64>(4u64, artists.len()), s.covers.view_of())
+                artist_cards_grid(mut v, "artists", artists.view_of(), s.covers.view_of())
             }
             if episodes.len() > 0u64 {
                 section_title(mut v, "Episodes", "Podcast episodes matching your search")
@@ -540,7 +588,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if shows.len() > 0u64 {
                 section_title(mut v, "Podcasts", "Open a show for its episodes")
-                show_card_row(mut v, "shows-a", shows.view_of(), 0u64, std.num.min<u64>(4u64, shows.len()), s.covers.view_of())
+                show_cards_grid(mut v, "shows", shows.view_of(), s.covers.view_of())
             }
         }
     }
@@ -548,7 +596,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
 
 pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("library", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             section_title(mut v, "Your library", "Liked music, saved albums and followed artists")
             if s.signed_in {
                 let create_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line()) })
@@ -562,16 +610,15 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if s.albums.len() > 0u64 {
                 section_title(mut v, "Albums", "Saved albums in your Spotify library")
-                album_card_row(mut v, "albums-a", s.albums.view_of(), 0u64, std.num.min<u64>(4u64, s.albums.len()), s.covers.view_of())
-                if s.albums.len() > 4u64 { album_card_row(mut v, "albums-b", s.albums.view_of(), 4u64, s.albums.len(), s.covers.view_of()) }
+                album_cards_grid(mut v, "library-albums", s.albums.view_of(), s.covers.view_of())
             }
             if s.artists.len() > 0u64 {
                 section_title(mut v, "Artists", "Artists you follow")
-                artist_card_row(mut v, "artists-a", s.artists.view_of(), 0u64, std.num.min<u64>(4u64, s.artists.len()), s.covers.view_of())
+                artist_cards_grid(mut v, "library-artists", s.artists.view_of(), s.covers.view_of())
             }
             if s.shows.len() > 0u64 {
                 section_title(mut v, "Podcasts", "Shows saved in your Spotify library")
-                show_card_row(mut v, "shows-a", s.shows.view_of(), 0u64, std.num.min<u64>(4u64, s.shows.len()), s.covers.view_of())
+                show_cards_grid(mut v, "library-shows", s.shows.view_of(), s.covers.view_of())
             }
             if s.local_tracks.len() > 0u64 {
                 section_title(mut v, "Local files", "Audio files indexed for playback through this computer")
@@ -621,7 +668,7 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
     let album = find_album_any(s, s.selected_album)
     let rows = if s.signed_in && s.album_tracks.len() > 0u64 { s.album_tracks.clone() } else { s.tracks.clone() }
     v.scroll("album", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
                 cover_rect(mut v, "hero-cover", album.cover, 172.0, uploaded_cover(s.covers.view_of(), album.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
@@ -658,7 +705,7 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
     let artist = find_artist_any(s, s.selected_artist)
     let rows = if s.signed_in && s.artist_tracks.len() > 0u64 { s.artist_tracks.clone() } else { s.tracks.clone() }
     v.scroll("artist", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
                 cover_rect(mut v, "hero-cover", artist.cover, 172.0, uploaded_cover(s.covers.view_of(), artist.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
@@ -686,8 +733,7 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if s.artist_albums.len() > 0u64 {
                 section_title(mut v, "Releases", "Albums and singles by this artist")
-                album_card_row(mut v, "releases-a", s.artist_albums.view_of(), 0u64, std.num.min<u64>(4u64, s.artist_albums.len()), s.covers.view_of())
-                if s.artist_albums.len() > 4u64 { album_card_row(mut v, "releases-b", s.artist_albums.view_of(), 4u64, s.artist_albums.len(), s.covers.view_of()) }
+                album_cards_grid(mut v, "releases", s.artist_albums.view_of(), s.covers.view_of())
             }
         }
     }
@@ -713,7 +759,7 @@ pub fn show_page(s: AppState, mut v: ui.View<Msg>) {
     let show = find_show_any(s, s.selected_show)
     let rows = if s.signed_in && s.show_episodes.len() > 0u64 { s.show_episodes.clone() } else { [] }
     v.scroll("show", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
                 cover_rect(mut v, "hero-cover", show.cover, 172.0, uploaded_cover(s.covers.view_of(), show.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
@@ -750,7 +796,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
         move found
     }
     v.scroll("playlist", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
                 cover_rect(mut v, "hero-cover", playlist.cover, 172.0, uploaded_cover(s.covers.view_of(), playlist.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
@@ -785,7 +831,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
 
 pub fn devices_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("devices", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 14.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 14.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             section_title(mut v, "Connect devices", "Choose where Spotify playback should happen")
             for i in 0..s.devices.len() {
                 let device = s.devices[i]
@@ -821,7 +867,7 @@ pub fn format_bytes(bytes: u64) -> str {
 
 pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("settings", ui.Box.fill()) { mut v =>
-        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+        v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             section_title(mut v, "Spotify account", "Authorization Code with PKCE; no client secret is stored")
             let box_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(18.0), border_w: 1.0, border: .Some(panel_line()) })
             v.col("account", ui.Box { style: box_st, gap: 14.0 }) { mut v =>
@@ -901,37 +947,46 @@ pub fn lyrics_page(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
-    let side_st = v.style(ui.Style { bg: .Some(panel_black()), pad: ui.Insets.xy(14.0, 16.0) })
-    v.col("sidebar", ui.Box { style: side_st, w: .Fixed(254.0), h: .Fill, gap: 18.0 }) { mut v =>
+    let narrow = v.width() < 700.0
+    let side_st = v.style(ui.Style { bg: .Some(panel_black()), pad: ui.Insets.xy(if narrow { 8.0 } else { 14.0 }, 16.0) })
+    v.col("sidebar", ui.Box { style: side_st, w: .Fixed(if narrow { 62.0 } else { 254.0 }), h: .Fill, gap: 18.0 }) { mut v =>
         v.row("brand", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
             let dot_st = v.style(ui.Style { bg: .Some(spotify_green()), radius: 12.0, corners: .Squircle })
             v.rect("mark", ui.Box { style: dot_st, w: .Fixed(24.0), h: .Fixed(24.0) })
-            let brand_st = font_style(mut v, 18.0, ui.FACE_BOLD, text_main())
-            v.text("name", "Spotiblood", brand_st)
+            if !narrow {
+                let brand_st = font_style(mut v, 18.0, ui.FACE_BOLD, text_main())
+                v.text("name", "Spotiblood", brand_st)
+            }
         }
         v.col("nav", ui.Box { gap: 4.0 }) { mut v =>
-            nav_button(mut v, "home", "Home", s.page is .Home, .Nav { page: .Home })
-            nav_button(mut v, "search", "Search", s.page is .Search, .Nav { page: .Search })
-            nav_button(mut v, "library", "Your Library", s.page is .Library, .Nav { page: .Library })
-            nav_button(mut v, "lyrics", "Lyrics", s.page is .Lyrics, .Nav { page: .Lyrics })
-            nav_button(mut v, "devices", "Devices", s.page is .Devices, .Nav { page: .Devices })
-            nav_button(mut v, "settings", "Settings", s.page is .Settings, .Nav { page: .Settings })
+            nav_button(mut v, "home", if narrow { "H" } else { "Home" }, s.page is .Home, .Nav { page: .Home })
+            nav_button(mut v, "search", if narrow { "S" } else { "Search" }, s.page is .Search, .Nav { page: .Search })
+            nav_button(mut v, "library", if narrow { "L" } else { "Your Library" }, s.page is .Library, .Nav { page: .Library })
+            nav_button(mut v, "lyrics", if narrow { "R" } else { "Lyrics" }, s.page is .Lyrics, .Nav { page: .Lyrics })
+            nav_button(mut v, "devices", if narrow { "D" } else { "Devices" }, s.page is .Devices, .Nav { page: .Devices })
+            nav_button(mut v, "settings", if narrow { "G" } else { "Settings" }, s.page is .Settings, .Nav { page: .Settings })
         }
-        let head_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
-        v.text("playlists-title", "PLAYLISTS", head_st)
-        v.scroll("playlists", ui.Box { h: .Fill, w: .Fill }) { mut v =>
-            v.col("items", ui.Box { gap: 2.0 }) { mut v =>
-                for i in 0..s.playlists.len() {
-                    let p = s.playlists[i]
-                    nav_button(mut v, "pl${i}", p.name, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
+        if !narrow {
+            let head_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
+            v.text("playlists-title", "PLAYLISTS", head_st)
+            v.scroll("playlists", ui.Box { h: .Fill, w: .Fill }) { mut v =>
+                v.col("items", ui.Box { gap: 2.0 }) { mut v =>
+                    for i in 0..s.playlists.len() {
+                        let p = s.playlists[i]
+                        nav_button(mut v, "pl${i}", p.name, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
+                    }
                 }
             }
+        } else {
+            v.space()
         }
         v.row("profile", ui.Box { align: .Center, gap: 9.0 }) { mut v =>
             let avatar_st = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x2b3430u32, 1.0)), radius: 14.0 })
             v.rect("avatar", ui.Box { style: avatar_st, w: .Fixed(28.0), h: .Fixed(28.0) })
-            let user_st = font_style(mut v, 12.0, ui.FACE_SEMIBOLD, text_dim())
-            v.text("user", s.profile_name, user_st)
+            if !narrow {
+                let user_st = font_style(mut v, 12.0, ui.FACE_SEMIBOLD, text_dim())
+                v.text("user", s.profile_name, user_st)
+            }
         }
     }
 }
@@ -994,7 +1049,51 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
         border: .Some(panel_line())
         pad: ui.Insets.xy(16.0, 10.0)
     })
-    let compact = v.width() < 1150.0
+    let compact = v.width() < 1500.0
+    if v.width() < 900.0 {
+        let sidebar_w = if v.width() < 700.0 { 62.0 } else { 254.0 }
+        let seek_w = std.f32.clamp(v.width() - sidebar_w - 180.0, 100.0, 340.0)
+        v.col("playback", ui.Box { style: bar_st, h: .Fixed(166.0), w: .Fill, gap: 7.0 }) { mut v =>
+            v.row("track", ui.Box { w: .Fill, align: .Center, gap: 10.0 }) { mut v =>
+                if s.playback.track is .Some(track) {
+                    cover_rect(mut v, "cover", track.cover, 42.0, uploaded_cover(s.covers.view_of(), track.cover_url))
+                    v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                        let title_st = font_style(mut v, 13.0, ui.FACE_SEMIBOLD, text_main())
+                        v.text_box("name", track.name, .Fill, .Fixed(19.0), title_st)
+                        let artist_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
+                        v.text_box("artist", track.artists, .Fill, .Fixed(17.0), artist_st)
+                    }
+                    tiny_button(mut v, "like", if track.liked { "♥" } else { "♡" }, track.liked, .ToggleLike { id: track.id.clone() })
+                } else {
+                    let empty_st = font_style(mut v, 12.0, ui.FACE_REGULAR, text_dim())
+                    v.text("empty", "Nothing playing", empty_st)
+                }
+            }
+            v.row("buttons", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
+                v.space()
+                tiny_button(mut v, "shuffle", "S", s.playback.shuffle, .ToggleShuffle)
+                tiny_button(mut v, "prev", "P", false, .Previous)
+                primary_button(mut v, "playpause", if s.playback.playing { "Pause" } else { "Play" }, .PlayPause)
+                tiny_button(mut v, "next", "N", false, .Next)
+                tiny_button(mut v, "repeat", match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" }, !(s.playback.repeat is .Off), .CycleRepeat)
+                v.space()
+            }
+            v.row("progress", ui.Box { w: .Fill, align: .Center, gap: 7.0 }) { mut v =>
+                let time_st = font_style(mut v, 10.5, ui.FACE_REGULAR, text_dim())
+                v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
+                let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
+                ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: seek_w }, .Dark, |x| .Seek { value: x })
+                v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
+            }
+            v.row("volume-row", ui.Box { w: .Fill, align: .Center, gap: 7.0 }) { mut v =>
+                v.space()
+                tiny_button(mut v, "vol-down", if s.playback.volume == 0u64 { "M" } else { "M" }, s.playback.volume == 0u64, .ToggleMute)
+                ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: std.f32.clamp(seek_w - 20.0, 80.0, 180.0) }, .Dark, |x| .Volume { value: x })
+                v.space()
+            }
+        }
+        return
+    }
     v.row("playback", ui.Box { style: bar_st, h: .Fixed(94.0), w: .Fill, align: .Center, gap: if compact { 9.0 } else { 16.0 } }) { mut v =>
         v.row("track", ui.Box { w: .Fixed(if compact { 205.0 } else { 300.0 }), align: .Center, gap: 11.0 }) { mut v =>
             if s.playback.track is .Some(track) {
@@ -1040,11 +1139,15 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
+    let content_w = std.f32.clamp(v.width() - 44.0, 220.0, 520.0)
+    let cover_size = std.f32.clamp(content_w - 90.0, 140.0, 230.0)
+    let seek_w = std.f32.clamp(content_w - 100.0, 120.0, 360.0)
+    let volume_w = std.f32.clamp(content_w - 150.0, 90.0, 220.0)
     let root_st = v.style(ui.Style { bg: .Some(spotify_deep()), pad: ui.Insets.xy(22.0, 20.0) })
     v.col("mini-root", ui.Box { style: root_st, w: .Fill, h: .Fill }) { mut v =>
         v.row("mini-center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.space()
-            v.col("mini-content", ui.Box { w: .Fixed(520.0), h: .Fill, gap: 16.0, align: .Center }) { mut v =>
+            v.col("mini-content", ui.Box { w: .Fixed(content_w), h: .Fill, gap: 16.0, align: .Center }) { mut v =>
                 v.row("mini-head", ui.Box { w: .Fill, align: .Center }) { mut v =>
                     let brand_st = font_style(mut v, 12.0, ui.FACE_BOLD, spotify_green())
                     v.text("brand", "Spotiblood mini", brand_st)
@@ -1052,7 +1155,7 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     tiny_button(mut v, "expand", "Full player", false, .ToggleMini)
                 }
                 if s.playback.track is .Some(track) {
-                    cover_rect(mut v, "mini-cover", track.cover, 230.0, uploaded_cover(s.covers.view_of(), track.cover_url))
+                    cover_rect(mut v, "mini-cover", track.cover, cover_size, uploaded_cover(s.covers.view_of(), track.cover_url))
                     let title_st = font_style(mut v, 21.0, ui.FACE_BOLD, text_main())
                     v.text_box("mini-title", track.name, .Fill, .Fixed(31.0), title_st)
                     let artist_st = font_style(mut v, 14.0, ui.FACE_REGULAR, text_dim())
@@ -1067,22 +1170,23 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     v.text("mini-empty", "Nothing playing", empty_st)
                 }
                 v.row("mini-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                    tiny_button(mut v, "shuffle", "Shuffle", s.playback.shuffle, .ToggleShuffle)
-                    tiny_button(mut v, "prev", "Prev", false, .Previous)
+                    let tiny = content_w < 400.0
+                    tiny_button(mut v, "shuffle", if tiny { "S" } else { "Shuffle" }, s.playback.shuffle, .ToggleShuffle)
+                    tiny_button(mut v, "prev", if tiny { "P" } else { "Prev" }, false, .Previous)
                     primary_button(mut v, "playpause", if s.playback.playing { "Pause" } else { "Play" }, .PlayPause)
-                    tiny_button(mut v, "next", "Next", false, .Next)
-                    tiny_button(mut v, "repeat", match s.playback.repeat { .Off => "Repeat", .All => "All", .One => "One" }, !(s.playback.repeat is .Off), .CycleRepeat)
+                    tiny_button(mut v, "next", if tiny { "N" } else { "Next" }, false, .Next)
+                    tiny_button(mut v, "repeat", if tiny { match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" } } else { match s.playback.repeat { .Off => "Repeat", .All => "All", .One => "One" } }, !(s.playback.repeat is .Off), .CycleRepeat)
                 }
                 v.row("mini-progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
                     let time_st = font_style(mut v, 10.5, ui.FACE_REGULAR, text_dim())
                     v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
                     let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
-                    ui.kit.slider(mut v, "mini-seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: 360.0 }, .Dark, |x| .Seek { value: x })
+                    ui.kit.slider(mut v, "mini-seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: seek_w }, .Dark, |x| .Seek { value: x })
                     v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
                 }
                 v.row("mini-volume", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                     tiny_button(mut v, "mute", if s.playback.volume == 0u64 { "Muted" } else { "Mute" }, s.playback.volume == 0u64, .ToggleMute)
-                    ui.kit.slider(mut v, "mini-volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: 220.0 }, .Dark, |x| .Volume { value: x })
+                    ui.kit.slider(mut v, "mini-volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: volume_w }, .Dark, |x| .Volume { value: x })
                 }
                 let status_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
                 v.text_box("mini-status", s.status, .Fill, .Fixed(18.0), status_st)
@@ -1105,9 +1209,13 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                     v.row("topbar", ui.Box { style: top_st, h: .Fixed(58.0), align: .Center, gap: 14.0 }) { mut v =>
                         ui.kit.field(mut v, "search", "Search", s.search, .Dark, |move c| .SearchChange { change: move c })
                         v.space()
-                        tiny_button(mut v, "mini-mode", "Mini player", false, .ToggleMini)
-                        let status_st = font_style(mut v, 11.5, ui.FACE_REGULAR, if s.signed_in { spotify_green() } else { text_dim() })
-                        v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { "Demo mode" }, status_st)
+                        if v.width() >= 700.0 {
+                            tiny_button(mut v, "mini-mode", "Mini player", false, .ToggleMini)
+                        }
+                        if v.width() >= 900.0 {
+                            let status_st = font_style(mut v, 11.5, ui.FACE_REGULAR, if s.signed_in { spotify_green() } else { text_dim() })
+                            v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { "Demo mode" }, status_st)
+                        }
                     }
                     main_content(s, mut v)
                 }

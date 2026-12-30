@@ -53,3 +53,10 @@ test "artist page finds liked songs by that artist" {
     assert found[0].id == "one"
     assert found[1].id == "two"
 }
+
+test "responsive card columns never force narrow overflow" {
+    assert card_columns(320.0) == 1
+    assert card_columns(768.0) == 2
+    assert card_columns(1280.0) == 3
+    assert card_columns(1920.0) == 4
+}
