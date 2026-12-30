@@ -66,6 +66,7 @@ pub struct AppState {
     pub queue: Vec<Track> = []
     pub top_tracks: Vec<Track> = []
     pub recent_tracks: Vec<Track> = []
+    pub local_tracks: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
@@ -522,6 +523,12 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             if s.shows.len() > 0u64 {
                 section_title(mut v, "Podcasts", "Shows saved in your Spotify library")
                 show_card_row(mut v, "shows-a", s.shows.view_of(), 0u64, std.num.min<u64>(4u64, s.shows.len()), s.covers.view_of())
+            }
+            if s.local_tracks.len() > 0u64 {
+                section_title(mut v, "Local files", "Audio files indexed for playback through this computer")
+                v.col("local-rows", ui.Box { gap: 3.0 }) { mut v =>
+                    for i in 0..std.num.min<u64>(20u64, s.local_tracks.len()) { track_row(mut v, s.local_tracks[i], i, s.playback, false, s.covers.view_of()) }
+                }
             }
         }
     }
@@ -1087,6 +1094,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.queue = view.queue.clone()
             s.top_tracks = view.top_tracks.clone()
             s.recent_tracks = view.recent_tracks.clone()
+            s.local_tracks = view.local_tracks.clone()
             s.lyrics = view.lyrics.clone()
             s.local_player_pid = view.local_player_pid
         }
@@ -1124,6 +1132,11 @@ pub fn find_track_any(s: AppState, id: str) -> Option<Track> {
     if find_track(s.playlist_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
     if find_track(s.album_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
     if find_track(s.artist_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.local_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.search_episodes.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.show_episodes.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.top_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.recent_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
     find_track(s.queue.view_of(), id)
 }
 

@@ -1,0 +1,17 @@
+/// Tests for local-file catalog helpers.
+namespace spotiblood
+
+test "local audio extensions match librespot supported inputs" {
+    assert supported_local_audio("music/Song.mp3")
+    assert supported_local_audio("music/video track.MP4")
+    assert supported_local_audio("music/lossless.FLAC")
+    assert supported_local_audio("music/itunes.m4p")
+    assert !supported_local_audio("music/lossless.m4a")
+    assert !supported_local_audio("music/text.txt")
+}
+
+test "spotify local uri uses form encoding exactly like librespot" {
+    let uri = spotify_local_uri("David Wise", "Donkey Kong Country: Tropical Freeze", "Snomads Island", 127u64)
+    assert uri == "spotify:local:David+Wise:Donkey+Kong+Country%3A+Tropical+Freeze:Snomads+Island:127"
+    assert spotify_local_uri("", "", "Snomads Island", 127u64) == "spotify:local:::Snomads+Island:127"
+}
