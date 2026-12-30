@@ -1,0 +1,8 @@
+{
+  "allow": [
+    "silent_catch",
+    "empty_catch_swallow",
+    "swappable_str_params",
+    "bool_param_flag"
+  ]
+}

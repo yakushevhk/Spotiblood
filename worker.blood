@@ -173,9 +173,7 @@ pub fn push_command(raw: u64, move command: Command) -> bool {
 
 pub fn drain_commands(raw: u64) -> Vec<Command> {
     let drained = std.hot.try_with_box_mut<Bridge, Vec<Command>>(raw, |mut b| {
-        let out = b.commands.clone()
-        b.commands.clear()
-        move out
+        move std.mem.take(mut b.commands)
     })
     drained.unwrap_or([])
 }
@@ -334,7 +332,7 @@ pub fn wait_for_redirect(listener: std.os.Fd, expected_state: str) -> Option<str
     .None
 }
 
-pub fn open_browser(url: str) -> bool needs { std.sys.Process, std.tasks.Tasks } {
+pub fn open_browser(url: str) -> bool needs { std.sys.Process } {
     let cmd = std.sys.command("xdg-open")
     std.sys.arg(mut cmd, url)
     let result = try { std.sys.Process.run(cmd)?; true } catch { _err => false }
@@ -385,10 +383,10 @@ pub fn load_account(raw: u64, token: str) needs { http.Client, std.sys.Env, std.
     cache_show_covers(shows.view_of(), 8u64)
     cache_track_covers(top_tracks.view_of(), 10u64)
     cache_track_covers(recent_tracks.view_of(), 10u64)
-    publish_account(raw, name, profile.id.clone(), tracks, playlists, albums, artists, shows, devices, playback, queue, top_tracks, recent_tracks)
+    publish_account(raw, name, profile.id, tracks, playlists, albums, artists, shows, devices, playback, queue, top_tracks, recent_tracks)
 }
 
-pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
+pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process } {
     set_busy(raw, true, "Starting Spotify sign-in…")
     let flow = try {
         begin_auth(client_id)?
@@ -434,23 +432,22 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
 }
 
 pub fn refresh_lyrics_for_track(raw: u64, move track: Option<Track>) needs { http.Client, std.sys.Env, std.sys.Fs } {
-    let .Some(track) = move track else { return }
-    if current_lyrics_track(raw) == track.id { return }
+    let .Some(current) = move track else { return }
+    if current_lyrics_track(raw) == current.id { return }
     let lyrics = try {
-        fetch_lyrics(track.clone())?
+        fetch_lyrics(current)?
     } catch {
-        http.ClientError.Response { status: 404u16, .. } => Lyrics { track_id: track.id.clone(), track_name: track.name.clone(), artist_name: track.artists.clone(), status: "No lyrics found" }
-        _err => match load_cached_lyrics(track.clone()) {
+        http.ClientError.Response { status: 404u16, .. } => Lyrics { track_id: current.id.clone(), track_name: current.name.clone(), artist_name: current.artists.clone(), status: "No lyrics found" }
+        _err => match load_cached_lyrics(current) {
             .Some(cached) => cached
-            .None => Lyrics { track_id: track.id.clone(), track_name: track.name.clone(), artist_name: track.artists.clone(), status: "Lyrics are temporarily unavailable" }
+            .None => Lyrics { track_id: current.id.clone(), track_name: current.name.clone(), artist_name: current.artists.clone(), status: "Lyrics are temporarily unavailable" }
         }
     }
-    save_cached_lyrics(track, lyrics.clone())
+    save_cached_lyrics(current, lyrics)
     publish_lyrics(raw, lyrics)
 }
 
 pub fn refresh_player(raw: u64, token: str) needs { http.Client, std.sys.Env, std.sys.Fs } {
-    let shows = try { fetch_saved_shows(token)? } catch { _err => [] }
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
     let queue = try { fetch_queue(token)? } catch { _err => [] }
@@ -593,7 +590,7 @@ pub fn probe_local_track(path: str) -> Option<Track> needs { std.sys.Process } {
     std.sys.arg(mut cmd, "format=duration:format_tags=artist,album,title")
     std.sys.arg(mut cmd, "-of")
     std.sys.arg(mut cmd, "default=noprint_wrappers=1:nokey=0")
-    std.sys.arg(mut cmd, path.clone())
+    std.sys.arg(mut cmd, path)
     cmd.stderr = std.sys.Stream.Null
     cmd.timeout_ns = 4_000_000_000u64
     let output = try { std.sys.Process.run(cmd)? } catch { _err => return .None }
@@ -611,7 +608,7 @@ pub fn probe_local_track(path: str) -> Option<Track> needs { std.sys.Process } {
         } else if lower.starts_with("tag:title=") && clean.len() >= 10u64 {
             title = clean[10..clean.len()].clone()
         } else if lower.starts_with("duration=") && clean.len() >= 9u64 {
-            seconds = try { std.num.parse_f64(clean[9..clean.len()].clone())? } catch { _err => seconds }
+            seconds = try { std.num.parse_f64(clean[9..clean.len()])? } catch { _err => seconds }
         }
     }
     if seconds <= 0.0f64 { return .None }
@@ -911,7 +908,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
         .PlaylistAdd { playlist_id, uri } => {
             if !refresh_token_if_needed(raw) { return }
             let token = token_or_empty(raw)
-            let existing = try { fetch_playlist_tracks(token, playlist_id.clone())? } catch { _err => [] }
+            let existing = try { fetch_playlist_tracks(token, playlist_id)? } catch { _err => [] }
             let duplicate = false
             for track in existing {
                 if track.uri == uri { duplicate = true }
