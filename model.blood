@@ -71,6 +71,21 @@ pub struct Playback {
     pub device_name: str = "No active device"
 }
 
+pub struct LyricLine {
+    pub time_ms: u64
+    pub text: str
+}
+
+pub struct Lyrics {
+    pub track_id: str = ""
+    pub track_name: str = ""
+    pub artist_name: str = ""
+    pub synced: str = ""
+    pub plain: str = ""
+    pub lines: Vec<LyricLine> = []
+    pub status: str = "Open the lyrics page to load lyrics"
+}
+
 pub struct QueueEntry {
     pub track: Track
     pub source: str = "Queue"
@@ -150,6 +165,61 @@ pub fn queue_indices(count: u64, current: Option<u64>) -> Vec<u64> {
         out.push(i)
     }
     move out
+}
+
+pub fn parse_lrc_time(tag: str) -> u64 {
+    let parts = tag.split(":")
+    if parts.len() != 2u64 { return 0u64 }
+    let minutes = try { std.text.parse_u64(parts[0])? } catch { _err => return 0u64 }
+    let second_parts = parts[1].split(".")
+    let seconds = try { std.text.parse_u64(second_parts[0])? } catch { _err => return 0u64 }
+    let fraction = if second_parts.len() > 1u64 { second_parts[1] } else { "0" }
+    let hundredths = try { std.text.parse_u64(if fraction.len() >= 2u64 { fraction[..2].clone() } else { fraction })? } catch { _err => 0u64 }
+    minutes * 60000u64 + seconds * 1000u64 + if fraction.len() >= 3u64 { hundredths } else { hundredths * 10u64 }
+}
+
+pub fn parse_lrc(synced: str) -> Vec<LyricLine> {
+    let out: Vec<LyricLine> = []
+    for line in synced.split("\n") {
+        let trimmed = line.trim()
+        if !trimmed.starts_with("[") { continue }
+        let close = trimmed.find("]") ?? 0u64
+        if close <= 1u64 { continue }
+        let tag = trimmed[1..close].clone()
+        let first = tag[0..1]
+        if first < "0" || first > "9" { continue }
+        let text = if close + 1u64 < trimmed.len() { trimmed[close + 1u64..].trim().clone() } else { "" }
+        out.push(LyricLine { time_ms: parse_lrc_time(tag), text })
+    }
+    move out
+}
+
+pub fn plain_lyric_lines(plain: str) -> Vec<LyricLine> {
+    let out: Vec<LyricLine> = []
+    for line in plain.split("\n") {
+        let text = line.trim()
+        if !text.is_empty() { out.push(LyricLine { time_ms: 0u64, text: text.clone() }) }
+    }
+    move out
+}
+
+pub fn lyrics_lines(lyrics: Lyrics) -> Vec<LyricLine> {
+    if lyrics.lines.len() > 0u64 { return lyrics.lines.clone() }
+    plain_lyric_lines(lyrics.plain)
+}
+
+pub fn active_lyric_index(lines: [LyricLine], progress_ms: u64) -> Option<u64> {
+    if lines.len() == 0u64 { return .None }
+    if lines[0].time_ms == 0u64 && lines.len() > 1u64 && lines[1].time_ms == 0u64 { return .None }
+    let active: u64 = 0u64
+    let found = false
+    for i in 0..lines.len() {
+        if lines[i].time_ms <= progress_ms {
+            active = i
+            found = true
+        }
+    }
+    if found { .Some(active) } else { .None }
 }
 
 pub fn playback_progress_after(playback: Playback, elapsed_ms: u64) -> u64 {

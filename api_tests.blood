@@ -87,3 +87,11 @@ test "album and artist conversion preserve library metadata" {
     assert artist.followers == 1234
     assert artist.cover_url == "artist-image"
 }
+
+test "LRCLIB JSON decodes camel case lyric fields" {
+    let json = "{\"trackName\":\"Song\",\"artistName\":\"Artist\",\"albumName\":\"Album\",\"duration\":123.0,\"instrumental\":false,\"plainLyrics\":\"Plain\",\"syncedLyrics\":\"[00:01.00]Line\"}"
+    let decoded = std.json.decode<LrcLibResponse>(json)?
+    assert decoded.track_name == "Song"
+    assert decoded.plain_lyrics == .Some("Plain")
+    assert decoded.synced_lyrics == .Some("[00:01.00]Line")
+}

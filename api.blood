@@ -2,6 +2,19 @@
 namespace spotiblood
 
 pub const SPOTIFY_API: str = "https://api.spotify.com/v1"
+pub const LRCLIB_API: str = "https://lrclib.net/api"
+
+@derive(std.Json)
+@std.Json(rename_all: "camelCase")
+pub struct LrcLibResponse {
+    pub track_name: str = ""
+    pub artist_name: str = ""
+    pub album_name: str = ""
+    pub duration: f64 = 0.0
+    pub instrumental: bool = false
+    pub plain_lyrics: Option<str> = .None
+    pub synced_lyrics: Option<str> = .None
+}
 
 @derive(std.Json)
 pub struct SpotifyImage {
@@ -560,4 +573,26 @@ pub fn save_track(token: str, id: str) needs { http.Client } fails { http.Client
 pub fn remove_saved_track(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
     let encoded = percent_component(id)
     spotify_send(token, http.ClientRequest.delete(api_url("/me/tracks?ids=$encoded")))?
+}
+
+
+pub fn fetch_lyrics(track: Track) -> Lyrics needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let artist = percent_component(track.artists)
+    let name = percent_component(track.name)
+    let album = percent_component(track.album)
+    let duration = track.duration_ms / 1000u64
+    let url = "$LRCLIB_API/get?artist_name=$artist&track_name=$name&album_name=$album&duration=$duration"
+    let req = http.ClientRequest.get(url).with_header("User-Agent", "Spotiblood/0.1 (https://github.com/yakushevhk/Spotiblood)")?
+    let response = http.Client.execute(req)?.filter_status_ok()?.json<LrcLibResponse>()?
+    let synced = response.synced_lyrics.clone().unwrap_or("")
+    let plain = response.plain_lyrics.clone().unwrap_or("")
+    Lyrics {
+        track_id: track.id.clone()
+        track_name: if response.track_name.is_empty() { track.name.clone() } else { response.track_name }
+        artist_name: if response.artist_name.is_empty() { track.artists.clone() } else { response.artist_name }
+        synced: synced.clone()
+        plain: plain.clone()
+        lines: parse_lrc(synced)
+        status: if response.instrumental { "Instrumental" } else if synced.len() > 0u64 { "Synced lyrics from LRCLIB" } else if plain.len() > 0u64 { "Lyrics from LRCLIB" } else { "No lyrics found" }
+    }
 }

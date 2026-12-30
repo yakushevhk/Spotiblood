@@ -33,3 +33,20 @@ test "repeat modes cycle in the player order" {
     assert repeat_next(.All) is .One
     assert repeat_next(.One) is .Off
 }
+
+test "synced lyrics parse timestamps and ignore metadata" {
+    let lines = parse_lrc("[ti:Song]\n[00:01.50]First line\n[01:02.00]Second line\n")
+    assert lines.len() == 2
+    assert lines[0].time_ms == 1500
+    assert lines[0].text == "First line"
+    assert lines[1].time_ms == 62000
+    assert active_lyric_index(lines.view_of(), 2000) == .Some(0u64)
+    assert active_lyric_index(lines.view_of(), 63000) == .Some(1u64)
+}
+
+test "plain lyrics become unhighlighted display lines" {
+    let lines = plain_lyric_lines("First\n\nSecond\n")
+    assert lines.len() == 2
+    assert lines[0].text == "First"
+    assert active_lyric_index(lines.view_of(), 1000) is .None
+}

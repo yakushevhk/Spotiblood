@@ -38,6 +38,7 @@ pub struct AppState {
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
+    pub lyrics: Lyrics = Lyrics {}
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
     pub signed_in: bool = false
@@ -493,13 +494,28 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn lyrics_page(s: AppState, mut v: ui.View<Msg>) {
-    v.col("lyrics", ui.Box.fill()) { mut v =>
-        v.col("center", ui.Box { w: .Fill, h: .Fill, gap: 12.0, align: .Center, justify: .Center }) { mut v =>
-            let title_st = font_style(mut v, 24.0, ui.FACE_BOLD, text_main())
-            v.text("title", "Lyrics", title_st)
-            let muted_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
-            v.text("body", "Synced lyrics are not available from the public Spotify Web API.", muted_st)
-            v.text("hint", "The interface leaves a dedicated lyrics page so the feature can be wired to a licensed provider.", muted_st)
+    let lines = lyrics_lines(s.lyrics)
+    let active = active_lyric_index(lines.view_of(), s.playback.progress_ms)
+    v.scroll("lyrics-scroll", ui.Box.fill()) { mut v =>
+        v.col("inner", ui.Box { gap: 16.0, pad: ui.Insets.xy(44.0, 28.0) }) { mut v =>
+            let current_name = if s.playback.track is .Some(track) { track.name } else { "Nothing playing" }
+            let current_artist = if s.playback.track is .Some(track) { track.artists } else { "" }
+            let title_st = font_style(mut v, 30.0, ui.FACE_BOLD, text_main())
+            v.text("title", current_name, title_st)
+            let detail_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
+            v.text("artist", current_artist, detail_st)
+            v.text("status", s.lyrics.status, detail_st)
+            if lines.len() == 0u64 {
+                ui.kit.callout(mut v, "empty", .Info, "No lyrics loaded", "Play a song, then open this page. Spotiblood queries LRCLIB without requiring an additional account.", .Dark)
+            } else {
+                v.col("lines", ui.Box { gap: 9.0 }) { mut v =>
+                    for i in 0..lines.len() {
+                        let is_active = active is .Some(ix) && ix == i
+                        let line_st = font_style(mut v, if is_active { 22.0 } else { 18.0 }, if is_active { ui.FACE_BOLD } else { ui.FACE_REGULAR }, if is_active { spotify_green() } else { text_dim() })
+                        v.text_box("line${i}", if lines[i].text.is_empty() { " " } else { lines[i].text }, .Fill, .Fixed(if is_active { 34.0 } else { 28.0 }), line_st)
+                    }
+                }
+            }
         }
     }
 }
@@ -660,6 +676,13 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
             playback_bar(s, mut v)
         }
     }
+    v.key(.Space, ui.Mods {}, .PlayPause)
+    v.key(.Right, ui.Mods { ctrl: true }, .Next)
+    v.key(.Left, ui.Mods { ctrl: true }, .Previous)
+    v.key(.Up, ui.Mods { ctrl: true }, .VolumeUp)
+    v.key(.Down, ui.Mods { ctrl: true }, .VolumeDown)
+    v.key(.Right, ui.Mods { ctrl: true, shift: true }, .SeekForward)
+    v.key(.Left, ui.Mods { ctrl: true, shift: true }, .SeekBack)
 }
 
 pub fn sync_bridge(mut s: AppState) {
@@ -686,6 +709,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.devices = view.devices.clone()
             s.playback = view.playback.clone()
             s.queue = view.queue.clone()
+            s.lyrics = view.lyrics.clone()
         }
     }
 }
@@ -708,6 +732,10 @@ pub fn track_uri_any(s: AppState, id: str) -> str {
     if !uri.is_empty() { return uri }
     let uri = track_uri(s.playlist_tracks.view_of(), id)
     if !uri.is_empty() { return uri }
+    let uri = track_uri(s.album_tracks.view_of(), id)
+    if !uri.is_empty() { return uri }
+    let uri = track_uri(s.artist_tracks.view_of(), id)
+    if !uri.is_empty() { return uri }
     track_uri(s.queue.view_of(), id)
 }
 
@@ -715,6 +743,8 @@ pub fn find_track_any(s: AppState, id: str) -> Option<Track> {
     if find_track(s.tracks.view_of(), id) is .Some(track) { return .Some(move track) }
     if find_track(s.search_results.view_of(), id) is .Some(track) { return .Some(move track) }
     if find_track(s.playlist_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.album_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
+    if find_track(s.artist_tracks.view_of(), id) is .Some(track) { return .Some(move track) }
     find_track(s.queue.view_of(), id)
 }
 
@@ -793,6 +823,9 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                 s.selected_playlist = s.playlists[0].id.clone()
             }
             s.page = page
+            if page is .Lyrics && s.bridge != 0u64 {
+                let _ = push_command(s.bridge, .RefreshLyrics)
+            }
         }
         .SelectPlaylist { id } => {
             s.selected_playlist = id.clone()
