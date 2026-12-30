@@ -47,6 +47,7 @@ pub enum Msg {
     PickDevice { id: str }
     StartLocalPlayback
     StopLocalPlayback
+    ToggleAutostart
     Tick
     Noop
 }
@@ -71,6 +72,7 @@ pub struct AppState {
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
     pub local_player_pid: u64 = 0
+    pub autostart: bool = false
     pub mini: bool = false
     pub pre_mute_volume: u64 = 70
     pub window_host: u64 = 0
@@ -802,6 +804,11 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             section_title(mut v, "Application", "Native Blood rewrite of the Spotifast desktop experience")
+            v.col("app-settings", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
+                let body_st = font_style(mut v, 12.5, ui.FACE_REGULAR, text_dim())
+                v.text("autostart-copy", "Start Spotiblood automatically when you log in. The toggle writes a standard XDG autostart desktop entry for the current executable.", body_st)
+                tiny_button(mut v, "autostart", if s.autostart { "Autostart enabled" } else { "Enable autostart" }, s.autostart, .ToggleAutostart)
+            }
             ui.kit.callout(mut v, "about", .Info, "Spotiblood", "Native UI, typed Spotify Web API access, PKCE authentication and Spotify Connect playback control in Blood 0.0.28.", .Dark)
         }
     }
@@ -1106,6 +1113,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.local_tracks = view.local_tracks.clone()
             s.lyrics = view.lyrics.clone()
             s.local_player_pid = view.local_player_pid
+            s.autostart = view.autostart
         }
     }
 }
@@ -1411,6 +1419,12 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                 s.busy = true
             } else {
                 s.status = "Connect Spotify before starting local playback."
+            }
+        }
+        .ToggleAutostart => {
+            if s.bridge != 0u64 {
+                let _ = push_command(s.bridge, .ToggleAutostart)
+                s.status = "Updating autostart…"
             }
         }
         .StopLocalPlayback => {

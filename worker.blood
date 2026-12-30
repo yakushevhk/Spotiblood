@@ -25,6 +25,7 @@ pub enum Command {
     SaveAlbum { id: str, saved: bool }
     FollowArtist { id: str, followed: bool }
     SaveShow { id: str, saved: bool }
+    ToggleAutostart
     QueueAdd { uri: str }
     CreatePlaylist { name: str }
     PlaylistAdd { playlist_id: str, uri: str }
@@ -71,6 +72,7 @@ pub struct Bridge {
     pub local_tracks: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
     pub local_player_pid: u64 = 0
+    pub autostart: bool = false
     pub revision: u64 = 0
 }
 
@@ -106,6 +108,7 @@ pub struct BridgeView {
     pub local_tracks: Vec<Track>
     pub lyrics: Lyrics
     pub local_player_pid: u64
+    pub autostart: bool
     pub revision: u64
 }
 
@@ -142,6 +145,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         local_tracks: b.local_tracks.clone()
         lyrics: b.lyrics.clone()
         local_player_pid: b.local_player_pid
+        autostart: b.autostart
         revision: b.revision
     }
 }
@@ -667,6 +671,43 @@ pub fn perform_start_local_playback(raw: u64, local_dir: str) needs { http.Clien
     publish_local_tracks(raw, move scan_local_tracks(local_dir), "Local file catalog refreshed")
 }
 
+pub fn publish_autostart(raw: u64, enabled: bool, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, bool>(raw, |mut b| {
+        b.autostart = enabled
+        b.status = status.clone()
+        b.revision += 1u64
+        true
+    })
+}
+
+pub fn autostart_entry_exists() -> bool needs { std.sys.Env, std.sys.Fs } {
+    try { std.sys.Fs.exists(autostart_path())? } catch { _err => false }
+}
+
+pub fn publish_autostart_state(raw: u64) needs { std.sys.Env, std.sys.Fs } {
+    let enabled = autostart_entry_exists()
+    let _ = std.hot.try_with_box_mut<Bridge, bool>(raw, |mut b| {
+        b.autostart = enabled
+        b.revision += 1u64
+        true
+    })
+}
+
+pub fn perform_toggle_autostart(raw: u64) needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let path = autostart_path()
+    if autostart_entry_exists() {
+        try { std.sys.Fs.remove_tree(path)? } catch { _err => { publish_autostart(raw, true, "Removing the autostart entry failed"); return } }
+        publish_autostart(raw, false, "Spotiblood will no longer start with your computer")
+        return
+    }
+    let exe = try { std.sys.Process.self_path()? } catch { _err => { publish_autostart(raw, false, "Could not resolve the Spotiblood executable path"); return } }
+    let parent = try { std.path.parent(path)? } catch { _err => path.clone() }
+    try { std.sys.Fs.make_dir_all(parent)? } catch { _err => { publish_autostart(raw, false, "Creating the autostart directory failed"); return } }
+    let desktop = "[Desktop Entry]\nType=Application\nName=Spotiblood\nComment=Native Spotify client written in Blood\nExec=$exe\nIcon=spotiblood\nTerminal=false\nCategories=Audio;Music;Player;\nX-GNOME-Autostart-enabled=true\n"
+    try { std.sys.Fs.write_atomic(path, desktop)? } catch { _err => { publish_autostart(raw, false, "Writing the autostart entry failed"); return } }
+    publish_autostart(raw, true, "Spotiblood will start with your computer")
+}
+
 pub fn perform_stop_local_playback(raw: u64) needs { std.sys.Process } {
     let pid = std.hot.try_with_box<Bridge, u64>(raw, |b| b.local_player_pid).unwrap_or(0u64)
     if pid != 0u64 {
@@ -902,6 +943,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             }
             refresh_player(raw, token)
         }
+        .ToggleAutostart => perform_toggle_autostart(raw)
         .StartLocalPlayback { local_dir } => perform_start_local_playback(raw, local_dir)
         .StopLocalPlayback => perform_stop_local_playback(raw)
         .CreatePlaylist { name } => perform_create_playlist(raw, name)
@@ -990,6 +1032,7 @@ pub fn restore_session(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env
 }
 
 pub fn worker_loop(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
+    publish_autostart_state(raw)
     restore_session(raw)
     let refresh_countdown: u64 = 0
     while true {

@@ -181,6 +181,14 @@ pub fn session_path() -> str needs { std.sys.Env } {
     std.path.join(config_root(), "session.json")
 }
 
+pub fn autostart_path() -> str needs { std.sys.Env } {
+    if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
+        return std.path.join(std.path.join(xdg, "autostart"), "spotiblood.desktop")
+    }
+    let home = std.sys.Env.var("HOME").unwrap_or(".")
+    std.path.join(std.path.join(std.path.join(home, ".config"), "autostart"), "spotiblood.desktop")
+}
+
 pub fn settings_path() -> str needs { std.sys.Env } {
     std.path.join(config_root(), "settings.json")
 }
