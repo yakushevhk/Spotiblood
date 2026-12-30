@@ -76,3 +76,22 @@ test "navigation locations distinguish page-local object identity" {
     let same = Location { page: .Album, album: "fragments" }
     assert same_location(album, same)
 }
+
+test "local queue movement preserves item order around the moved track" {
+    let state = AppState {}
+    state.queue = demo_tracks()
+    let moving = state.queue[1].id.clone()
+    move_queue_item(mut state, moving, true)
+    assert state.queue[0].id == demo_tracks()[1].id
+    assert state.queue[1].id == demo_tracks()[0].id
+    move_queue_item(mut state, demo_tracks()[1].id, false)
+    assert state.queue[1].id == demo_tracks()[1].id
+}
+
+test "queue index finds the first occurrence for duplicate entries" {
+    let state = AppState {}
+    let track = demo_tracks()[0].clone()
+    state.queue.push(track.clone())
+    state.queue.push(track.clone())
+    assert queue_index(state, track.id) == .Some(0u64)
+}

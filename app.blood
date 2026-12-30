@@ -19,6 +19,10 @@ pub enum Msg {
     PlayAlbum { id: str }
     ToggleLike { id: str }
     QueueTrack { id: str }
+    QueueRemove { id: str }
+    QueueMoveUp { id: str }
+    QueueMoveDown { id: str }
+    QueueClear
     CopyTrackLink { id: str }
     CopyTrackTitle { id: str }
     CopyTrackArtists { id: str }
@@ -531,7 +535,8 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
     if s.track_menu_id.is_empty() { return }
     if find_track_any(s, s.track_menu_id) is .Some(track) {
         let editable = selected_playlist_editable(s)
-        let menu_h = if editable { 286.0 } else { 252.0 }
+        let queued = queue_index(s, track.id) is .Some(_)
+        let menu_h = 252.0 + (if editable { 34.0 } else { 0.0 }) + (if queued { 34.0 } else { 0.0 })
         let x = (v.width() - 310.0) / 2.0
         let y = (v.height() - menu_h) / 2.0
         if x < 0.0 { x = 0.0 }
@@ -553,6 +558,13 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                         tiny_button(mut v, "queue", "Add to queue", false, .QueueTrack { id: track.id.clone() })
                         if editable {
                             tiny_button(mut v, "playlist", "Add to selected playlist", false, .PlaylistAdd { id: track.id.clone() })
+                        }
+                        if queued {
+                            v.row("queue-actions", ui.Box { gap: 8.0 }) { mut v =>
+                                tiny_button(mut v, "qup", "Move up", false, .QueueMoveUp { id: track.id.clone() })
+                                tiny_button(mut v, "qdown", "Move down", false, .QueueMoveDown { id: track.id.clone() })
+                                tiny_button(mut v, "qremove", "Remove from queue", false, .QueueRemove { id: track.id.clone() })
+                            }
                         }
                         tiny_button(mut v, "copy-title", "Copy title", false, .CopyTrackTitle { id: track.id.clone() })
                         tiny_button(mut v, "copy-artists", "Copy artists", false, .CopyTrackArtists { id: track.id.clone() })
@@ -1039,6 +1051,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let head_st = font_style(mut v, 16.0, ui.FACE_BOLD, text_main())
             v.text("title", "Queue", head_st)
             v.space()
+            if s.queue.len() > 0u64 { tiny_button(mut v, "clear", "Clear", false, .QueueClear) }
             let count_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text("count", "${s.queue.len()} tracks", count_st)
         }
@@ -1383,6 +1396,24 @@ pub fn track_uri(tracks: [Track], id: str) -> str {
     ""
 }
 
+pub fn queue_index(s: AppState, id: str) -> Option<u64> {
+    for i in 0..s.queue.len() { if s.queue[i].id == id { return .Some(i) } }
+    .None
+}
+
+pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
+    if queue_index(s, id) is .Some(from) {
+        let can_move = if delta_up { from > 0u64 } else { from + 1u64 < s.queue.len() }
+        if can_move {
+            let to = if delta_up { from - 1u64 } else { from + 1u64 }
+            let item = try { s.queue.remove(from)? } catch { _err => return }
+            if try { s.queue.insert(to, move item)?; true } catch { _err => false } {
+                s.status = "Updated the queue order"
+            }
+        }
+    }
+}
+
 pub fn track_uri_any(s: AppState, id: str) -> str {
     let uri = track_uri(s.tracks.view_of(), id)
     if !uri.is_empty() { return uri }
@@ -1687,6 +1718,26 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
                 let _ = push_command(s.bridge, .QueueAdd { uri })
             }
+        }
+        .QueueRemove { id } => {
+            s.track_menu_id = ""
+            if queue_index(s, id) is .Some(ix) {
+                if try { let _removed = s.queue.remove(ix)?; true } catch { _err => false } {
+                    s.status = "Removed from the queue"
+                }
+            }
+        }
+        .QueueMoveUp { id } => {
+            s.track_menu_id = ""
+            move_queue_item(mut s, id, true)
+        }
+        .QueueMoveDown { id } => {
+            s.track_menu_id = ""
+            move_queue_item(mut s, id, false)
+        }
+        .QueueClear => {
+            s.queue.clear()
+            s.status = "Cleared the queue"
         }
         .PlayPlaylist { id } => {
             s.selected_playlist = id.clone()
