@@ -1,5 +1,8 @@
+/// Native application entry point.
 namespace spotiblood
 
 pub fn main() -> u8 {
-    0u8
+    provide { ui.WindowHost } {
+        ui.run("Spotiblood", 1440.0, 900.0, default_state(), draw, on)
+    }
 }

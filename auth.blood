@@ -148,14 +148,14 @@ pub fn now_unix_seconds() -> u64 needs { std.sys.Clock } {
 }
 
 pub fn session_from_token(client_id: str, token: TokenResponse, old_refresh: str) -> StoredSession needs { std.sys.Clock } {
-    let refresh = token.refresh_token.unwrap_or(old_refresh.clone())
+    let refresh = token.refresh_token.clone().unwrap_or(old_refresh.clone())
     let expires = now_unix_seconds() + token.expires_in.unwrap_or(3600u64)
     StoredSession {
         client_id: client_id.clone()
         access_token: token.access_token.clone()
         refresh_token: refresh
         expires_at: expires
-        scope: token.scope.unwrap_or("")
+        scope: token.scope.clone().unwrap_or("")
     }
 }
 

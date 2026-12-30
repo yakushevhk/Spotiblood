@@ -1,0 +1,33 @@
+namespace spotiblood
+
+test "playing a track resets progress and marks playback active" {
+    let s = default_state()
+    play_track_in_state(mut s, "otomo")
+    assert s.playback.playing
+    assert s.playback.progress_ms == 0
+    if s.playback.track is .Some(track) { assert track.id == "otomo" } else { assert false }
+}
+
+test "next and previous wrap around the queue" {
+    let s = default_state()
+    play_track_in_state(mut s, "rosewood")
+    play_previous_in_state(mut s)
+    if s.playback.track is .Some(track) { assert track.id == "latex" } else { assert false }
+    play_next_in_state(mut s)
+    if s.playback.track is .Some(track) { assert track.id == "rosewood" } else { assert false }
+}
+
+test "liking synchronizes library queue and current track" {
+    let s = default_state()
+    play_track_in_state(mut s, "otomo")
+    toggle_like_everywhere(mut s, "otomo")
+    assert s.tracks.get(1)?.liked
+    assert s.queue.get(1)?.liked
+    if s.playback.track is .Some(track) { assert track.liked } else { assert false }
+}
+
+test "volume helper clamps slider output" {
+    assert clamp_volume(-10.0) == 0
+    assert clamp_volume(55.4) == 55
+    assert clamp_volume(130.0) == 100
+}
