@@ -814,6 +814,15 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
         .PlaylistAdd { playlist_id, uri } => {
             if !refresh_token_if_needed(raw) { return }
             let token = token_or_empty(raw)
+            let existing = try { fetch_playlist_tracks(token, playlist_id.clone())? } catch { _err => [] }
+            let duplicate = false
+            for track in existing {
+                if track.uri == uri { duplicate = true }
+            }
+            if duplicate {
+                set_busy(raw, false, "That song is already in the playlist")
+                return
+            }
             try { playlist_add_track(token, playlist_id, uri)? } catch {
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Adding to the playlist failed with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Adding to the playlist failed"); return }
