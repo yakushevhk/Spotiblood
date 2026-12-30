@@ -1468,11 +1468,8 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             s.track_menu_id = ""
             let uri = track_uri_any(s, id)
             if find_track_any(s, id) is .Some(track) {
-                let current_id = if s.playback.track is .Some(current) { current.id } else { "" }
-                let at = track_index(s.queue.view_of(), current_id).unwrap_or(0u64)
-                let insert_at = if s.queue.len() == 0u64 { 0u64 } else { std.num.min<u64>(at + 1u64, s.queue.len()) }
-                try { s.queue.insert(insert_at, track.clone())? } catch { _err => s.queue.push(track.clone()) }
-                s.status = "Added next in the queue"
+                s.queue.push(track.clone())
+                s.status = "Added to the queue"
             }
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
                 let _ = push_command(s.bridge, .QueueAdd { uri })
