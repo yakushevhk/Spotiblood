@@ -20,6 +20,8 @@ pub enum Msg {
     PlaylistAdd { id: str }
     PlaylistRemove { id: str }
     PlaylistMove { from: u64, to: u64 }
+    ToggleSaveAlbum { id: str }
+    ToggleFollowArtist { id: str }
     PlayPause
     Next
     Previous
@@ -470,6 +472,16 @@ pub fn find_artist_any(s: AppState, id: str) -> Artist {
     find_artist(s.search_artists.view_of(), id)
 }
 
+pub fn album_is_saved(s: AppState, id: str) -> bool {
+    for album in s.albums { if album.id == id { return true } }
+    false
+}
+
+pub fn artist_is_followed(s: AppState, id: str) -> bool {
+    for artist in s.artists { if artist.id == id { return true } }
+    false
+}
+
 pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
     let album = find_album_any(s, s.selected_album)
     let rows = if s.signed_in && s.album_tracks.len() > 0u64 { s.album_tracks.clone() } else { s.tracks.clone() }
@@ -484,7 +496,11 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
                     v.text("name", album.name, title_st)
                     let detail_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
                     v.text("detail", "${album.artists} • ${album.release_date} • ${album.track_count} tracks", detail_st)
-                    primary_button(mut v, "playalbum", "Play album", .PlayAlbum { id: album.id.clone() })
+                    v.row("actions", ui.Box { gap: 10.0 }) { mut v =>
+                        primary_button(mut v, "playalbum", "Play album", .PlayAlbum { id: album.id.clone() })
+                        let saved = album_is_saved(s, album.id)
+                        tiny_button(mut v, "savealbum", if saved { "Saved" } else { "Save" }, saved, .ToggleSaveAlbum { id: album.id.clone() })
+                    }
                 }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
@@ -509,6 +525,8 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
                     let detail_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
                     let genres = if artist.genres.is_empty() { "Artist" } else { artist.genres }
                     v.text("detail", "$genres • ${artist.followers} followers", detail_st)
+                    let followed = artist_is_followed(s, artist.id)
+                    tiny_button(mut v, "follow", if followed { "Following" } else { "Follow" }, followed, .ToggleFollowArtist { id: artist.id.clone() })
                 }
             }
             section_title(mut v, "Popular", "Top tracks reported by Spotify")
@@ -1107,6 +1125,20 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                 let _ = push_command(s.bridge, .StopLocalPlayback)
                 s.local_player_pid = 0u64
                 s.status = "Stopping local playback…"
+            }
+        }
+        .ToggleSaveAlbum { id } => {
+            let saved = !album_is_saved(s, id)
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .SaveAlbum { id: id.clone(), saved })
+                s.status = if saved { "Saving album…" } else { "Removing album…" }
+            }
+        }
+        .ToggleFollowArtist { id } => {
+            let followed = !artist_is_followed(s, id)
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .FollowArtist { id: id.clone(), followed })
+                s.status = if followed { "Following artist…" } else { "Unfollowing artist…" }
             }
         }
         .ToggleLike { id } => {

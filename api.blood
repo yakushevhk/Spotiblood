@@ -640,6 +640,26 @@ pub fn playlist_update(token: str, playlist_id: str, name: str, description: str
     spotify_send(token, req)?
 }
 
+pub fn save_album(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    control_put(token, "/me/albums?ids=$encoded")?
+}
+
+pub fn remove_saved_album(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    spotify_send(token, http.ClientRequest.delete(api_url("/me/albums?ids=$encoded")))?
+}
+
+pub fn follow_artist(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    control_put(token, "/me/following?type=artist&ids=$encoded")?
+}
+
+pub fn unfollow_artist(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    spotify_send(token, http.ClientRequest.delete(api_url("/me/following?type=artist&ids=$encoded")))?
+}
+
 pub fn save_track(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
     let encoded = percent_component(id)
     control_put(token, "/me/tracks?ids=$encoded")?

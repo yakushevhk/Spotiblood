@@ -21,6 +21,8 @@ pub enum Command {
     Seek { position_ms: u64 }
     PickDevice { id: str }
     Like { id: str, liked: bool }
+    SaveAlbum { id: str, saved: bool }
+    FollowArtist { id: str, followed: bool }
     QueueAdd { uri: str }
     CreatePlaylist { name: str }
     PlaylistAdd { playlist_id: str, uri: str }
@@ -693,6 +695,26 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             } else {
                 try { remove_saved_track(token, id)? } catch { _err => () }
             }
+        }
+        .SaveAlbum { id, saved } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            let ok = if saved {
+                try { save_album(token, id)?; true } catch { _err => false }
+            } else {
+                try { remove_saved_album(token, id)?; true } catch { _err => false }
+            }
+            if ok { load_account(raw, token) } else { set_busy(raw, false, "Updating the saved album failed") }
+        }
+        .FollowArtist { id, followed } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            let ok = if followed {
+                try { follow_artist(token, id)?; true } catch { _err => false }
+            } else {
+                try { unfollow_artist(token, id)?; true } catch { _err => false }
+            }
+            if ok { load_account(raw, token) } else { set_busy(raw, false, "Updating the followed artist failed") }
         }
         .QueueAdd { uri } => {
             if !refresh_token_if_needed(raw) { return }
