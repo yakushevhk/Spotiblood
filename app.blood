@@ -488,21 +488,29 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         }
         if !dense {
             tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
+                v.describe_label("Add to queue")
             tiny_button(mut v, "copylink", "⧉", false, .CopyTrackLink { id: track.id.clone() })
+                v.describe_label("Copy Spotify link")
             if playlist_target {
                 tiny_button(mut v, "pladd", "⇥", false, .PlaylistAdd { id: track.id.clone() })
+                    v.describe_label("Add to selected playlist")
             }
             if edit_playlist {
                 tiny_button(mut v, "up", "↑", false, .PlaylistMove { from: ix, to: if ix == 0u64 { 0u64 } else { ix - 1u64 } })
+                    v.describe_label("Move track up")
                 tiny_button(mut v, "down", "↓", false, .PlaylistMove { from: ix, to: ix + 2u64 })
+                    v.describe_label("Move track down")
                 tiny_button(mut v, "remove", "×", false, .PlaylistRemove { id: track.id.clone() })
+                    v.describe_label("Remove track from playlist")
             }
             let liked_label = if track.liked { "♥" } else { "♡" }
             tiny_button(mut v, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
+                v.describe_label(if track.liked { "Remove from Liked Songs" } else { "Save to Liked Songs" })
             let time_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(20.0), time_st)
         }
         tiny_button(mut v, "menu", "…", false, .OpenTrackMenu { id: track.id.clone() })
+        v.describe_label("Open track actions")
         tiny_button(mut v, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
     }
 }
@@ -960,11 +968,17 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
         }
         v.col("nav", ui.Box { gap: 4.0 }) { mut v =>
             nav_button(mut v, "home", if narrow { "H" } else { "Home" }, s.page is .Home, .Nav { page: .Home })
+            v.describe_label("Home")
             nav_button(mut v, "search", if narrow { "S" } else { "Search" }, s.page is .Search, .Nav { page: .Search })
+            v.describe_label("Search")
             nav_button(mut v, "library", if narrow { "L" } else { "Your Library" }, s.page is .Library, .Nav { page: .Library })
+            v.describe_label("Your Library")
             nav_button(mut v, "lyrics", if narrow { "R" } else { "Lyrics" }, s.page is .Lyrics, .Nav { page: .Lyrics })
+            v.describe_label("Lyrics")
             nav_button(mut v, "devices", if narrow { "D" } else { "Devices" }, s.page is .Devices, .Nav { page: .Devices })
+            v.describe_label("Devices")
             nav_button(mut v, "settings", if narrow { "G" } else { "Settings" }, s.page is .Settings, .Nav { page: .Settings })
+            v.describe_label("Settings")
         }
         if !narrow {
             let head_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
@@ -1072,10 +1086,14 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
             v.row("buttons", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
                 v.space()
                 tiny_button(mut v, "shuffle", "S", s.playback.shuffle, .ToggleShuffle)
+                v.describe_label("Toggle shuffle")
                 tiny_button(mut v, "prev", "P", false, .Previous)
+                v.describe_label("Previous track")
                 primary_button(mut v, "playpause", if s.playback.playing { "Pause" } else { "Play" }, .PlayPause)
                 tiny_button(mut v, "next", "N", false, .Next)
+                v.describe_label("Next track")
                 tiny_button(mut v, "repeat", match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" }, !(s.playback.repeat is .Off), .CycleRepeat)
+                v.describe_label("Cycle repeat mode")
                 v.space()
             }
             v.row("progress", ui.Box { w: .Fill, align: .Center, gap: 7.0 }) { mut v =>
@@ -1172,10 +1190,14 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                 v.row("mini-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                     let tiny = content_w < 400.0
                     tiny_button(mut v, "shuffle", if tiny { "S" } else { "Shuffle" }, s.playback.shuffle, .ToggleShuffle)
+                    v.describe_label("Toggle shuffle")
                     tiny_button(mut v, "prev", if tiny { "P" } else { "Prev" }, false, .Previous)
+                    v.describe_label("Previous track")
                     primary_button(mut v, "playpause", if s.playback.playing { "Pause" } else { "Play" }, .PlayPause)
                     tiny_button(mut v, "next", if tiny { "N" } else { "Next" }, false, .Next)
+                    v.describe_label("Next track")
                     tiny_button(mut v, "repeat", if tiny { match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" } } else { match s.playback.repeat { .Off => "Repeat", .All => "All", .One => "One" } }, !(s.playback.repeat is .Off), .CycleRepeat)
+                    v.describe_label("Cycle repeat mode")
                 }
                 v.row("mini-progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
                     let time_st = font_style(mut v, 10.5, ui.FACE_REGULAR, text_dim())
