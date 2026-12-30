@@ -30,6 +30,7 @@ pub enum Command {
     PlaylistAdd { playlist_id: str, uri: str }
     PlaylistRemove { playlist_id: str, uri: str }
     PlaylistMove { playlist_id: str, from: u64, to: u64 }
+    PlaylistUpdate { playlist_id: str, name: str, description: str }
     RefreshLyrics
     StartLocalPlayback { local_dir: str }
     StopLocalPlayback
@@ -827,6 +828,15 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 _err => { set_busy(raw, false, "Reordering the playlist failed"); return }
             }
             reload_open_playlist(raw, token, playlist_id)
+        }
+        .PlaylistUpdate { playlist_id, name, description } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { playlist_update(token, playlist_id, name, description)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Updating playlist details failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Updating playlist details failed"); return }
+            }
+            load_account(raw, token)
         }
         .RefreshLyrics => {
             let current = std.hot.try_with_box<Bridge, Option<Track>>(raw, |b| b.playback.track.clone()).unwrap_or(.None)

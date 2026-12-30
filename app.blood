@@ -19,6 +19,9 @@ pub enum Msg {
     QueueTrack { id: str }
     CopyTrackLink { id: str }
     PlaylistNameChange { change: ui.FieldChange }
+    PlaylistEditNameChange { change: ui.FieldChange }
+    PlaylistEditDescriptionChange { change: ui.FieldChange }
+    SavePlaylistDetails
     CreatePlaylist
     PlaylistAdd { id: str }
     PlaylistRemove { id: str }
@@ -67,6 +70,9 @@ pub struct AppState {
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
     pub playlist_name: ui.TextField = ui.TextField {}
+    pub playlist_edit_name: ui.TextField = ui.TextField {}
+    pub playlist_edit_description: ui.TextField = ui.TextField {}
+    pub playlist_edit_loaded: str = ""
     pub local_dir: ui.TextField = ui.TextField {}
     pub signed_in: bool = false
     pub profile_name: str = "Guest"
@@ -701,6 +707,12 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
             if editable {
                 let help_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
                 v.text("edit-help", "You own this playlist: arrows reorder rows and × removes them. Use ⇥ in Search to add tracks here.", help_st)
+                let edit_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line()) })
+                v.col("details-editor", ui.Box { style: edit_st, gap: 10.0 }) { mut v =>
+                    ui.kit.field(mut v, "edit-name", "Playlist name", s.playlist_edit_name, .Dark, |move c| .PlaylistEditNameChange { change: move c })
+                    ui.kit.field(mut v, "edit-description", "Description", s.playlist_edit_description, .Dark, |move c| .PlaylistEditDescriptionChange { change: move c })
+                    tiny_button(mut v, "save-details", "Save details", false, .SavePlaylistDetails)
+                }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of(), editable) }
@@ -1130,6 +1142,14 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .SelectPlaylist { id } => {
             s.selected_playlist = id.clone()
+            s.playlist_edit_loaded = ""
+            for playlist in s.playlists {
+                if playlist.id == id {
+                    s.playlist_edit_name.set(playlist.name)
+                    s.playlist_edit_description.set(playlist.description)
+                    s.playlist_edit_loaded = playlist.id.clone()
+                }
+            }
             s.page = .Playlist
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenPlaylist { id: id.clone() })
@@ -1186,6 +1206,19 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .PlaylistNameChange { change } => {
             let _ = s.playlist_name.apply_change(change)
+        }
+        .PlaylistEditNameChange { change } => {
+            let _ = s.playlist_edit_name.apply_change(change)
+        }
+        .PlaylistEditDescriptionChange { change } => {
+            let _ = s.playlist_edit_description.apply_change(change)
+        }
+        .SavePlaylistDetails => {
+            let name = s.playlist_edit_name.value.trim().clone()
+            if s.bridge != 0u64 && s.signed_in && !s.selected_playlist.is_empty() && !name.is_empty() {
+                let _ = push_command(s.bridge, .PlaylistUpdate { playlist_id: s.selected_playlist.clone(), name, description: s.playlist_edit_description.value.trim().clone() })
+                s.status = "Saving playlist details…"
+            }
         }
         .CreatePlaylist => {
             if s.bridge != 0u64 && s.signed_in {
