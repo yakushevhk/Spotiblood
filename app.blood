@@ -1178,7 +1178,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
         }
         return
     }
-    v.row("playback", ui.Box { style: bar_st, h: .Fixed(94.0), w: .Fill, align: .Center, gap: if compact { 9.0 } else { 16.0 } }) { mut v =>
+    v.row("playback", ui.Box { style: bar_st, h: .Fixed(108.0), w: .Fill, align: .Center, gap: if compact { 9.0 } else { 16.0 } }) { mut v =>
         v.row("track", ui.Box { w: .Fixed(if compact { 205.0 } else { 300.0 }), align: .Center, gap: 11.0 }) { mut v =>
             if s.playback.track is .Some(track) {
                 cover_rect(mut v, "cover", track.cover, 56.0, uploaded_cover(s.covers.view_of(), track.cover_url))
