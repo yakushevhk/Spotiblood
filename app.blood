@@ -31,6 +31,12 @@ pub enum Msg {
     Noop
 }
 
+pub struct UploadedCover {
+    pub url: str
+    pub image: ui.ImageId
+    pub failed: bool = false
+}
+
 pub struct AppState {
     pub page: Page = .Home
     pub tracks: Vec<Track> = []
@@ -39,6 +45,9 @@ pub struct AppState {
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
+    pub covers: Vec<UploadedCover> = []
+    pub cover_scan: u64 = 0
+    pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
     pub signed_in: bool = false
@@ -60,6 +69,75 @@ pub struct AppState {
     pub search_artists: Vec<Artist> = []
     pub selected_album: str = ""
     pub selected_artist: str = ""
+}
+
+pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
+    if url.is_empty() { return ui.ImageId.none() }
+    for cover in covers {
+        if cover.url == url && !cover.failed { return cover.image }
+    }
+    ui.ImageId.none()
+}
+
+pub fn cover_known(covers: [UploadedCover], url: str) -> bool {
+    for cover in covers { if cover.url == url { return true } }
+    false
+}
+
+pub fn try_upload_cover(mut s: AppState, url: str) -> bool needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
+    if url.is_empty() || cover_known(s.covers.view_of(), url) || s.covers.len() >= 160u64 { return false }
+    let path = cover_cache_path(url)
+    if !(try { std.sys.Fs.exists(path)? } catch { _err => false }) { return false }
+    let bytes = try { std.sys.Fs.read(path)? } catch {
+        _err => { s.covers.push(UploadedCover { url: url.clone(), image: ui.ImageId.none(), failed: true }); return false }
+    }
+    let decoded = try { image.decode(bytes.view_of(), image.Caps.default())? } catch {
+        _err => { s.covers.push(UploadedCover { url: url.clone(), image: ui.ImageId.none(), failed: true }); return false }
+    }
+    let scaled = if decoded.w > 256u32 || decoded.h > 256u32 {
+        try { image.resize(decoded, 256u32, 256u32)? } catch { _err => return false }
+    } else { move decoded }
+    let id = if s.window_host == 0u64 { ui.ImageId.none() } else { ui.ImageId { raw: ui.WindowHost.image(s.window_host, 0u64, scaled.pixels.view_of(), scaled.w.to_u64(), scaled.h.to_u64()).to_u32() } }
+    s.covers.push(UploadedCover { url: url.clone(), image: id, failed: id.is_none() })
+    !id.is_none()
+}
+
+pub fn upload_cover_batch(mut s: AppState) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
+    s.cover_scan += 1u64
+    if s.cover_scan % 2u64 != 0u64 { return }
+    let made: u64 = 0u64
+    for track in s.tracks {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, track.cover_url) { made += 1u64 }
+    }
+    for track in s.search_results {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, track.cover_url) { made += 1u64 }
+    }
+    for track in s.playlist_tracks {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, track.cover_url) { made += 1u64 }
+    }
+    for playlist in s.playlists {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, playlist.cover_url) { made += 1u64 }
+    }
+    for album in s.albums {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, album.cover_url) { made += 1u64 }
+    }
+    for album in s.search_albums {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, album.cover_url) { made += 1u64 }
+    }
+    for artist in s.artists {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, artist.cover_url) { made += 1u64 }
+    }
+    for artist in s.search_artists {
+        if made >= 2u64 { return }
+        if try_upload_cover(mut s, artist.cover_url) { made += 1u64 }
+    }
 }
 
 pub fn spotify_green() -> ui.Color { ui.Color.from_rgb(0x1ed760u32, 1.0) }
@@ -131,18 +209,23 @@ pub fn primary_button(mut v: ui.View<Msg>, key: str, label: str, move msg: Msg) 
     v.button_box(key, label, .Hug, .Fixed(36.0), st, move msg)
 }
 
-pub fn cover_rect(mut v: ui.View<Msg>, key: str, rgb: u32, size: f32) {
+pub fn cover_rect(mut v: ui.View<Msg>, key: str, rgb: u32, size: f32, image: ui.ImageId = ui.ImageId.none()) {
     let st = v.style(ui.Style {
         bg: .Some(ui.Color.from_rgb(rgb, 1.0))
         radius: size / 7.0
         corners: .Squircle
         border_w: 1.0
         border: .Some(ui.Color.from_rgb(0xffffffu32, 0.08))
+        clip_children: true
     })
-    v.rect(key, ui.Box { style: st, w: .Fixed(size), h: .Fixed(size) })
+    if image.is_none() {
+        v.rect(key, ui.Box { style: st, w: .Fixed(size), h: .Fixed(size) })
+    } else {
+        v.image_styled(key, ui.Size { w: size, h: size }, image, st)
+    }
 }
 
-pub fn playlist_card(mut v: ui.View<Msg>, playlist: Playlist, ix: u64) {
+pub fn playlist_card(mut v: ui.View<Msg>, playlist: Playlist, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
         bg: .Some(panel_soft())
         radius: 13.0
@@ -152,7 +235,7 @@ pub fn playlist_card(mut v: ui.View<Msg>, playlist: Playlist, ix: u64) {
         border: .Some(panel_line())
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", playlist.cover, 136.0)
+        cover_rect(mut v, "cover", playlist.cover, 136.0, uploaded_cover(covers, playlist.cover_url))
         let title_st = font_style(mut v, 14.0, ui.FACE_SEMIBOLD, text_main())
         v.text_box("name", playlist.name, .Fill, .Fixed(22.0), title_st)
         let detail = if playlist.description.is_empty() { "By ${playlist.owner}" } else { playlist.description }
@@ -162,7 +245,7 @@ pub fn playlist_card(mut v: ui.View<Msg>, playlist: Playlist, ix: u64) {
     v.on_click(.PlayPlaylist { id: playlist.id.clone() })
 }
 
-pub fn album_card(mut v: ui.View<Msg>, album: Album, ix: u64) {
+pub fn album_card(mut v: ui.View<Msg>, album: Album, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
         bg: .Some(panel_soft())
         radius: 13.0
@@ -172,7 +255,7 @@ pub fn album_card(mut v: ui.View<Msg>, album: Album, ix: u64) {
         border: .Some(panel_line())
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", album.cover, 136.0)
+        cover_rect(mut v, "cover", album.cover, 136.0, uploaded_cover(covers, album.cover_url))
         let title_st = font_style(mut v, 14.0, ui.FACE_SEMIBOLD, text_main())
         v.text_box("name", album.name, .Fill, .Fixed(22.0), title_st)
         let muted_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
@@ -181,7 +264,7 @@ pub fn album_card(mut v: ui.View<Msg>, album: Album, ix: u64) {
     v.on_click(.SelectAlbum { id: album.id.clone() })
 }
 
-pub fn artist_card(mut v: ui.View<Msg>, artist: Artist, ix: u64) {
+pub fn artist_card(mut v: ui.View<Msg>, artist: Artist, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
         bg: .Some(panel_soft())
         radius: 13.0
@@ -191,7 +274,7 @@ pub fn artist_card(mut v: ui.View<Msg>, artist: Artist, ix: u64) {
         border: .Some(panel_line())
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0, align: .Center }) { mut v =>
-        cover_rect(mut v, "cover", artist.cover, 124.0)
+        cover_rect(mut v, "cover", artist.cover, 124.0, uploaded_cover(covers, artist.cover_url))
         let title_st = font_style(mut v, 14.0, ui.FACE_SEMIBOLD, text_main())
         v.text_box("name", artist.name, .Fill, .Fixed(22.0), title_st)
         let muted_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
@@ -201,15 +284,15 @@ pub fn artist_card(mut v: ui.View<Msg>, artist: Artist, ix: u64) {
     v.on_click(.SelectArtist { id: artist.id.clone() })
 }
 
-pub fn album_card_row(mut v: ui.View<Msg>, key: str, albums: [Album], start: u64, end: u64) {
+pub fn album_card_row(mut v: ui.View<Msg>, key: str, albums: [Album], start: u64, end: u64, covers: [UploadedCover]) {
     v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
-        for i in start..end { album_card(mut v, albums[i], i) }
+        for i in start..end { album_card(mut v, albums[i], i, covers) }
     }
 }
 
-pub fn artist_card_row(mut v: ui.View<Msg>, key: str, artists: [Artist], start: u64, end: u64) {
+pub fn artist_card_row(mut v: ui.View<Msg>, key: str, artists: [Artist], start: u64, end: u64, covers: [UploadedCover]) {
     v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
-        for i in start..end { artist_card(mut v, artists[i], i) }
+        for i in start..end { artist_card(mut v, artists[i], i, covers) }
     }
 }
 
@@ -222,10 +305,10 @@ pub fn section_title(mut v: ui.View<Msg>, title: str, detail: str) {
     }
 }
 
-pub fn card_row(mut v: ui.View<Msg>, key: str, playlists: [Playlist], start: u64, end: u64) {
+pub fn card_row(mut v: ui.View<Msg>, key: str, playlists: [Playlist], start: u64, end: u64, covers: [UploadedCover]) {
     v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
         for i in start..end {
-            playlist_card(mut v, playlists[i], i)
+            playlist_card(mut v, playlists[i], i, covers)
         }
     }
 }
@@ -235,19 +318,19 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
         v.col("inner", ui.Box { gap: 22.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             section_title(mut v, "Good evening", "Your library, new releases and the queue are one keystroke away.")
             let count = s.playlists.len()
-            card_row(mut v, "cards-a", s.playlists.view_of(), 0u64, std.num.min<u64>(4u64, count))
-            if count > 4u64 { card_row(mut v, "cards-b", s.playlists.view_of(), 4u64, count) }
+            card_row(mut v, "cards-a", s.playlists.view_of(), 0u64, std.num.min<u64>(4u64, count), s.covers.view_of())
+            if count > 4u64 { card_row(mut v, "cards-b", s.playlists.view_of(), 4u64, count, s.covers.view_of()) }
             section_title(mut v, "Heavy rotation", "Tracks from the current collection")
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
-                    track_row(mut v, s.tracks[i], i, s.playback, false)
+                    track_row(mut v, s.tracks[i], i, s.playback, false, s.covers.view_of())
                 }
             }
         }
     }
 }
 
-pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback, compact: bool) {
+pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover]) {
     let is_current = if playback.track is .Some(current) { current.id == track.id } else { false }
     let row_bg = if is_current { ui.Color.over_srgb(panel_soft(), spotify_green(), 0.10) } else { ui.Color.clear() }
     let row_st = v.style(ui.Style {
@@ -256,7 +339,7 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         pad: ui.Insets.xy(9.0, 6.0)
     })
     v.row_ix(ix, ui.Box { style: row_st, h: .Fixed(if compact { 52.0 } else { 60.0 }), align: .Center, gap: 12.0 }) { mut v =>
-        cover_rect(mut v, "cover", track.cover, if compact { 38.0 } else { 46.0 })
+        cover_rect(mut v, "cover", track.cover, if compact { 38.0 } else { 46.0 }, uploaded_cover(covers, track.cover_url))
         v.col("label", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             let name_color = if is_current { spotify_green() } else { text_main() }
             let title_st = font_style(mut v, 13.5, ui.FACE_SEMIBOLD, name_color)
@@ -292,17 +375,17 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
                 ui.kit.callout(mut v, "empty", .Info, "No matches", "Try a track, artist or album name. Online Spotify search is enabled after sign-in.", .Dark)
             } else {
                 v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..results.len() { track_row(mut v, results[i], i, s.playback, false) }
+                    for i in 0..results.len() { track_row(mut v, results[i], i, s.playback, false, s.covers.view_of()) }
                 }
             }
             if albums.len() > 0u64 {
                 section_title(mut v, "Albums", "Open an album for its track listing")
-                album_card_row(mut v, "albums-a", albums.view_of(), 0u64, std.num.min<u64>(4u64, albums.len()))
-                if albums.len() > 4u64 { album_card_row(mut v, "albums-b", albums.view_of(), 4u64, albums.len()) }
+                album_card_row(mut v, "albums-a", albums.view_of(), 0u64, std.num.min<u64>(4u64, albums.len()), s.covers.view_of())
+                if albums.len() > 4u64 { album_card_row(mut v, "albums-b", albums.view_of(), 4u64, albums.len(), s.covers.view_of()) }
             }
             if artists.len() > 0u64 {
                 section_title(mut v, "Artists", "Open an artist for top tracks and releases")
-                artist_card_row(mut v, "artists-a", artists.view_of(), 0u64, std.num.min<u64>(4u64, artists.len()))
+                artist_card_row(mut v, "artists-a", artists.view_of(), 0u64, std.num.min<u64>(4u64, artists.len()), s.covers.view_of())
             }
         }
     }
@@ -313,16 +396,16 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             section_title(mut v, "Your library", "Liked music, saved albums and followed artists")
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, s.tracks[i], i, s.playback, false) }
+                for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, s.tracks[i], i, s.playback, false, s.covers.view_of()) }
             }
             if s.albums.len() > 0u64 {
                 section_title(mut v, "Albums", "Saved albums in your Spotify library")
-                album_card_row(mut v, "albums-a", s.albums.view_of(), 0u64, std.num.min<u64>(4u64, s.albums.len()))
-                if s.albums.len() > 4u64 { album_card_row(mut v, "albums-b", s.albums.view_of(), 4u64, s.albums.len()) }
+                album_card_row(mut v, "albums-a", s.albums.view_of(), 0u64, std.num.min<u64>(4u64, s.albums.len()), s.covers.view_of())
+                if s.albums.len() > 4u64 { album_card_row(mut v, "albums-b", s.albums.view_of(), 4u64, s.albums.len(), s.covers.view_of()) }
             }
             if s.artists.len() > 0u64 {
                 section_title(mut v, "Artists", "Artists you follow")
-                artist_card_row(mut v, "artists-a", s.artists.view_of(), 0u64, std.num.min<u64>(4u64, s.artists.len()))
+                artist_card_row(mut v, "artists-a", s.artists.view_of(), 0u64, std.num.min<u64>(4u64, s.artists.len()), s.covers.view_of())
             }
         }
     }
@@ -358,7 +441,7 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("album", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
-                cover_rect(mut v, "hero-cover", album.cover, 172.0)
+                cover_rect(mut v, "hero-cover", album.cover, 172.0, uploaded_cover(s.covers.view_of(), album.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
                     let over_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
                     v.text("kind", "ALBUM", over_st)
@@ -370,7 +453,7 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false) }
+                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of()) }
             }
         }
     }
@@ -382,7 +465,7 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("artist", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
-                cover_rect(mut v, "hero-cover", artist.cover, 172.0)
+                cover_rect(mut v, "hero-cover", artist.cover, 172.0, uploaded_cover(s.covers.view_of(), artist.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
                     let over_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
                     v.text("kind", "ARTIST", over_st)
@@ -395,12 +478,12 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
             }
             section_title(mut v, "Popular", "Top tracks reported by Spotify")
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, rows[i], i, s.playback, false) }
+                for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of()) }
             }
             if s.artist_albums.len() > 0u64 {
                 section_title(mut v, "Releases", "Albums and singles by this artist")
-                album_card_row(mut v, "releases-a", s.artist_albums.view_of(), 0u64, std.num.min<u64>(4u64, s.artist_albums.len()))
-                if s.artist_albums.len() > 4u64 { album_card_row(mut v, "releases-b", s.artist_albums.view_of(), 4u64, s.artist_albums.len()) }
+                album_card_row(mut v, "releases-a", s.artist_albums.view_of(), 0u64, std.num.min<u64>(4u64, s.artist_albums.len()), s.covers.view_of())
+                if s.artist_albums.len() > 4u64 { album_card_row(mut v, "releases-b", s.artist_albums.view_of(), 4u64, s.artist_albums.len(), s.covers.view_of()) }
             }
         }
     }
@@ -418,7 +501,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("playlist", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
-                cover_rect(mut v, "hero-cover", playlist.cover, 172.0)
+                cover_rect(mut v, "hero-cover", playlist.cover, 172.0, uploaded_cover(s.covers.view_of(), playlist.cover_url))
                 v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
                     let over_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
                     v.text("kind", "PLAYLIST", over_st)
@@ -432,7 +515,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
             }
             let rows = if s.signed_in && s.playlist_tracks.len() > 0u64 { s.playlist_tracks.clone() } else { s.tracks.clone() }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false) }
+                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of()) }
             }
         }
     }
@@ -583,7 +666,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
         if s.playback.track is .Some(current) {
             let small_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
             v.text("now-label", "NOW PLAYING", small_st)
-            track_row(mut v, current, 99999u64, s.playback, true)
+            track_row(mut v, current, 99999u64, s.playback, true, s.covers.view_of())
         }
         let next_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
         v.text("next-label", "NEXT UP", next_st)
@@ -598,7 +681,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 for i in 0..s.queue.len() {
                     let ix = (start + i) % s.queue.len()
                     if s.queue[ix].id != current_id {
-                        track_row(mut v, s.queue[ix], ix, s.playback, true)
+                        track_row(mut v, s.queue[ix], ix, s.playback, true, s.covers.view_of())
                     }
                 }
             }
@@ -616,7 +699,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
     v.row("playback", ui.Box { style: bar_st, h: .Fixed(94.0), w: .Fill, align: .Center, gap: 16.0 }) { mut v =>
         v.row("track", ui.Box { w: .Fixed(300.0), align: .Center, gap: 11.0 }) { mut v =>
             if s.playback.track is .Some(track) {
-                cover_rect(mut v, "cover", track.cover, 56.0)
+                cover_rect(mut v, "cover", track.cover, 56.0, uploaded_cover(s.covers.view_of(), track.cover_url))
                 v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                     let title_st = font_style(mut v, 13.0, ui.FACE_SEMIBOLD, text_main())
                     v.text_box("name", track.name, .Fill, .Fixed(19.0), title_st)
@@ -817,7 +900,7 @@ pub fn clamp_volume(x: f32) -> u64 {
     std.f32.round(x).to_u64()
 }
 
-pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
     match msg {
         .Nav { page } => {
             if page is .Playlist && s.selected_playlist.is_empty() && s.playlists.len() > 0u64 {
@@ -997,6 +1080,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .Tick => {
             sync_bridge(mut s)
+            upload_cover_batch(mut s)
             if !s.signed_in {
                 s.playback.progress_ms = playback_progress_after(s.playback, 1000u64)
             }

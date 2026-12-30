@@ -7,7 +7,17 @@ pub fn main() -> u8 {
         let rc = scope {
             let worker = fork { worker_loop(bridge) }
             let rc = provide { ui.WindowHost } {
-                ui.run("Spotiblood", 1440.0, 900.0, default_state(bridge), draw, on)
+                let sh = ui.Window.open(1440.0, 900.0, "Spotiblood", ui.tokens.Theme.Dark, ui.SurfaceMode.Standard {})
+                if !sh.is_open() {
+                    2u8
+                } else {
+                    defer sh.close()
+                    let state = default_state(bridge)
+                    state.window_host = sh.host_handle()
+                    let scene = ui.Scene.new<Msg>(1440.0, 900.0)
+                    sh.run_with(mut scene, mut state, 16u64, draw, on)
+                    0u8
+                }
             }
             std.tasks.Task.cancel(move worker)
             rc

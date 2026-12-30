@@ -317,7 +317,7 @@ pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Cl
     true
 }
 
-pub fn load_account(raw: u64, token: str) needs { http.Client } {
+pub fn load_account(raw: u64, token: str) needs { http.Client, std.sys.Env, std.sys.Fs } {
     let profile = try { fetch_profile(token)? } catch { _err => SpotifyProfile {} }
     let playlists = try { fetch_playlists(token)? } catch { _err => [] }
     let albums = try { fetch_saved_albums(token)? } catch { _err => [] }
@@ -327,6 +327,10 @@ pub fn load_account(raw: u64, token: str) needs { http.Client } {
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
     let queue = try { fetch_queue(token)? } catch { _err => [] }
     let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id })
+    cache_playlist_covers(playlists.view_of(), 16u64)
+    cache_track_covers(tracks.view_of(), 16u64)
+    cache_album_covers(albums.view_of(), 12u64)
+    cache_artist_covers(artists.view_of(), 12u64)
     publish_account(raw, name, tracks, playlists, albums, artists, devices, playback, queue)
 }
 
@@ -417,6 +421,9 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Search failed with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Search failed"); return }
             }
+            cache_track_covers(results.tracks.view_of(), 8u64)
+            cache_album_covers(results.albums.view_of(), 8u64)
+            cache_artist_covers(results.artists.view_of(), 6u64)
             publish_search(raw, results, "Spotify search updated")
         }
         .OpenPlaylist { id } => {
@@ -427,6 +434,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Playlist failed to load with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Playlist failed to load"); return }
             }
+            cache_track_covers(tracks.view_of(), 16u64)
             publish_tracks(raw, [], tracks, "Playlist loaded")
         }
         .OpenAlbum { id } => {
@@ -437,6 +445,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Album failed to load with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Album failed to load"); return }
             }
+            cache_track_covers(tracks.view_of(), 16u64)
             publish_collection(raw, tracks, [], [], "Album loaded")
         }
         .OpenArtist { id } => {
@@ -448,6 +457,8 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Artist failed to load with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Artist failed to load"); return }
             }
+            cache_track_covers(tracks.view_of(), 10u64)
+            cache_album_covers(albums.view_of(), 10u64)
             publish_collection(raw, [], tracks, albums, "Artist loaded")
         }
         .PlayTrack { uri } => {

@@ -36,7 +36,7 @@ test "queue track inserts after the current song" {
     let s = default_state(0u64)
     let msg = Msg.QueueTrack { id: "shadows" }
     let cmds = ui.Cmds<Msg>.new()
-    let returned = on(mut s, move msg, move cmds)
+    let returned = provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, move msg, move cmds) }
     assert s.queue.len() == 13
     assert s.queue[1].id == "shadows"
     let _ = move returned
