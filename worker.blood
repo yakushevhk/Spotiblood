@@ -34,6 +34,7 @@ pub struct Bridge {
     pub profile_name: str = "Guest"
     pub status: str = "Demo library — connect Spotify to use your account"
     pub auth_url: str = ""
+    pub client_id: str = ""
     pub tracks: Vec<Track> = []
     pub search_results: Vec<Track> = []
     pub playlist_tracks: Vec<Track> = []
@@ -58,6 +59,7 @@ pub struct BridgeView {
     pub profile_name: str
     pub status: str
     pub auth_url: str
+    pub client_id: str
     pub tracks: Vec<Track>
     pub search_results: Vec<Track>
     pub playlist_tracks: Vec<Track>
@@ -83,6 +85,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         profile_name: b.profile_name.clone()
         status: b.status.clone()
         auth_url: b.auth_url.clone()
+        client_id: b.client_id.clone()
         tracks: b.tracks.clone()
         search_results: b.search_results.clone()
         playlist_tracks: b.playlist_tracks.clone()
@@ -147,6 +150,13 @@ pub fn set_busy(raw: u64, busy: bool, status: str) {
 pub fn set_auth_url(raw: u64, url: str) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.auth_url = url.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_client_id(raw: u64, client_id: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.client_id = client_id.clone()
         b.revision += 1u64
     })
 }
@@ -327,6 +337,7 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
     } catch {
         _err => { set_busy(raw, false, "Could not create a secure PKCE sign-in challenge"); return }
     }
+    try { save_settings(StoredSettings { client_id: client_id.clone() })? } catch { _err => () }
     let listener = try {
         std.sys.Net.listen(std.sys.SocketAddr.localhost(SPOTIFY_REDIRECT_PORT), std.sys.ListenOptions { backlog: 4 })?
     } catch {
@@ -547,8 +558,11 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
 }
 
 pub fn restore_session(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    let settings = load_settings()
+    if !settings.client_id.is_empty() { publish_client_id(raw, settings.client_id) }
     if load_session() is .Some(session) {
         set_session(raw, .Some(session.clone()))
+        publish_client_id(raw, session.client_id)
         if refresh_token_if_needed(raw) {
             let token = token_or_empty(raw)
             if !token.is_empty() {

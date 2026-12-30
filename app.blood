@@ -695,6 +695,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.profile_name = view.profile_name.clone()
             s.status = view.status.clone()
             s.auth_url = view.auth_url.clone()
+            if s.client_id.value.is_empty() && !view.client_id.is_empty() { s.client_id.set(view.client_id) }
             s.tracks = view.tracks.clone()
             s.search_results = view.search_results.clone()
             s.playlist_tracks = view.playlist_tracks.clone()

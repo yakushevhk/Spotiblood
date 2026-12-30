@@ -31,3 +31,9 @@ test "token form encodes every unsafe byte" {
     assert body.contains("verifier%3F")
     assert body.contains("grant_type=authorization_code")
 }
+
+test "settings JSON round trips the Spotify client ID" {
+    let encoded = std.json.encode<StoredSettings>(StoredSettings { client_id: "0123456789abcdef0123456789abcdef" })
+    let decoded = std.json.decode<StoredSettings>(encoded)?
+    assert decoded.client_id == "0123456789abcdef0123456789abcdef"
+}

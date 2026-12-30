@@ -23,6 +23,11 @@ pub struct TokenResponse {
 }
 
 @derive(std.Json)
+pub struct StoredSettings {
+    pub client_id: str = ""
+}
+
+@derive(std.Json)
 pub struct StoredSession {
     pub client_id: str
     pub access_token: str
@@ -175,11 +180,27 @@ pub fn session_path() -> str needs { std.sys.Env } {
     std.path.join(config_root(), "session.json")
 }
 
+pub fn settings_path() -> str needs { std.sys.Env } {
+    std.path.join(config_root(), "settings.json")
+}
+
+pub fn save_settings(settings: StoredSettings) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    let encoded = std.json.encode<StoredSettings>(settings)
+    std.sys.Fs.write_atomic(settings_path(), std.bytes.of_str(encoded))?
+}
+
+pub fn load_settings() -> StoredSettings needs { std.sys.Env, std.sys.Fs } {
+    let text = try { std.sys.Fs.read_text(settings_path())? } catch { _err => return StoredSettings {} }
+    try { std.json.decode<StoredSettings>(text)? } catch { _err => StoredSettings {} }
+}
+
 pub fn save_session(session: StoredSession) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let root = config_root()
     std.sys.Fs.make_dir_all(root)?
     let encoded = std.json.encode<StoredSession>(session)
-    std.sys.Fs.write(session_path(), std.bytes.of_str(encoded))?
+    std.sys.Fs.write_atomic(session_path(), std.bytes.of_str(encoded))?
 }
 
 pub fn load_session() -> Option<StoredSession> needs { std.sys.Env, std.sys.Fs } {
