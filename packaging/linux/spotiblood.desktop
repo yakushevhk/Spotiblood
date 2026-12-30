@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Spotiblood
+Comment=Native Spotify client written in Blood
+Exec=spotiblood
+Icon=spotiblood
+Terminal=false
+Categories=Audio;Music;Player;
+Keywords=spotify;music;audio;player;
+StartupNotify=true
