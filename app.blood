@@ -41,6 +41,8 @@ pub enum Msg {
     VolumeUp
     SeekBack
     SeekForward
+    FocusSearch
+    ToggleMute
     PickDevice { id: str }
     StartLocalPlayback
     StopLocalPlayback
@@ -67,6 +69,7 @@ pub struct AppState {
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
     pub local_player_pid: u64 = 0
+    pub pre_mute_volume: u64 = 70
     pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
@@ -951,7 +954,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
         v.row("right", ui.Box { w: .Fixed(230.0), align: .Center, gap: 8.0 }) { mut v =>
             let device_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
             v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(20.0), device_st)
-            tiny_button(mut v, "vol-down", "−", false, .VolumeDown)
+            tiny_button(mut v, "vol-down", if s.playback.volume == 0u64 { "Muted" } else { "Mute" }, s.playback.volume == 0u64, .ToggleMute)
             ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: 92.0 }, .Dark, |x| .Volume { value: x })
             tiny_button(mut v, "vol-up", "+", false, .VolumeUp)
         }
@@ -986,6 +989,10 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(.Down, ui.Mods { ctrl: true }, .VolumeDown)
     v.key(.Right, ui.Mods { ctrl: true, shift: true }, .SeekForward)
     v.key(.Left, ui.Mods { ctrl: true, shift: true }, .SeekBack)
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMute)
+    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMute)
 }
 
 pub fn sync_bridge(mut s: AppState) {
@@ -1422,6 +1429,19 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         .SeekForward => {
             s.playback.progress_ms = playback_progress_after(s.playback, 10000u64)
             if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Seek { position_ms: s.playback.progress_ms }) }
+        }
+        .FocusSearch => {
+            s.page = .Search
+            cmds.focus(ui.key("search"))
+        }
+        .ToggleMute => {
+            if s.playback.volume == 0u64 {
+                s.playback.volume = if s.pre_mute_volume == 0u64 { 70u64 } else { s.pre_mute_volume }
+            } else {
+                s.pre_mute_volume = s.playback.volume
+                s.playback.volume = 0u64
+            }
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Volume { value: s.playback.volume }) }
         }
         .PickDevice { id } => {
             for i in 0..s.devices.len() { s.devices[i].active = s.devices[i].id == id }
