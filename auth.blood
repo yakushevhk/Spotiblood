@@ -6,7 +6,7 @@ pub const SPOTIFY_TOKEN_URL: str = "https://accounts.spotify.com/api/token"
 pub const SPOTIFY_REDIRECT_URI: str = "http://127.0.0.1:8989/login"
 pub const SPOTIFY_REDIRECT_PORT: u16 = 8989u16
 
-pub const SPOTIFY_SCOPES: str = "ugc-image-upload playlist-modify-private playlist-modify-public playlist-read-collaborative playlist-read-private user-follow-modify user-follow-read user-library-modify user-library-read user-modify-playback-state user-read-playback-position user-read-playback-state user-read-private user-read-recently-played user-top-read"
+pub const SPOTIFY_SCOPES: str = "ugc-image-upload playlist-modify-private playlist-modify-public playlist-read-collaborative playlist-read-private user-follow-modify user-follow-read user-library-modify user-library-read user-modify-playback-state user-read-playback-position streaming user-read-playback-state user-read-private user-read-recently-played user-top-read"
 
 pub struct AuthFlow {
     pub verifier: str

@@ -27,6 +27,8 @@ pub enum Msg {
     SeekBack
     SeekForward
     PickDevice { id: str }
+    StartLocalPlayback
+    StopLocalPlayback
     Tick
     Noop
 }
@@ -47,6 +49,7 @@ pub struct AppState {
     pub lyrics: Lyrics = Lyrics {}
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
+    pub local_player_pid: u64 = 0
     pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
@@ -570,6 +573,18 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                     v.text("url", "Open the browser authorization window that Spotiblood launched, finish sign-in, then return here.", status_st)
                 }
             }
+            section_title(mut v, "Local playback", "A librespot process registered as a Spotify Connect device")
+            v.col("local-playback", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
+                let body_st = font_style(mut v, 12.5, ui.FACE_REGULAR, text_dim())
+                v.text("local-copy", "Start a local Spotify Connect endpoint named Spotiblood. Install the librespot command-line player first; the Web API alone cannot decode protected audio.", body_st)
+                v.row("local-actions", ui.Box { gap: 10.0 }) { mut v =>
+                    primary_button(mut v, "start-local", if s.local_player_pid == 0u64 { "Start local playback" } else { "Reconnect local playback" }, .StartLocalPlayback)
+                    tiny_button(mut v, "stop-local", "Stop local playback", s.local_player_pid != 0u64, .StopLocalPlayback)
+                }
+                if s.local_player_pid != 0u64 {
+                    v.text("local-state", "Local player process ${s.local_player_pid} is running.", body_st)
+                }
+            }
             section_title(mut v, "Application", "Native Blood rewrite of the Spotifast desktop experience")
             ui.kit.callout(mut v, "about", .Info, "Spotiblood", "Native UI, typed Spotify Web API access, PKCE authentication and Spotify Connect playback control in Blood 0.0.28.", .Dark)
         }
@@ -794,6 +809,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.playback = view.playback.clone()
             s.queue = view.queue.clone()
             s.lyrics = view.lyrics.clone()
+            s.local_player_pid = view.local_player_pid
         }
     }
 }
@@ -1005,6 +1021,22 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             } else if s.tracks.len() > 0u64 {
                 play_track_in_state(mut s, s.tracks[0].id.clone())
                 s.status = "Playlist playback uses the loaded track collection in demo mode."
+            }
+        }
+        .StartLocalPlayback => {
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .StartLocalPlayback)
+                s.status = "Starting the local Spotiblood player…"
+                s.busy = true
+            } else {
+                s.status = "Connect Spotify before starting local playback."
+            }
+        }
+        .StopLocalPlayback => {
+            if s.bridge != 0u64 {
+                let _ = push_command(s.bridge, .StopLocalPlayback)
+                s.local_player_pid = 0u64
+                s.status = "Stopping local playback…"
             }
         }
         .ToggleLike { id } => {

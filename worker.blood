@@ -23,6 +23,8 @@ pub enum Command {
     Like { id: str, liked: bool }
     QueueAdd { uri: str }
     RefreshLyrics
+    StartLocalPlayback
+    StopLocalPlayback
     Refresh
 }
 
@@ -50,6 +52,7 @@ pub struct Bridge {
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
     pub lyrics: Lyrics = Lyrics {}
+    pub local_player_pid: u64 = 0
     pub revision: u64 = 0
 }
 
@@ -75,6 +78,7 @@ pub struct BridgeView {
     pub playback: Playback
     pub queue: Vec<Track>
     pub lyrics: Lyrics
+    pub local_player_pid: u64
     pub revision: u64
 }
 
@@ -101,6 +105,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         playback: b.playback.clone()
         queue: b.queue.clone()
         lyrics: b.lyrics.clone()
+        local_player_pid: b.local_player_pid
         revision: b.revision
     }
 }
@@ -302,7 +307,7 @@ pub fn token_or_empty(raw: u64) -> str {
     if read_session(raw) is .Some(session) { session.access_token } else { "" }
 }
 
-pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Clock } {
+pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let .Some(session) = read_session(raw) else { return false }
     if !session_expiring(session, 120u64) { return true }
     if session.refresh_token.is_empty() { return false }
@@ -313,6 +318,7 @@ pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Cl
         _err => return true
     }
     let next = session_from_token(session.client_id, fresh, session.refresh_token)
+    try { save_session(next)? } catch { _err => () }
     set_session(raw, .Some(move next))
     true
 }
@@ -404,6 +410,119 @@ pub fn api_error_status(prefix: str, err: http.ClientError) -> str {
         http.ClientError.Response { status, .. } => "$prefix (HTTP $status)"
         _ => "$prefix: ${err.describe()}"
     }
+}
+
+pub fn librespot_cache_dir() -> str needs { std.sys.Env } {
+    let root = cache_root()
+    let parent = try { std.path.parent(root)? } catch { _err => root }
+    std.path.join(parent, "librespot")
+}
+
+pub fn child_env_with_token(token: str) -> Vec<str> needs { std.sys.Env } {
+    let env: Vec<str> = Vec.new()
+    for (key, value) in std.sys.Env.vars() {
+        if key != "LIBRESPOT_ACCESS_TOKEN" {
+            env.push("$key=$value")
+        }
+    }
+    env.push("LIBRESPOT_ACCESS_TOKEN=$token")
+    env
+}
+
+pub fn spawn_local_player(raw: u64, token: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+    let probe = std.sys.command("sh")
+    probe.args.push("-c")
+    probe.args.push("command -v librespot >/dev/null 2>&1")
+    let available = try {
+        let out = std.sys.Process.run_status(probe)?
+        out.status is std.sys.Exit.Code { code: 0u8 }
+    } catch { _err => false }
+    if !available {
+        set_busy(raw, false, "Install librespot to enable local playback")
+        return false
+    }
+    try { std.sys.Fs.make_dir_all(librespot_cache_dir())? } catch { _err => () }
+    let volume = std.hot.try_with_box<Bridge, u64>(raw, |b| b.playback.volume).unwrap_or(70u64)
+    let cmd = std.sys.command("librespot")
+    cmd.env = .Some(child_env_with_token(token))
+    cmd.args.push("--name")
+    cmd.args.push("Spotiblood")
+    cmd.args.push("--device-type")
+    cmd.args.push("computer")
+    cmd.args.push("--bitrate")
+    cmd.args.push("320")
+    cmd.args.push("--initial-volume")
+    cmd.args.push("$volume")
+    cmd.args.push("--cache")
+    cmd.args.push(librespot_cache_dir())
+    cmd.args.push("--system-cache")
+    cmd.args.push(librespot_cache_dir())
+    cmd.args.push("--disable-discovery")
+    let options = std.sys.SpawnOptions {
+        stdin: .Null
+        stdout: .Null
+        stderr: .Null
+        own_group: true
+        reset_sigpipe: true
+        detached: true
+    }
+    let child = try { std.sys.spawn_io(cmd, options)? } catch {
+        _err => { set_busy(raw, false, "Could not start librespot"); return false }
+    }
+    match std.sys.IoChild.detach(move child) {
+        .Ok { value: pid } => {
+            std.hot.try_with_box_mut<Bridge, bool>(raw, |mut b| {
+                b.local_player_pid = pid.to_u64()
+                b.revision += 1u64
+                true
+            })
+            true
+        },
+        .Err { error } => { let std.sys.IoDetachError { child, error: _ } = move error; std.sys.IoChild.abort(move child); set_busy(raw, false, "Could not detach the local player"); false },
+    }
+}
+
+pub fn transfer_to_local_player(raw: u64, token: str) -> bool needs { http.Client, std.tasks.Tasks } {
+    for attempt in 0..6u64 {
+        if attempt > 0u64 {
+            try { std.tasks.sleep(std.time.millis(700))? } catch { _err => return false }
+        }
+        let devices = try { fetch_devices(token)? } catch { _err => continue }
+        for device in devices {
+            if device.name == "Spotiblood" {
+                try { player_transfer(token, device.id)? } catch { _err => return false }
+                return true
+            }
+        }
+    }
+    false
+}
+
+pub fn perform_start_local_playback(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.tasks.Tasks } {
+    if !refresh_token_if_needed(raw) { return }
+    let token = token_or_empty(raw)
+    let existing = std.hot.try_with_box<Bridge, u64>(raw, |b| b.local_player_pid).unwrap_or(0u64)
+    if existing == 0u64 && !spawn_local_player(raw, token) { return }
+    set_busy(raw, true, "Starting the local Spotiblood player…")
+    if transfer_to_local_player(raw, token) {
+        set_busy(raw, false, "Local playback is active on Spotiblood")
+    } else {
+        set_busy(raw, false, "Local player started; choose Spotiblood in Devices if it does not appear yet")
+    }
+    refresh_player(raw, token)
+}
+
+pub fn perform_stop_local_playback(raw: u64) needs { std.sys.Process } {
+    let pid = std.hot.try_with_box<Bridge, u64>(raw, |b| b.local_player_pid).unwrap_or(0u64)
+    if pid != 0u64 {
+        try { std.sys.Process.kill(pid, 15i32)? } catch { _err => () }
+    }
+    let _ = std.hot.try_with_box_mut<Bridge, bool>(raw, |mut b| {
+        b.local_player_pid = 0u64
+        b.status = "Local playback stopped"
+        b.revision += 1u64
+        true
+    })
 }
 
 pub fn process_command(raw: u64, move command: Command) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
@@ -556,6 +675,8 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             }
             refresh_player(raw, token)
         }
+        .StartLocalPlayback => perform_start_local_playback(raw)
+        .StopLocalPlayback => perform_stop_local_playback(raw)
         .RefreshLyrics => {
             let current = std.hot.try_with_box<Bridge, Option<Track>>(raw, |b| b.playback.track.clone()).unwrap_or(.None)
             refresh_lyrics_for_track(raw, move current)
