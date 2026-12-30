@@ -714,8 +714,13 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
         .Previous => {
             if !refresh_token_if_needed(raw) { return }
             let token = token_or_empty(raw)
-            try { player_previous(token)? } catch { _err => () }
-            try { std.tasks.sleep(std.time.millis(400))? } catch { _err => () }
+            let current = try { fetch_playback(token)? } catch { _err => Playback {} }
+            if current.progress_ms > 3000u64 {
+                try { player_seek(token, 0u64)? } catch { _err => () }
+            } else {
+                try { player_previous(token)? } catch { _err => () }
+                try { std.tasks.sleep(std.time.millis(400))? } catch { _err => () }
+            }
             refresh_player(raw, token)
         }
         .Shuffle { enabled } => {
