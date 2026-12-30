@@ -17,10 +17,12 @@ Playback requires Spotify Premium. Browsing and search can work without playback
 - Owned playlist creation, detail editing, item addition with duplicate detection, removal and reordering
 - Album saving, artist following and show saving
 - Queue display and add-to-queue actions
+- Track action menus from rows or right-click, including copy title, artists and Spotify link
 - LRCLIB lyrics with synced-line highlighting and persistent cache fallback
 - Downloaded, decoded and GPU-uploaded cover art
 - Compact mini-player mode with transport, seek, volume and queue actions
 - Keyboard shortcuts for playback, search focus, seeking and volume
+- XDG autostart integration and image/lyrics cache storage controls
 
 ## Requirements
 
@@ -95,7 +97,7 @@ The interface and network worker communicate through a copyable hot-box handle r
 
 ## Current boundaries
 
-Spotiblood is an independent rewrite, not a feature-complete clone of every mature Spotifast subsystem. The following upstream areas are absent or partial: Soloist integration, MilkDrop/projectM visualizers, Winamp skin rendering, true operating-system tray integration, autostart, media-key/MPRIS integration, full themes and translations, Cast/Sonos discovery, Spotify-provided lyrics, pre-save countdowns, complete local queue mutation and native package repositories. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
+Spotiblood is an independent rewrite, not a feature-complete clone of every mature Spotifast subsystem. The following upstream areas are absent or partial: Soloist integration, MilkDrop/projectM visualizers, Winamp skin rendering, true operating-system tray integration, media-key/MPRIS integration, full themes and translations, Cast/Sonos discovery, Spotify-provided lyrics, pre-save countdowns, complete local queue mutation and native package repositories. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
 
 The implementation is pre-alpha like Blood itself. Expect upstream language and UI breaking changes before Blood 1.0.
 
