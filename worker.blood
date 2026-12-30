@@ -556,6 +556,10 @@ pub fn transfer_to_local_player(raw: u64, token: str) -> bool needs { http.Clien
 pub fn perform_start_local_playback(raw: u64, local_dir: str) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.tasks.Tasks } {
     if !refresh_token_if_needed(raw) { return }
     let token = token_or_empty(raw)
+    if read_session(raw) is .Some(session) && !session.scope.contains("streaming") {
+        set_busy(raw, false, "Reconnect Spotify to grant streaming access for local playback")
+        return
+    }
     let existing = std.hot.try_with_box<Bridge, u64>(raw, |b| b.local_player_pid).unwrap_or(0u64)
     let settings = load_settings()
     try { save_settings(StoredSettings { client_id: settings.client_id.clone(), local_dir: local_dir.clone() })? } catch { _err => () }
