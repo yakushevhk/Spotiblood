@@ -47,6 +47,8 @@ pub enum Msg {
     SeekBack
     SeekForward
     FocusSearch
+    NavigateBack
+    NavigateForward
     ToggleMute
     ToggleMini
     PickDevice { id: str }
@@ -61,6 +63,14 @@ pub struct UploadedCover {
     pub url: str
     pub image: ui.ImageId
     pub failed: bool = false
+}
+
+pub struct Location {
+    pub page: Page = .Home
+    pub playlist: str = ""
+    pub album: str = ""
+    pub artist: str = ""
+    pub show: str = ""
 }
 
 pub struct AppState {
@@ -115,6 +125,8 @@ pub struct AppState {
     pub selected_artist: str = ""
     pub selected_show: str = ""
     pub track_menu_id: str = ""
+    pub back_locations: Vec<Location> = []
+    pub forward_locations: Vec<Location> = []
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -1218,6 +1230,46 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn current_location(s: AppState) -> Location {
+    Location {
+        page: s.page
+        playlist: s.selected_playlist.clone()
+        album: s.selected_album.clone()
+        artist: s.selected_artist.clone()
+        show: s.selected_show.clone()
+    }
+}
+
+pub fn same_location(a: Location, b: Location) -> bool {
+    a.page == b.page && a.playlist == b.playlist && a.album == b.album && a.artist == b.artist && a.show == b.show
+}
+
+pub fn apply_location(mut s: AppState, loc: Location) needs { std.sys.Env, std.sys.Fs } {
+    s.page = loc.page
+    s.selected_playlist = loc.playlist.clone()
+    s.selected_album = loc.album.clone()
+    s.selected_artist = loc.artist.clone()
+    s.selected_show = loc.show.clone()
+    if s.page is .Lyrics && s.bridge != 0u64 {
+        let _ = push_command(s.bridge, .RefreshLyrics)
+    }
+    if s.page is .Settings { s.cache_bytes = media_cache_size() }
+}
+
+pub fn navigate_to(mut s: AppState, loc: Location) needs { std.sys.Env, std.sys.Fs } {
+    let current = current_location(s)
+    if same_location(current, loc) { return }
+    s.back_locations.push(current)
+    s.forward_locations.clear()
+    apply_location(mut s, loc)
+}
+
+pub fn location_with_page(s: AppState, page: Page) -> Location {
+    let loc = current_location(s)
+    loc.page = page
+    move loc
+}
+
 pub fn search_field_id() -> ui.Id {
     ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
 }
@@ -1254,11 +1306,19 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     track_menu_overlay(s, mut v)
     v.key(.Space, ui.Mods {}, .PlayPause)
     v.key(.Right, ui.Mods { ctrl: true }, .Next)
+    v.key(.Right, ui.Mods { cmd: true }, .Next)
     v.key(.Left, ui.Mods { ctrl: true }, .Previous)
+    v.key(.Left, ui.Mods { cmd: true }, .Previous)
     v.key(.Up, ui.Mods { ctrl: true }, .VolumeUp)
+    v.key(.Up, ui.Mods { cmd: true }, .VolumeUp)
     v.key(.Down, ui.Mods { ctrl: true }, .VolumeDown)
+    v.key(.Down, ui.Mods { cmd: true }, .VolumeDown)
     v.key(.Right, ui.Mods { ctrl: true, shift: true }, .SeekForward)
+    v.key(.Right, ui.Mods { cmd: true, shift: true }, .SeekForward)
     v.key(.Left, ui.Mods { ctrl: true, shift: true }, .SeekBack)
+    v.key(.Left, ui.Mods { cmd: true, shift: true }, .SeekBack)
+    v.key(.Left, ui.Mods { opt: true }, .NavigateBack)
+    v.key(.Right, ui.Mods { opt: true }, .NavigateForward)
     v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .FocusSearch)
     v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .FocusSearch)
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMini)
@@ -1425,11 +1485,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if page is .Playlist && s.selected_playlist.is_empty() && s.playlists.len() > 0u64 {
                 s.selected_playlist = s.playlists[0].id.clone()
             }
-            s.page = page
-            if page is .Lyrics && s.bridge != 0u64 {
-                let _ = push_command(s.bridge, .RefreshLyrics)
-            }
-            if page is .Settings { s.cache_bytes = media_cache_size() }
+            navigate_to(mut s, location_with_page(s, page))
         }
         .SelectPlaylist { id } => {
             s.selected_playlist = id.clone()
@@ -1441,28 +1497,28 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                     s.playlist_edit_loaded = playlist.id.clone()
                 }
             }
-            s.page = .Playlist
+            navigate_to(mut s, location_with_page(s, .Playlist))
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenPlaylist { id: id.clone() })
             }
         }
         .SelectAlbum { id } => {
             s.selected_album = id.clone()
-            s.page = .Album
+            navigate_to(mut s, location_with_page(s, .Album))
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenAlbum { id: id.clone() })
             }
         }
         .SelectArtist { id } => {
             s.selected_artist = id.clone()
-            s.page = .Artist
+            navigate_to(mut s, location_with_page(s, .Artist))
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenArtist { id: id.clone() })
             }
         }
         .SelectShow { id } => {
             s.selected_show = id.clone()
-            s.page = .Show
+            navigate_to(mut s, location_with_page(s, .Show))
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenShow { id: id.clone() })
             }
@@ -1477,7 +1533,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .SearchChange { change } => {
             let _ = s.search.apply_change(change)
-            if s.page is .Home { s.page = .Search }
+            if s.page is .Home { navigate_to(mut s, location_with_page(s, .Search)) }
             if s.bridge != 0u64 && s.signed_in && !s.search.value.trim().is_empty() {
                 let _ = push_command(s.bridge, .Search { query: s.search.value.clone() })
             }
@@ -1750,8 +1806,26 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Seek { position_ms: s.playback.progress_ms }) }
         }
         .FocusSearch => {
-            s.page = .Search
+            navigate_to(mut s, location_with_page(s, .Search))
             cmds.focus(search_field_id())
+        }
+        .NavigateBack => {
+            match (try s.back_locations.pop()) {
+                .Ok(loc) => {
+                    s.forward_locations.push(current_location(s))
+                    apply_location(mut s, loc)
+                }
+                .Err(_) => ()
+            }
+        }
+        .NavigateForward => {
+            match (try s.forward_locations.pop()) {
+                .Ok(loc) => {
+                    s.back_locations.push(current_location(s))
+                    apply_location(mut s, loc)
+                }
+                .Err(_) => ()
+            }
         }
         .ToggleMute => {
             if s.playback.volume == 0u64 {

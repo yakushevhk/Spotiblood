@@ -65,3 +65,14 @@ test "search focus targets the nested topbar field not a bare key" {
     assert search_field_id() != ui.key("search")
     assert search_field_id() == ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
 }
+
+test "navigation locations distinguish page-local object identity" {
+    let home = current_location(AppState {})
+    assert home.page == .Home
+    let album = current_location(AppState {})
+    album.page = .Album
+    album.album = "fragments"
+    assert !same_location(home, album)
+    let same = Location { page: .Album, album: "fragments" }
+    assert same_location(album, same)
+}
