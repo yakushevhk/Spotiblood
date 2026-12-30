@@ -1,0 +1,123 @@
+{
+  "binary": "/home/ubuntu/repos/Spotiblood/build/spotiblood",
+  "binary_bytes": 7511856,
+  "runs": [
+    {
+      "run": 1,
+      "startup_ms": 55.93737900017004,
+      "rss_kb": 140628,
+      "input_to_capture_ms": 405.48666099857655
+    },
+    {
+      "run": 2,
+      "startup_ms": 47.28593599975284,
+      "rss_kb": 133208,
+      "input_to_capture_ms": 230.17069600064133
+    },
+    {
+      "run": 3,
+      "startup_ms": 48.471583000718965,
+      "rss_kb": 139916,
+      "input_to_capture_ms": 461.3188870007434
+    },
+    {
+      "run": 4,
+      "startup_ms": 48.89849299979687,
+      "rss_kb": 159592,
+      "input_to_capture_ms": 353.32088499853853
+    },
+    {
+      "run": 5,
+      "startup_ms": 28.077797000150895,
+      "rss_kb": 124756,
+      "input_to_capture_ms": 399.82102000067243
+    },
+    {
+      "run": 6,
+      "startup_ms": 30.158089999531512,
+      "rss_kb": 136464,
+      "input_to_capture_ms": 402.0994700003939
+    },
+    {
+      "run": 7,
+      "startup_ms": 34.58858600060921,
+      "rss_kb": 159312,
+      "input_to_capture_ms": 410.49979100171186
+    },
+    {
+      "run": 8,
+      "startup_ms": 32.10217299965734,
+      "rss_kb": 124656,
+      "input_to_capture_ms": 555.1840099997207
+    },
+    {
+      "run": 9,
+      "startup_ms": 39.69434499958879,
+      "rss_kb": 137644,
+      "input_to_capture_ms": 339.11867900133075
+    },
+    {
+      "run": 10,
+      "startup_ms": 85.53198799927486,
+      "rss_kb": 124636,
+      "input_to_capture_ms": 561.6062139997666
+    },
+    {
+      "run": 11,
+      "startup_ms": 80.31330700032413,
+      "rss_kb": 124584,
+      "input_to_capture_ms": 529.3543329989916
+    },
+    {
+      "run": 12,
+      "startup_ms": 54.68801999995776,
+      "rss_kb": 124648,
+      "input_to_capture_ms": 314.44446299974516
+    },
+    {
+      "run": 13,
+      "startup_ms": 65.88095599909138,
+      "rss_kb": 159748,
+      "input_to_capture_ms": 483.59322500073176
+    },
+    {
+      "run": 14,
+      "startup_ms": 33.14062699973874,
+      "rss_kb": 159520,
+      "input_to_capture_ms": 460.2440430007846
+    },
+    {
+      "run": 15,
+      "startup_ms": 36.87368200007768,
+      "rss_kb": 129984,
+      "input_to_capture_ms": 468.261378000534
+    }
+  ],
+  "stress": {
+    "actions": 1000,
+    "inject_seconds": 35.95423263700104,
+    "elapsed_seconds": 36.959574350001276,
+    "process_alive": true,
+    "window_responsive": true,
+    "rss_before_kb": 160476,
+    "rss_after_kb": 160688,
+    "rss_delta_kb": 212,
+    "process_cpu_seconds": 257.54,
+    "average_cpu_cores": 6.968153841847238
+  },
+  "caveats": [
+    "Timings are X11 fixture upper bounds, not Spotify live-account measurements.",
+    "The fixture advances playback and visualizer state; paused screens are used for input probes where possible."
+  ],
+  "summary": {
+    "startup_median_ms": 47.28593599975284,
+    "startup_min_ms": 28.077797000150895,
+    "startup_max_ms": 85.53198799927486,
+    "input_capture_median_ms": 410.49979100171186,
+    "input_capture_min_ms": 230.17069600064133,
+    "input_capture_max_ms": 561.6062139997666,
+    "rss_median_kb": 136464,
+    "rss_min_kb": 124584,
+    "rss_max_kb": 159748
+  }
+}
