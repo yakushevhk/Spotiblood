@@ -9,6 +9,7 @@ pub enum Msg {
     Disconnect
     PlayTrack { id: str }
     PlayPlaylist { id: str }
+    SelectPlaylist { id: str }
     ToggleLike { id: str }
     PlayPause
     Next
@@ -41,6 +42,10 @@ pub struct AppState {
     pub status: str = "Demo library — connect Spotify to use your account"
     pub auth_url: str = ""
     pub busy: bool = false
+    pub bridge: u64 = 0
+    pub bridge_revision: u64 = 0
+    pub search_results: Vec<Track> = []
+    pub playlist_tracks: Vec<Track> = []
 }
 
 pub fn spotify_green() -> ui.Color { ui.Color.from_rgb(0x1ed760u32, 1.0) }
@@ -51,7 +56,7 @@ pub fn panel_line() -> ui.Color { ui.Color.from_rgb(0x292e33u32, 1.0) }
 pub fn text_main() -> ui.Color { ui.Color.from_rgb(0xf4f5f2u32, 1.0) }
 pub fn text_dim() -> ui.Color { ui.Color.from_rgb(0xa8b0adu32, 1.0) }
 
-pub fn default_state() -> AppState {
+pub fn default_state(bridge: u64) -> AppState {
     let tracks = demo_tracks()
     let queue = tracks.clone()
     AppState {
@@ -60,6 +65,7 @@ pub fn default_state() -> AppState {
         devices: demo_devices()
         playback: demo_playback()
         queue: move queue
+        bridge
     }
 }
 
@@ -205,7 +211,7 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
 }
 
 pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
-    let results = filter_tracks(s.tracks.view_of(), s.search.value)
+    let results = if s.signed_in && !s.search.value.trim().is_empty() && s.search_results.len() > 0u64 { s.search_results.clone() } else { filter_tracks(s.tracks.view_of(), s.search.value) }
     v.scroll("search-results", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             let plural = if results.len() == 1u64 { "" } else { "s" }
@@ -256,8 +262,9 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                     primary_button(mut v, "playall", "Play playlist", .PlayPlaylist { id: playlist.id.clone() })
                 }
             }
+            let rows = if s.signed_in && s.playlist_tracks.len() > 0u64 { s.playlist_tracks.clone() } else { s.tracks.clone() }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..s.tracks.len() { track_row(mut v, s.tracks[i], i, s.playback, false) }
+                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false) }
             }
         }
     }
@@ -353,7 +360,7 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
             v.col("items", ui.Box { gap: 2.0 }) { mut v =>
                 for i in 0..s.playlists.len() {
                     let p = s.playlists[i]
-                    nav_button(mut v, "pl${i}", p.name, s.page is .Playlist && s.selected_playlist == p.id, .Nav { page: .Playlist })
+                    nav_button(mut v, "pl${i}", p.name, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
                 }
             }
         }
@@ -479,6 +486,42 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn sync_bridge(mut s: AppState) {
+    if s.bridge == 0u64 { return }
+    if read_bridge(s.bridge) is .Some(view) {
+        if view.revision != s.bridge_revision {
+            s.bridge_revision = view.revision
+            s.signed_in = view.signed_in
+            s.busy = view.busy
+            s.profile_name = view.profile_name.clone()
+            s.status = view.status.clone()
+            s.auth_url = view.auth_url.clone()
+            s.tracks = view.tracks.clone()
+            s.search_results = view.search_results.clone()
+            s.playlist_tracks = view.playlist_tracks.clone()
+            s.playlists = view.playlists.clone()
+            s.devices = view.devices.clone()
+            s.playback = view.playback.clone()
+        }
+    }
+}
+
+pub fn send_bridge_command(s: AppState, move command: Command) {
+    if s.bridge != 0u64 && s.signed_in {
+        let _ = push_command(s.bridge, move command)
+    }
+}
+
+pub fn track_uri(tracks: [Track], id: str) -> str {
+    for t in tracks { if t.id == id { return t.uri.clone() } }
+    ""
+}
+
+pub fn playlist_uri(playlists: [Playlist], id: str) -> str {
+    for p in playlists { if p.id == id { return p.uri.clone() } }
+    ""
+}
+
 pub fn track_index(tracks: [Track], id: str) -> Option<u64> {
     for i in 0..tracks.len() {
         if tracks[i].id == id { return .Some(i) }
@@ -518,7 +561,7 @@ pub fn play_previous_in_state(mut s: AppState) {
     s.playback.playing = true
 }
 
-pub fn toggle_like_everywhere(mut s: AppState, id: str) {
+pub fn toggle_like_everywhere(mut s: AppState, id: str) -> bool {
     let liked = toggle_track_liked(mut s.tracks, id)
     let _ = toggle_track_liked(mut s.queue, id)
     if s.playback.track is .Some(track) && track.id == id {
@@ -526,6 +569,7 @@ pub fn toggle_like_everywhere(mut s: AppState, id: str) {
         updated.liked = liked
         s.playback.track = .Some(move updated)
     }
+    liked
 }
 
 pub fn clamp_volume(x: f32) -> u64 {
@@ -542,64 +586,147 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             }
             s.page = page
         }
+        .SelectPlaylist { id } => {
+            s.selected_playlist = id.clone()
+            s.page = .Playlist
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .OpenPlaylist { id: id.clone() })
+            }
+        }
         .SearchChange { change } => {
             let _ = s.search.apply_change(change)
             if s.page is .Home { s.page = .Search }
+            if s.bridge != 0u64 && s.signed_in && !s.search.value.trim().is_empty() {
+                let _ = push_command(s.bridge, .Search { query: s.search.value.clone() })
+            }
         }
         .ClientChange { change } => {
             let _ = s.client_id.apply_change(change)
         }
         .Connect => {
             if looks_like_client_id(s.client_id.value) {
-                s.status = "Client ID accepted. The network worker will open Spotify sign-in when online services are attached."
-                s.signed_in = true
-                s.profile_name = "Spotify user"
+                if s.bridge != 0u64 {
+                    let _ = push_command(s.bridge, .Connect { client_id: s.client_id.value.trim().clone() })
+                    s.status = "Starting Spotify sign-in…"
+                    s.busy = true
+                } else {
+                    s.status = "The Spotify worker is not available in this build."
+                }
             } else {
                 s.status = "Enter a valid 32-character Spotify client ID before connecting."
                 s.page = .Settings
             }
         }
         .Disconnect => {
+            if s.bridge != 0u64 { let _ = push_command(s.bridge, .Disconnect) }
             s.signed_in = false
             s.profile_name = "Guest"
             s.status = "Disconnected. Demo library remains available."
         }
-        .PlayTrack { id } => play_track_in_state(mut s, id)
+        .PlayTrack { id } => {
+            let uri = track_uri(s.tracks.view_of(), id)
+            if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
+                let _ = push_command(s.bridge, .PlayTrack { uri })
+            }
+            play_track_in_state(mut s, id)
+        }
         .PlayPlaylist { id } => {
             s.selected_playlist = id.clone()
-            if s.tracks.len() > 0u64 { play_track_in_state(mut s, s.tracks[0].id.clone()) }
-            s.status = "Playlist playback uses the loaded track collection in demo mode."
+            let uri = playlist_uri(s.playlists.view_of(), id)
+            if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
+                let _ = push_command(s.bridge, .PlayPlaylist { uri })
+            } else if s.tracks.len() > 0u64 {
+                play_track_in_state(mut s, s.tracks[0].id.clone())
+                s.status = "Playlist playback uses the loaded track collection in demo mode."
+            }
         }
-        .ToggleLike { id } => toggle_like_everywhere(mut s, id)
-        .PlayPause => s.playback.playing = !s.playback.playing
-        .Next => play_next_in_state(mut s)
-        .Previous => play_previous_in_state(mut s)
-        .ToggleShuffle => s.playback.shuffle = !s.playback.shuffle
-        .CycleRepeat => s.playback.repeat = repeat_next(s.playback.repeat)
-        .Volume { value } => s.playback.volume = clamp_volume(value)
+        .ToggleLike { id } => {
+            let liked = toggle_like_everywhere(mut s, id)
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .Like { id: id.clone(), liked })
+            }
+        }
+        .PlayPause => {
+            s.playback.playing = !s.playback.playing
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, if s.playback.playing { .Resume } else { .Pause })
+            }
+        }
+        .Next => {
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Next) }
+            play_next_in_state(mut s)
+        }
+        .Previous => {
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Previous) }
+            play_previous_in_state(mut s)
+        }
+        .ToggleShuffle => {
+            s.playback.shuffle = !s.playback.shuffle
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .Shuffle { enabled: s.playback.shuffle })
+            }
+        }
+        .CycleRepeat => {
+            s.playback.repeat = repeat_next(s.playback.repeat)
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .Repeat { mode: s.playback.repeat })
+            }
+        }
+        .Volume { value } => {
+            s.playback.volume = clamp_volume(value)
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .Volume { value: s.playback.volume })
+            }
+        }
         .Seek { value } => {
             if s.playback.track is .Some(track) {
                 let max = track.duration_ms.to_f32()
                 let clamped = if value < 0.0 { 0.0 } else if value > max { max } else { value }
                 s.playback.progress_ms = clamped.to_u64()
+                if s.bridge != 0u64 && s.signed_in {
+                    let _ = push_command(s.bridge, .Seek { position_ms: s.playback.progress_ms })
+                }
             }
         }
-        .VolumeDown => s.playback.volume = if s.playback.volume >= 5u64 { s.playback.volume - 5u64 } else { 0u64 }
-        .VolumeUp => s.playback.volume = if s.playback.volume <= 95u64 { s.playback.volume + 5u64 } else { 100u64 }
-        .SeekBack => s.playback.progress_ms = if s.playback.progress_ms >= 10000u64 { s.playback.progress_ms - 10000u64 } else { 0u64 }
-        .SeekForward => s.playback.progress_ms = playback_progress_after(s.playback, 10000u64)
+        .VolumeDown => {
+            s.playback.volume = if s.playback.volume >= 5u64 { s.playback.volume - 5u64 } else { 0u64 }
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Volume { value: s.playback.volume }) }
+        }
+        .VolumeUp => {
+            s.playback.volume = if s.playback.volume <= 95u64 { s.playback.volume + 5u64 } else { 100u64 }
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Volume { value: s.playback.volume }) }
+        }
+        .SeekBack => {
+            s.playback.progress_ms = if s.playback.progress_ms >= 10000u64 { s.playback.progress_ms - 10000u64 } else { 0u64 }
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Seek { position_ms: s.playback.progress_ms }) }
+        }
+        .SeekForward => {
+            s.playback.progress_ms = playback_progress_after(s.playback, 10000u64)
+            if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Seek { position_ms: s.playback.progress_ms }) }
+        }
         .PickDevice { id } => {
             for i in 0..s.devices.len() { s.devices[i].active = s.devices[i].id == id }
             for d in s.devices { if d.id == id { s.playback.device_name = d.name.clone() } }
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .PickDevice { id: id.clone() })
+            }
         }
         .Tick => {
-            s.playback.progress_ms = playback_progress_after(s.playback, 1000u64)
+            sync_bridge(mut s)
+            if !s.signed_in {
+                s.playback.progress_ms = playback_progress_after(s.playback, 1000u64)
+            }
             cmds.after(std.time.seconds(1), .Tick)
         }
         .Noop => ()
     }
-    if !(msg is .Tick) && s.playback.playing {
-        cmds.after(std.time.seconds(1), .Tick)
+    if !(msg is .Tick) {
+        if !(msg is .Connect) && s.playback.playing && !s.signed_in {
+            cmds.after(std.time.seconds(1), .Tick)
+        }
+        if msg is .Connect {
+            cmds.after(std.time.millis(300), .Tick)
+        }
     }
     move cmds
 }

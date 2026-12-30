@@ -2,7 +2,17 @@
 namespace spotiblood
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        ui.run("Spotiblood", 1440.0, 900.0, default_state(), draw, on)
+    let bridge = std.hot.box_new_shared<Bridge>(new_bridge())
+    provide { tls.awslc.Sys, tls.awslc.Live, std.sys.SystemFs, std.sys.Clock.Live, std.sys.SystemProcess, std.sys.Net.Live, std.sys.Dns.Live, std.sys.Poll.Live, std.sys.Random.Live, std.sys.TlsRoots.Live, std.sys.Env.Snapshot, std.tasks.PoolTasks, http.DnsLookup, http.Client.Live } {
+        let rc = scope {
+            let worker = fork { worker_loop(bridge) }
+            let rc = provide { ui.WindowHost } {
+                ui.run("Spotiblood", 1440.0, 900.0, default_state(bridge), draw, on)
+            }
+            std.tasks.Task.cancel(move worker)
+            rc
+        }
+        std.hot.box_drop<Bridge>(bridge)
+        rc
     }
 }

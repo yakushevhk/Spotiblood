@@ -1,0 +1,467 @@
+/// Background Spotify worker. The native UI owns only a copyable hot-box handle; this worker
+/// owns OAuth, token refresh, loopback redirects, Web API reads and playback commands.
+namespace spotiblood
+
+pub enum Command {
+    Connect { client_id: str }
+    Disconnect
+    Search { query: str }
+    OpenPlaylist { id: str }
+    PlayTrack { uri: str }
+    PlayPlaylist { uri: str }
+    Pause
+    Resume
+    Next
+    Previous
+    Shuffle { enabled: bool }
+    Repeat { mode: RepeatMode }
+    Volume { value: u64 }
+    Seek { position_ms: u64 }
+    PickDevice { id: str }
+    Like { id: str, liked: bool }
+    Refresh
+}
+
+pub struct Bridge {
+    pub commands: Vec<Command> = []
+    pub session: Option<StoredSession> = .None
+    pub signed_in: bool = false
+    pub busy: bool = false
+    pub profile_name: str = "Guest"
+    pub status: str = "Demo library — connect Spotify to use your account"
+    pub auth_url: str = ""
+    pub tracks: Vec<Track> = []
+    pub search_results: Vec<Track> = []
+    pub playlist_tracks: Vec<Track> = []
+    pub playlists: Vec<Playlist> = []
+    pub devices: Vec<Device> = []
+    pub playback: Playback = Playback {}
+    pub revision: u64 = 0
+}
+
+pub struct BridgeView {
+    pub signed_in: bool
+    pub busy: bool
+    pub profile_name: str
+    pub status: str
+    pub auth_url: str
+    pub tracks: Vec<Track>
+    pub search_results: Vec<Track>
+    pub playlist_tracks: Vec<Track>
+    pub playlists: Vec<Playlist>
+    pub devices: Vec<Device>
+    pub playback: Playback
+    pub revision: u64
+}
+
+pub fn bridge_view(b: Bridge) -> BridgeView {
+    BridgeView {
+        signed_in: b.signed_in
+        busy: b.busy
+        profile_name: b.profile_name.clone()
+        status: b.status.clone()
+        auth_url: b.auth_url.clone()
+        tracks: b.tracks.clone()
+        search_results: b.search_results.clone()
+        playlist_tracks: b.playlist_tracks.clone()
+        playlists: b.playlists.clone()
+        devices: b.devices.clone()
+        playback: b.playback.clone()
+        revision: b.revision
+    }
+}
+
+pub fn new_bridge() -> Bridge {
+    Bridge {
+        tracks: demo_tracks()
+        playlists: demo_playlists()
+        devices: demo_devices()
+        playback: demo_playback()
+    }
+}
+
+pub fn read_bridge(raw: u64) -> Option<BridgeView> {
+    std.hot.try_with_box<Bridge, BridgeView>(raw, |b| bridge_view(b))
+}
+
+pub fn push_command(raw: u64, move command: Command) -> bool {
+    let pushed = std.hot.try_with_box_mut<Bridge, bool>(raw, |mut b| {
+        b.commands.push(command.clone())
+        true
+    })
+    pushed.unwrap_or(false)
+}
+
+pub fn drain_commands(raw: u64) -> Vec<Command> {
+    let drained = std.hot.try_with_box_mut<Bridge, Vec<Command>>(raw, |mut b| {
+        let out = b.commands.clone()
+        b.commands.clear()
+        move out
+    })
+    drained.unwrap_or([])
+}
+
+pub fn set_busy(raw: u64, busy: bool, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.busy = busy
+        b.status = status.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn set_auth_url(raw: u64, url: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.auth_url = url.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn set_session(raw: u64, move session: Option<StoredSession>) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.session = move session
+        b.revision += 1u64
+    })
+}
+
+pub fn read_session(raw: u64) -> Option<StoredSession> {
+    let got = std.hot.try_with_box<Bridge, Option<StoredSession>>(raw, |b| b.session.clone())
+    got.unwrap_or(.None)
+}
+
+pub fn mark_signed_out(raw: u64, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.session = .None
+        b.signed_in = false
+        b.busy = false
+        b.profile_name = "Guest"
+        b.status = status.clone()
+        b.auth_url = ""
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, devices: Vec<Device>, playback: Playback) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.profile_name = profile_name.clone()
+        b.tracks = tracks.clone()
+        b.playlists = playlists.clone()
+        b.devices = devices.clone()
+        b.playback = playback.clone()
+        b.signed_in = true
+        b.busy = false
+        b.status = "Connected to Spotify"
+        b.auth_url = ""
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_tracks(raw: u64, tracks: Vec<Track>, playlist_tracks: Vec<Track>, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        if tracks.len() > 0u64 { b.tracks = tracks.clone() }
+        b.playlist_tracks = playlist_tracks.clone()
+        b.status = status.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_search(raw: u64, results: Vec<Track>, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.search_results = results.clone()
+        b.status = status.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_player(raw: u64, devices: Vec<Device>, playback: Playback, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.devices = devices.clone()
+        b.playback = playback.clone()
+        b.status = status.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn first_line(text: str) -> str {
+    let end = text.find("\r\n") ?? text.len()
+    text[..end].clone()
+}
+
+pub fn redirect_request_code(request: str, expected_state: str) -> Option<str> {
+    parse_redirect_line(first_line(request), expected_state)
+}
+
+pub fn write_redirect_response(fd: std.os.Fd, ok: bool) needs { std.sys.Net } fails { std.sys.IoError } {
+    let body = redirect_response_html(ok)
+    let response = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: ${body.len()}\r\n\r\n$body"
+    std.sys.Net.send(fd, response)?
+}
+
+pub fn wait_for_redirect(listener: std.os.Fd, expected_state: str) -> Option<str> needs { std.sys.Net } fails { std.sys.IoError } {
+    let fd = std.sys.Net.accept(listener)?
+    defer std.sys.Net.close_quiet(move fd)
+    let buf: std.bytes.Bytes = std.bytes.Bytes.new()
+    while buf.len() < 8192u64 {
+        let got = std.sys.Net.recv_upto(fd, mut buf, 8192u64 - buf.len())?
+        if got == 0u64 { break }
+        let text = try { std.bytes.to_str(buf.view_of())? } catch { _err => break }
+        if text.contains("\r\n\r\n") {
+            let code = redirect_request_code(text, expected_state)
+            write_redirect_response(fd, code is .Some)?
+            return move code
+        }
+    }
+    write_redirect_response(fd, false)?
+    .None
+}
+
+pub fn open_browser(url: str) -> bool needs { std.sys.Process, std.tasks.Tasks } {
+    let cmd = std.sys.command("xdg-open")
+    std.sys.arg(mut cmd, url)
+    let result = try { std.sys.Process.run(cmd)?; true } catch { _err => false }
+    result
+}
+
+pub fn error_text(err: http.ClientError) -> str {
+    err.describe()
+}
+
+pub fn token_or_empty(raw: u64) -> str {
+    if read_session(raw) is .Some(session) { session.access_token } else { "" }
+}
+
+pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Clock } {
+    let .Some(session) = read_session(raw) else { return false }
+    if !session_expiring(session, 120u64) { return true }
+    if session.refresh_token.is_empty() { return false }
+    let fresh = try {
+        refresh_session(session.client_id, session.refresh_token)?
+    } catch {
+        http.ClientError.Response { status: 400u16 | 401u16, .. } => return false
+        _err => return true
+    }
+    let next = session_from_token(session.client_id, fresh, session.refresh_token)
+    set_session(raw, .Some(move next))
+    true
+}
+
+pub fn load_account(raw: u64, token: str) needs { http.Client } {
+    let profile = try { fetch_profile(token)? } catch { _err => SpotifyProfile {} }
+    let playlists = try { fetch_playlists(token)? } catch { _err => [] }
+    let tracks = try { fetch_saved_tracks(token)? } catch { _err => [] }
+    let devices = try { fetch_devices(token)? } catch { _err => [] }
+    let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
+    let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id })
+    publish_account(raw, name, tracks, playlists, devices, playback)
+}
+
+pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
+    set_busy(raw, true, "Starting Spotify sign-in…")
+    let flow = try {
+        begin_auth(client_id)?
+    } catch {
+        _err => { set_busy(raw, false, "Could not create a secure PKCE sign-in challenge"); return }
+    }
+    let listener = try {
+        std.sys.Net.listen(std.sys.SocketAddr.localhost(SPOTIFY_REDIRECT_PORT), std.sys.ListenOptions { backlog: 4 })?
+    } catch {
+        err => { set_busy(raw, false, "Port 8989 is unavailable for the Spotify redirect"); return }
+    }
+    defer std.sys.Net.close_quiet(move listener)
+    set_auth_url(raw, flow.url)
+    let opened = open_browser(flow.url)
+    if opened {
+        set_busy(raw, true, "Finish Spotify sign-in in the browser…")
+    } else {
+        set_busy(raw, true, "Open the authorization URL shown by Spotiblood in a browser…")
+    }
+    let code = try {
+        wait_for_redirect(listener, flow.state)?
+    } catch {
+        _err => { set_busy(raw, false, "Spotify sign-in did not reach the local redirect listener"); return }
+    }
+    let .Some(code) = move code else {
+        set_busy(raw, false, "Spotify sign-in state or authorization code was not accepted")
+        return
+    }
+    set_busy(raw, true, "Exchanging the Spotify authorization code…")
+    let token = try {
+        exchange_code(client_id, code, flow.verifier)?
+    } catch {
+        http.ClientError.Response { status, .. } => { set_busy(raw, false, "Spotify rejected sign-in with HTTP $status"); return }
+        _err => { set_busy(raw, false, "Spotify sign-in could not be completed"); return }
+    }
+    let session = session_from_token(client_id, token, "")
+    try { save_session(session)? } catch { _err => () }
+    set_session(raw, .Some(session.clone()))
+    set_busy(raw, true, "Loading your Spotify library…")
+    load_account(raw, session.access_token)
+}
+
+pub fn refresh_player(raw: u64, token: str) needs { http.Client } {
+    let devices = try { fetch_devices(token)? } catch { _err => [] }
+    let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
+    publish_player(raw, devices, playback, "Playback state refreshed")
+}
+
+pub fn api_error_status(prefix: str, err: http.ClientError) -> str {
+    match err {
+        http.ClientError.Response { status, .. } => "$prefix (HTTP $status)"
+        _ => "$prefix: ${err.describe()}"
+    }
+}
+
+pub fn process_command(raw: u64, move command: Command) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
+    match move command {
+        .Connect { client_id } => perform_connect(raw, client_id)
+        .Disconnect => {
+            clear_session()
+            mark_signed_out(raw, "Disconnected. Demo library remains available.")
+        }
+        .Search { query } => {
+            if !refresh_token_if_needed(raw) { mark_signed_out(raw, "Spotify session expired; connect again"); return }
+            let token = token_or_empty(raw)
+            if token.is_empty() { return }
+            let results = try { search_tracks(token, query)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Search failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Search failed"); return }
+            }
+            publish_search(raw, results, "Spotify search updated")
+        }
+        .OpenPlaylist { id } => {
+            if !refresh_token_if_needed(raw) { mark_signed_out(raw, "Spotify session expired; connect again"); return }
+            let token = token_or_empty(raw)
+            if token.is_empty() { return }
+            let tracks = try { fetch_playlist_tracks(token, id)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Playlist failed to load with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Playlist failed to load"); return }
+            }
+            publish_tracks(raw, [], tracks, "Playlist loaded")
+        }
+        .PlayTrack { uri } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_play_track(token, uri)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Playback failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Playback failed"); return }
+            }
+            refresh_player(raw, token)
+        }
+        .PlayPlaylist { uri } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_play_context(token, uri)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Playlist playback failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Playlist playback failed"); return }
+            }
+            refresh_player(raw, token)
+        }
+        .Pause => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_pause(token)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Resume => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_play(token)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Next => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_next(token)? } catch { _err => () }
+            try { std.tasks.sleep(std.time.millis(400))? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Previous => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_previous(token)? } catch { _err => () }
+            try { std.tasks.sleep(std.time.millis(400))? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Shuffle { enabled } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_set_shuffle(token, enabled)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Repeat { mode } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_set_repeat(token, mode)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Volume { value } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_set_volume(token, value)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .Seek { position_ms } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_seek(token, position_ms)? } catch { _err => () }
+            refresh_player(raw, token)
+        }
+        .PickDevice { id } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_transfer(token, id)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Device transfer failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Device transfer failed"); return }
+            }
+            refresh_player(raw, token)
+        }
+        .Like { id, liked } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            if liked {
+                try { save_track(token, id)? } catch { _err => () }
+            } else {
+                try { remove_saved_track(token, id)? } catch { _err => () }
+            }
+        }
+        .Refresh => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            refresh_player(raw, token)
+        }
+    }
+}
+
+pub fn restore_session(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    if load_session() is .Some(session) {
+        set_session(raw, .Some(session.clone()))
+        if refresh_token_if_needed(raw) {
+            let token = token_or_empty(raw)
+            if !token.is_empty() {
+                set_busy(raw, true, "Restoring your Spotify session…")
+                load_account(raw, token)
+            }
+        } else {
+            clear_session()
+            mark_signed_out(raw, "Saved Spotify session expired; connect again")
+        }
+    }
+}
+
+pub fn worker_loop(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
+    restore_session(raw)
+    let refresh_countdown: u64 = 0
+    while true {
+        let commands = drain_commands(raw)
+        for command in move commands {
+            process_command(raw, move command)
+        }
+        refresh_countdown += 1u64
+        if refresh_countdown >= 20u64 {
+            refresh_countdown = 0u64
+            if read_session(raw) is .Some(_) {
+                process_command(raw, .Refresh)
+            }
+        }
+        try { std.tasks.sleep(std.time.millis(150))? } catch { _err => break }
+    }
+}
