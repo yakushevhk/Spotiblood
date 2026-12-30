@@ -1,63 +1,115 @@
 # Spotiblood
 
-Spotiblood is a native Spotify desktop client written in [Blood](https://blood-lang.org/). It reimplements the core Spotifast product idea without a browser engine: library browsing, search, playback control, Spotify Connect, local playback, playlist editing, podcasts, lyrics, cover art, a compact player and local audio files in one GPU-rendered desktop application.
+Spotiblood is an independent native Spotify desktop client written in [Blood](https://blood-lang.org/). It reimplements a substantial subset of the [Spotifast](https://github.com/crmne/spotifast) product without Electron, a WebView or a Rust GUI fallback: library browsing, search, playback control, Spotify Connect, optional librespot local playback, playlist editing, albums, artists, podcasts, lyrics, cover caching, a compact player, local audio indexing and queue management in one GPU-rendered desktop application.
 
-Playback requires Spotify Premium. Browsing and search can work without playback, but Spotify does not allow third-party clients to stream music for free accounts.
+**This is pre-alpha software.** Blood itself is pre-alpha, Spotiblood is not production ready, and live Spotify sign-in/Premium playback has not been validated in the audit environment. Do not interpret the demo fixture as live account evidence.
 
-## Features
+## Platform status
 
-- Spotify sign-in with Authorization Code + PKCE and the loopback redirect `http://127.0.0.1:8989/login`
-- Persistent token restoration and refresh, with atomic owner-only session writes
+| Platform | Status |
+|---|---|
+| Linux X11, Blood `ui` | Developed and manually audited; this is the only currently runnable frontend |
+| Linux Wayland | Expected through Blood `ui` where the toolkit supports it, but not personally validated in this audit |
+| macOS BloodKit/Metal | **BLOCKED / not shipped**. BloodKit requires Apple Silicon macOS 15+, Xcode Command Line Tools, Metal and an authorized macOS runner. This Linux session cannot truthfully build or validate it, and Linux X11 evidence is not BloodKit evidence. |
+| Windows | Not implemented or validated |
+
+The audit pin, upstream pin, license pin and platform reasoning are in [docs/REVISIONS.md](docs/REVISIONS.md). The complete feature-by-feature status is in [docs/PARITY.md](docs/PARITY.md).
+
+## Features currently implemented
+
+- Spotify Authorization Code + PKCE sign-in with loopback redirect `http://127.0.0.1:8989/login`
+- Owner-only atomic session-file writes (`0600` staging before rename), malformed-session rejection, refresh failure handling and deterministic in-memory token-endpoint tests
 - Home, Search, Library, playlist, album, artist, podcast, lyrics, devices and settings pages
-- Saved tracks, albums, artists, shows, playlists, top tracks and recently played tracks
+- Saved tracks, albums, artists, shows, playlists, top tracks and recently played tracks through the Spotify Web API
 - Catalogue search across tracks, albums, artists, podcast shows and episodes
 - Playback, pause, previous/next, shuffle, repeat, seek, volume, mute and device transfer through Spotify Connect
-- Optional local playback endpoint through `librespot`, including Spotify-controlled playback on this computer
+- Optional local playback endpoint through `librespot`
 - Recursive local audio indexing for MP3, MP4, M4P and FLAC files, using ffprobe metadata and librespot-compatible local URIs
 - Owned playlist creation, detail editing, item addition with duplicate detection, removal and reordering
-- Album saving, artist following and show saving
-- Queue display and add-to-queue actions
+- Deterministic offline fixture playlist mutation, manually audited without a Spotify account
+- Local queue append, remove, move up/down and clear. Spotify's public Web API exposes queue append but no public remote queue remove/reorder/clear endpoints, so these mutations are local rather than fake remote parity.
 - Track action menus from rows or right-click, including copy title, artists and Spotify link
-- LRCLIB lyrics with exact lookup, search fallback, synced-line highlighting and persistent cache fallback
-- Downloaded, decoded and GPU-uploaded cover art
+- LRCLIB lyrics with exact lookup, search fallback, synced-line highlighting and persistent cache fallback for signed-in use
+- Explicit synthetic fixture lyrics in demo mode, so demo mode does not fetch or reconstruct copyrighted words
+- Downloaded, decoded and GPU-uploaded cover art when live metadata is available; audit fixtures use placeholders
 - Compact mini-player mode with transport, seek, volume and queue actions
-- Keyboard shortcuts for playback, search focus, seeking and volume
-- XDG autostart integration and image/lyrics cache storage controls
+- Keyboard shortcuts for playback, search focus, history navigation, seeking and volume
+- XDG autostart integration, image/lyrics cache storage controls and local Linux desktop-file packaging
+- Responsive compact rail, card grid and playback layout at narrow, medium and wide window sizes
+- Deterministic synthetic playback visualizer. It is driven by fixture progress only and is not represented as music-reactive analysis of protected audio.
 
 ## Requirements
 
-Linux development currently needs:
+For Linux development:
 
-- Blood 0.0.28 (`blood toolchain install 0.0.28`)
-- a Vulkan-capable graphics stack (tested with Mesa)
-- `clang` compatible with the installed Blood toolchain
-- `librespot` for playback on this computer
-- `ffprobe` (normally installed with FFmpeg) for local-file metadata
-- Spotify Premium for playback
+- Linux with X11 for the audited path; Wayland is unvalidated here
+- Blood 0.0.28 exactly (`blood toolchain install 0.0.28`)
+- a C compiler compatible with the installed Blood toolchain; this audit used `clang-19` through `BLOOD_CC`
+- a Vulkan-capable graphics stack (the audit used Mesa)
+- `ffprobe` for local-file metadata, normally installed with FFmpeg
+- `librespot` only if you want playback on this computer
+- Spotify Premium for actual playback
 
-The application uses Blood's native `ui` package, not BloodKit. BloodKit is currently a direct-to-Metal macOS/iOS foundation, while this repository is being developed and verified on Linux.
+No Spotify account, client ID or protected media is needed for the deterministic demo fixture or test suite.
 
-## Build and run
+## Build and run on Linux
+
+Install the exact toolchain, then put Blood's bin directory on `PATH`. Depending on how Blood was installed this is commonly `~/.blood/bin` or `~/.local/blood`:
 
 ```sh
-export PATH="$HOME/.blood/bin:$PATH"
-export BLOOD_CC=clang-19
+blood toolchain install 0.0.28
+export PATH="$HOME/.blood/bin:$PATH"      # or: export PATH="$HOME/.local/blood:$PATH"
+export BLOOD_CC=clang-19                  # omit if your toolchain uses another documented compiler
+
+blood check
+blood test
 blood build -o build/spotiblood
 ./build/spotiblood
 ```
 
-If `clang-19` is not the compiler your Blood installation uses, omit `BLOOD_CC` or set it to the documented compiler for that toolchain.
+### Optional local Linux install
 
-## Spotify setup
+```sh
+sh packaging/linux/install.sh
+```
+
+This installs the already-built binary, desktop entry and icon under `${PREFIX:-$HOME/.local}`. It does not create a system package, signed repository or updater.
+
+## macOS build/run/packaging status
+
+There is currently **no macOS Spotiblood frontend** and therefore no truthful macOS build, run, bundle, notarization or packaging command to document as working. BloodKit is a separate direct-to-Metal foundation and requires:
+
+- Apple Silicon Mac
+- macOS 15 or newer
+- Xcode Command Line Tools
+- Blood 0.0.28
+- network access for Blood's `objc` package on first build
+
+Those requirements are necessary but not sufficient: Spotiblood still needs a real macOS frontend mapping its portable core onto BloodKit windows, input, text, images, packaging metadata and platform integrations. Creating that frontend on Linux would be untested pretend parity, so it is intentionally absent rather than fake. The exact blocker, reusable portable-core boundary and acceptance evidence are isolated in [platform/macos/BLOCKED.md](platform/macos/BLOCKED.md). No user Mac was contacted and no macOS child/subagent was used.
+
+## Spotify setup and permissions
 
 1. Open the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and create an app.
 2. Add exactly `http://127.0.0.1:8989/login` as a redirect URI and enable Web API.
-3. Copy the 32-character client ID.
+3. Copy the 32-character hexadecimal client ID.
 4. Open Spotiblood → Settings, paste the client ID and choose **Connect Spotify**.
 5. Approve access in the browser and return to the app.
-6. To play on this computer, install `librespot`, open Settings → Local playback and choose **Start local player**. The computer appears as a Spotify Connect device named **Spotiblood**.
+6. To play on this computer, install `librespot`, open Settings → Local playback and choose **Start local player**. The computer should appear as a Spotify Connect device named **Spotiblood** when the live path works.
 
-Library access and playback use the same authenticated Spotify session in this implementation. Session files are written atomically with owner-only creation permissions under the XDG config directory. They are not yet stored in the operating-system keyring.
+Requested OAuth scopes are currently:
+
+```text
+ugc-image-upload
+playlist-modify-private playlist-modify-public
+playlist-read-collaborative playlist-read-private
+user-follow-modify user-follow-read
+user-library-modify user-library-read
+user-modify-playback-state user-read-playback-position
+streaming user-read-playback-state user-read-private
+user-read-recently-played user-top-read
+```
+
+These permissions are broader than anonymous browsing because the implementation includes library mutation, playlist mutation, playback control and local streaming setup. They do not permit downloading protected music, bypassing DRM, reading Spotify's private lyrics feed or mutating the remote queue beyond Spotify's public endpoints. Session files are written atomically with owner-only creation permissions under the XDG config directory, but they are **not yet stored in an OS keyring**.
 
 ## Controls
 
@@ -69,38 +121,75 @@ Library access and playback use the same authenticated Spotify session in this i
 | Ctrl+Up / Ctrl+Down | Volume up or down |
 | Ctrl+L | Open Search and focus the field |
 | Ctrl+M | Toggle the compact mini player |
+| Alt+Left / Alt+Right | Back or forward in object-aware navigation history |
 
-## Development verification
+Linux Blood's host reports physical Ctrl through different modifier bits on some paths; transport/search bindings are registered for both representations.
+
+## Architecture
+
+```text
+main.blood
+  └─ wires Blood services, creates the worker hot-box bridge and starts ui
+
+app.blood (frame thread)
+  ├─ draws retained native Linux UI
+  ├─ applies small optimistic interaction state
+  └─ sends copyable commands through the bridge
+
+worker.blood (background worker)
+  ├─ owns OAuth loopback/token lifecycle
+  ├─ calls Spotify Web API and LRCLIB through api.blood
+  ├─ controls librespot/local indexing
+  ├─ updates cache and bridge snapshots
+  └─ keeps network/filesystem work out of frame drawing
+
+portable core
+  ├─ model.blood: library/playback/lyrics/device models and fixture data
+  ├─ auth.blood: PKCE, state validation, token persistence and settings
+  ├─ api.blood: typed Spotify/LRCLIB wire conversion
+  └─ covers.blood: cache locations, downloads, size and clearing
+```
+
+The interface and worker communicate through a copyable hot-box handle rather than sharing linear state directly. The UI does not perform network requests while drawing frames.
+
+## Verification commands
 
 ```sh
-export PATH="$HOME/.blood/bin:$PATH"
+export PATH="$HOME/.blood/bin:$PATH"      # or the Blood bin directory used on your machine
 export BLOOD_CC=clang-19
+
 blood check
 blood lint .
 blood test
 blood build -o build/spotiblood
+python3 bench/performance.py build/spotiblood build/performance.json
 ```
 
-The test suite covers Spotify JSON conversion, request wire shapes, playlist editing bodies, podcast conversion, lyrics parsing and caching invariants, local URI encoding, queue behavior and artist liked-song matching.
+Current audit gate: `blood check` passes, `blood lint .` reports zero findings and 51/51 tests pass with zero refusals. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
 
-## Architecture
+## Audit evidence
 
-- `model.blood` — portable library, playback, lyrics and device models
-- `auth.blood` — PKCE, token persistence, loopback OAuth and settings
-- `api.blood` — typed Spotify Web API and LRCLIB requests
-- `covers.blood` — cover-art and lyrics cache paths and downloads
-- `worker.blood` — background OAuth, API, playback, local-index and command worker
-- `app.blood` — retained native interface and interaction state
-- `main.blood` — service wiring, worker lifetime and window startup
+- [docs/PARITY.md](docs/PARITY.md) — feature-by-feature upstream matrix and honest missing/partial/BLOCKED status
+- [docs/manual-actions.tsv](docs/manual-actions.tsv) — more than 150 personally executed named native-app actions
+- [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — raw performance evidence and caveats
+- [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, plus the upstream comparison screenshot
 
-The interface and network worker communicate through a copyable hot-box handle rather than sharing linear state directly. Network and filesystem work stays outside frame drawing, while the UI applies optimistic playback updates and reconciles them with worker snapshots.
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| `blood` is not found | Add the actual Blood bin directory to `PATH`; installation layouts differ |
+| compiler/link errors | Use the exact Blood 0.0.28 toolchain and the compiler documented for it; this audit used `clang-19` |
+| blank/failed window | Verify Vulkan/Mesa drivers and whether the session is X11 or Wayland; only X11 was personally audited |
+| Spotify sign-in does not return | Redirect URI must be exactly `http://127.0.0.1:8989/login` in the developer dashboard |
+| playback does not start | Spotify Premium is required; verify librespot is installed and selected as a Connect device |
+| no remote queue remove/reorder | Spotify's public Web API does not expose those operations; Spotiblood only mutates its local queue model |
+| demo lyrics look artificial | That is intentional: demo mode uses explicit synthetic text and must not fetch copyrighted lyrics |
 
 ## Current boundaries
 
-Spotiblood is an independent rewrite, not a feature-complete clone of every mature Spotifast subsystem. The following upstream areas are absent or partial: Soloist integration, MilkDrop/projectM visualizers, Winamp skin rendering, true operating-system tray integration, media-key/MPRIS integration, full themes and translations, Cast/Sonos discovery, Spotify-provided lyrics, pre-save countdowns, complete local queue mutation and native package repositories. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
-
-The implementation is pre-alpha like Blood itself. Expect upstream language and UI breaking changes before Blood 1.0.
+Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. Missing or partial areas include Soloist, true audio EQ/analysis, MilkDrop/projectM, Winamp skins, tray, MPRIS/media keys, themes/translations, OS keyring, command palette, multi-select/drag-and-drop, Cast/Sonos validation, pre-save countdowns, package repositories/updater and macOS BloodKit. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Upstream Spotifast is also MIT-licensed; its exact audited revision and copyright are recorded in [docs/REVISIONS.md](docs/REVISIONS.md).
