@@ -59,3 +59,31 @@ test "queue JSON decodes upcoming Spotify tracks" {
     assert track.name == "Next"
     assert track.artists == "Artist"
 }
+
+test "album and artist conversion preserve library metadata" {
+    let album = album_from_spotify(SpotifyAlbumObject {
+        id: "al"
+        uri: "spotify:album:al"
+        name: "Album"
+        release_date: "2024-02-03"
+        total_tracks: 11
+        artists: [SpotifyArtistRef { name: "Artist" }]
+        images: [SpotifyImage { url: "album-image" }]
+    })
+    assert album.name == "Album"
+    assert album.artists == "Artist"
+    assert album.track_count == 11
+    assert album.cover_url == "album-image"
+
+    let artist = artist_from_spotify(SpotifyArtistObject {
+        id: "ar"
+        uri: "spotify:artist:ar"
+        name: "Artist"
+        genres: ["electronic", "ambient"]
+        followers: .Some(SpotifyFollowers { total: 1234 })
+        images: [SpotifyImage { url: "artist-image" }]
+    })
+    assert artist.genres == "electronic, ambient"
+    assert artist.followers == 1234
+    assert artist.cover_url == "artist-image"
+}

@@ -10,6 +10,9 @@ pub enum Msg {
     PlayTrack { id: str }
     PlayPlaylist { id: str }
     SelectPlaylist { id: str }
+    SelectAlbum { id: str }
+    SelectArtist { id: str }
+    PlayAlbum { id: str }
     ToggleLike { id: str }
     QueueTrack { id: str }
     PlayPause
@@ -47,6 +50,15 @@ pub struct AppState {
     pub bridge_revision: u64 = 0
     pub search_results: Vec<Track> = []
     pub playlist_tracks: Vec<Track> = []
+    pub album_tracks: Vec<Track> = []
+    pub artist_tracks: Vec<Track> = []
+    pub albums: Vec<Album> = []
+    pub artists: Vec<Artist> = []
+    pub artist_albums: Vec<Album> = []
+    pub search_albums: Vec<Album> = []
+    pub search_artists: Vec<Artist> = []
+    pub selected_album: str = ""
+    pub selected_artist: str = ""
 }
 
 pub fn spotify_green() -> ui.Color { ui.Color.from_rgb(0x1ed760u32, 1.0) }
@@ -63,6 +75,9 @@ pub fn default_state(bridge: u64) -> AppState {
     AppState {
         tracks: move tracks
         playlists: demo_playlists()
+        albums: demo_albums()
+        artists: demo_artists()
+        artist_albums: demo_albums()
         devices: demo_devices()
         playback: demo_playback()
         queue: move queue
@@ -146,6 +161,57 @@ pub fn playlist_card(mut v: ui.View<Msg>, playlist: Playlist, ix: u64) {
     v.on_click(.PlayPlaylist { id: playlist.id.clone() })
 }
 
+pub fn album_card(mut v: ui.View<Msg>, album: Album, ix: u64) {
+    let card_st = v.style(ui.Style {
+        bg: .Some(panel_soft())
+        radius: 13.0
+        corners: .Squircle
+        pad: ui.Insets.all(14.0)
+        border_w: 1.0
+        border: .Some(panel_line())
+    })
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
+        cover_rect(mut v, "cover", album.cover, 136.0)
+        let title_st = font_style(mut v, 14.0, ui.FACE_SEMIBOLD, text_main())
+        v.text_box("name", album.name, .Fill, .Fixed(22.0), title_st)
+        let muted_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
+        v.text_box("detail", "${album.artists} • ${album.release_date}", .Fill, .Fixed(32.0), muted_st)
+    }
+    v.on_click(.SelectAlbum { id: album.id.clone() })
+}
+
+pub fn artist_card(mut v: ui.View<Msg>, artist: Artist, ix: u64) {
+    let card_st = v.style(ui.Style {
+        bg: .Some(panel_soft())
+        radius: 13.0
+        corners: .Squircle
+        pad: ui.Insets.all(14.0)
+        border_w: 1.0
+        border: .Some(panel_line())
+    })
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0, align: .Center }) { mut v =>
+        cover_rect(mut v, "cover", artist.cover, 124.0)
+        let title_st = font_style(mut v, 14.0, ui.FACE_SEMIBOLD, text_main())
+        v.text_box("name", artist.name, .Fill, .Fixed(22.0), title_st)
+        let muted_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
+        let detail = if artist.genres.is_empty() { "Artist" } else { artist.genres }
+        v.text_box("detail", detail, .Fill, .Fixed(32.0), muted_st)
+    }
+    v.on_click(.SelectArtist { id: artist.id.clone() })
+}
+
+pub fn album_card_row(mut v: ui.View<Msg>, key: str, albums: [Album], start: u64, end: u64) {
+    v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
+        for i in start..end { album_card(mut v, albums[i], i) }
+    }
+}
+
+pub fn artist_card_row(mut v: ui.View<Msg>, key: str, artists: [Artist], start: u64, end: u64) {
+    v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
+        for i in start..end { artist_card(mut v, artists[i], i) }
+    }
+}
+
 pub fn section_title(mut v: ui.View<Msg>, title: str, detail: str) {
     let title_st = font_style(mut v, 22.0, ui.FACE_BOLD, text_main())
     v.text("title", title, title_st)
@@ -202,17 +268,21 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
             let album_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text_box("album", track.album, .Fixed(210.0), .Fixed(20.0), album_st)
         }
-        tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
-        let liked_label = if track.liked { "♥" } else { "♡" }
-        tiny_button(mut v, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
-        let time_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
-        v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(20.0), time_st)
+        if !compact {
+            tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
+            let liked_label = if track.liked { "♥" } else { "♡" }
+            tiny_button(mut v, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
+            let time_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
+            v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(20.0), time_st)
+        }
         tiny_button(mut v, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
     }
 }
 
 pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
     let results = if s.signed_in && !s.search.value.trim().is_empty() && s.search_results.len() > 0u64 { s.search_results.clone() } else { filter_tracks(s.tracks.view_of(), s.search.value) }
+    let albums = if s.signed_in { s.search_albums.clone() } else { s.albums.clone() }
+    let artists = if s.signed_in { s.search_artists.clone() } else { s.artists.clone() }
     v.scroll("search-results", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             let plural = if results.len() == 1u64 { "" } else { "s" }
@@ -224,6 +294,15 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
                     for i in 0..results.len() { track_row(mut v, results[i], i, s.playback, false) }
                 }
             }
+            if albums.len() > 0u64 {
+                section_title(mut v, "Albums", "Open an album for its track listing")
+                album_card_row(mut v, "albums-a", albums.view_of(), 0u64, std.num.min<u64>(4u64, albums.len()))
+                if albums.len() > 4u64 { album_card_row(mut v, "albums-b", albums.view_of(), 4u64, albums.len()) }
+            }
+            if artists.len() > 0u64 {
+                section_title(mut v, "Artists", "Open an artist for top tracks and releases")
+                artist_card_row(mut v, "artists-a", artists.view_of(), 0u64, std.num.min<u64>(4u64, artists.len()))
+            }
         }
     }
 }
@@ -231,9 +310,96 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
 pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("library", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
-            section_title(mut v, "Your library", "Liked music and local demo tracks")
+            section_title(mut v, "Your library", "Liked music, saved albums and followed artists")
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..s.tracks.len() { track_row(mut v, s.tracks[i], i, s.playback, false) }
+                for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, s.tracks[i], i, s.playback, false) }
+            }
+            if s.albums.len() > 0u64 {
+                section_title(mut v, "Albums", "Saved albums in your Spotify library")
+                album_card_row(mut v, "albums-a", s.albums.view_of(), 0u64, std.num.min<u64>(4u64, s.albums.len()))
+                if s.albums.len() > 4u64 { album_card_row(mut v, "albums-b", s.albums.view_of(), 4u64, s.albums.len()) }
+            }
+            if s.artists.len() > 0u64 {
+                section_title(mut v, "Artists", "Artists you follow")
+                artist_card_row(mut v, "artists-a", s.artists.view_of(), 0u64, std.num.min<u64>(4u64, s.artists.len()))
+            }
+        }
+    }
+}
+
+pub fn find_album(albums: [Album], id: str) -> Album {
+    for a in albums { if a.id == id { return a.clone() } }
+    Album { id: "", uri: "", name: "No album", artists: "" }
+}
+
+pub fn find_artist(artists: [Artist], id: str) -> Artist {
+    for a in artists { if a.id == id { return a.clone() } }
+    Artist { id: "", uri: "", name: "No artist" }
+}
+
+pub fn find_album_any(s: AppState, id: str) -> Album {
+    let album = find_album(s.albums.view_of(), id)
+    if !album.id.is_empty() { return move album }
+    let album = find_album(s.search_albums.view_of(), id)
+    if !album.id.is_empty() { return move album }
+    find_album(s.artist_albums.view_of(), id)
+}
+
+pub fn find_artist_any(s: AppState, id: str) -> Artist {
+    let artist = find_artist(s.artists.view_of(), id)
+    if !artist.id.is_empty() { return move artist }
+    find_artist(s.search_artists.view_of(), id)
+}
+
+pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
+    let album = find_album_any(s, s.selected_album)
+    let rows = if s.signed_in && s.album_tracks.len() > 0u64 { s.album_tracks.clone() } else { s.tracks.clone() }
+    v.scroll("album", ui.Box.fill()) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+            v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
+                cover_rect(mut v, "hero-cover", album.cover, 172.0)
+                v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
+                    let over_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
+                    v.text("kind", "ALBUM", over_st)
+                    let title_st = font_style(mut v, 34.0, ui.FACE_BOLD, text_main())
+                    v.text("name", album.name, title_st)
+                    let detail_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
+                    v.text("detail", "${album.artists} • ${album.release_date} • ${album.track_count} tracks", detail_st)
+                    primary_button(mut v, "playalbum", "Play album", .PlayAlbum { id: album.id.clone() })
+                }
+            }
+            v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
+                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false) }
+            }
+        }
+    }
+}
+
+pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
+    let artist = find_artist_any(s, s.selected_artist)
+    let rows = if s.signed_in && s.artist_tracks.len() > 0u64 { s.artist_tracks.clone() } else { s.tracks.clone() }
+    v.scroll("artist", ui.Box.fill()) { mut v =>
+        v.col("inner", ui.Box { gap: 20.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
+            v.row("hero", ui.Box { gap: 22.0, align: .End }) { mut v =>
+                cover_rect(mut v, "hero-cover", artist.cover, 172.0)
+                v.col("copy", ui.Box { gap: 8.0 }) { mut v =>
+                    let over_st = font_style(mut v, 11.0, ui.FACE_BOLD, text_dim())
+                    v.text("kind", "ARTIST", over_st)
+                    let title_st = font_style(mut v, 34.0, ui.FACE_BOLD, text_main())
+                    v.text("name", artist.name, title_st)
+                    let detail_st = font_style(mut v, 13.0, ui.FACE_REGULAR, text_dim())
+                    let genres = if artist.genres.is_empty() { "Artist" } else { artist.genres }
+                    v.text("detail", "$genres • ${artist.followers} followers", detail_st)
+                }
+            }
+            section_title(mut v, "Popular", "Top tracks reported by Spotify")
+            v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
+                for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, rows[i], i, s.playback, false) }
+            }
+            if s.artist_albums.len() > 0u64 {
+                section_title(mut v, "Releases", "Albums and singles by this artist")
+                album_card_row(mut v, "releases-a", s.artist_albums.view_of(), 0u64, std.num.min<u64>(4u64, s.artist_albums.len()))
+                if s.artist_albums.len() > 4u64 { album_card_row(mut v, "releases-b", s.artist_albums.view_of(), 4u64, s.artist_albums.len()) }
             }
         }
     }
@@ -383,8 +549,8 @@ pub fn main_content(s: AppState, mut v: ui.View<Msg>) {
         .Settings => settings_page(s, mut v)
         .Lyrics => lyrics_page(s, mut v)
         .Devices => devices_page(s, mut v)
-        .Album => library_page(s, mut v)
-        .Artist => library_page(s, mut v)
+        .Album => album_page(s, mut v)
+        .Artist => artist_page(s, mut v)
     }
 }
 
@@ -509,7 +675,14 @@ pub fn sync_bridge(mut s: AppState) {
             s.tracks = view.tracks.clone()
             s.search_results = view.search_results.clone()
             s.playlist_tracks = view.playlist_tracks.clone()
+            s.album_tracks = view.album_tracks.clone()
+            s.artist_tracks = view.artist_tracks.clone()
             s.playlists = view.playlists.clone()
+            s.albums = view.albums.clone()
+            s.artists = view.artists.clone()
+            s.artist_albums = view.artist_albums.clone()
+            s.search_albums = view.search_albums.clone()
+            s.search_artists = view.search_artists.clone()
             s.devices = view.devices.clone()
             s.playback = view.playback.clone()
             s.queue = view.queue.clone()
@@ -547,6 +720,13 @@ pub fn find_track_any(s: AppState, id: str) -> Option<Track> {
 
 pub fn playlist_uri(playlists: [Playlist], id: str) -> str {
     for p in playlists { if p.id == id { return p.uri.clone() } }
+    ""
+}
+
+pub fn album_uri_any(s: AppState, id: str) -> str {
+    for a in s.albums { if a.id == id { return a.uri.clone() } }
+    for a in s.search_albums { if a.id == id { return a.uri.clone() } }
+    for a in s.artist_albums { if a.id == id { return a.uri.clone() } }
     ""
 }
 
@@ -619,6 +799,28 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             s.page = .Playlist
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .OpenPlaylist { id: id.clone() })
+            }
+        }
+        .SelectAlbum { id } => {
+            s.selected_album = id.clone()
+            s.page = .Album
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .OpenAlbum { id: id.clone() })
+            }
+        }
+        .SelectArtist { id } => {
+            s.selected_artist = id.clone()
+            s.page = .Artist
+            if s.bridge != 0u64 && s.signed_in {
+                let _ = push_command(s.bridge, .OpenArtist { id: id.clone() })
+            }
+        }
+        .PlayAlbum { id } => {
+            let uri = album_uri_any(s, id)
+            if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
+                let _ = push_command(s.bridge, .PlayPlaylist { uri })
+            } else if s.tracks.len() > 0u64 {
+                play_track_in_state(mut s, s.tracks[0].id.clone())
             }
         }
         .SearchChange { change } => {

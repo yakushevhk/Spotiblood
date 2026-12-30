@@ -7,6 +7,8 @@ pub enum Command {
     Disconnect
     Search { query: str }
     OpenPlaylist { id: str }
+    OpenAlbum { id: str }
+    OpenArtist { id: str }
     PlayTrack { uri: str }
     PlayPlaylist { uri: str }
     Pause
@@ -34,7 +36,14 @@ pub struct Bridge {
     pub tracks: Vec<Track> = []
     pub search_results: Vec<Track> = []
     pub playlist_tracks: Vec<Track> = []
+    pub album_tracks: Vec<Track> = []
+    pub artist_tracks: Vec<Track> = []
     pub playlists: Vec<Playlist> = []
+    pub albums: Vec<Album> = []
+    pub artists: Vec<Artist> = []
+    pub artist_albums: Vec<Album> = []
+    pub search_albums: Vec<Album> = []
+    pub search_artists: Vec<Artist> = []
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
@@ -50,7 +59,14 @@ pub struct BridgeView {
     pub tracks: Vec<Track>
     pub search_results: Vec<Track>
     pub playlist_tracks: Vec<Track>
+    pub album_tracks: Vec<Track>
+    pub artist_tracks: Vec<Track>
     pub playlists: Vec<Playlist>
+    pub albums: Vec<Album>
+    pub artists: Vec<Artist>
+    pub artist_albums: Vec<Album>
+    pub search_albums: Vec<Album>
+    pub search_artists: Vec<Artist>
     pub devices: Vec<Device>
     pub playback: Playback
     pub queue: Vec<Track>
@@ -67,7 +83,14 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         tracks: b.tracks.clone()
         search_results: b.search_results.clone()
         playlist_tracks: b.playlist_tracks.clone()
+        album_tracks: b.album_tracks.clone()
+        artist_tracks: b.artist_tracks.clone()
         playlists: b.playlists.clone()
+        albums: b.albums.clone()
+        artists: b.artists.clone()
+        artist_albums: b.artist_albums.clone()
+        search_albums: b.search_albums.clone()
+        search_artists: b.search_artists.clone()
         devices: b.devices.clone()
         playback: b.playback.clone()
         queue: b.queue.clone()
@@ -79,6 +102,9 @@ pub fn new_bridge() -> Bridge {
     Bridge {
         tracks: demo_tracks()
         playlists: demo_playlists()
+        albums: demo_albums()
+        artists: demo_artists()
+        artist_albums: demo_albums()
         devices: demo_devices()
         playback: demo_playback()
         queue: demo_tracks()
@@ -145,11 +171,13 @@ pub fn mark_signed_out(raw: u64, status: str) {
     })
 }
 
-pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
+pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, albums: Vec<Album>, artists: Vec<Artist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.profile_name = profile_name.clone()
         b.tracks = tracks.clone()
         b.playlists = playlists.clone()
+        b.albums = albums.clone()
+        b.artists = artists.clone()
         b.devices = devices.clone()
         b.playback = playback.clone()
         b.queue = queue.clone()
@@ -170,9 +198,21 @@ pub fn publish_tracks(raw: u64, tracks: Vec<Track>, playlist_tracks: Vec<Track>,
     })
 }
 
-pub fn publish_search(raw: u64, results: Vec<Track>, status: str) {
+pub fn publish_collection(raw: u64, album_tracks: Vec<Track>, artist_tracks: Vec<Track>, artist_albums: Vec<Album>, status: str) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
-        b.search_results = results.clone()
+        if album_tracks.len() > 0u64 { b.album_tracks = album_tracks.clone() }
+        if artist_tracks.len() > 0u64 { b.artist_tracks = artist_tracks.clone() }
+        if artist_albums.len() > 0u64 { b.artist_albums = artist_albums.clone() }
+        b.status = status.clone()
+        b.revision += 1u64
+    })
+}
+
+pub fn publish_search(raw: u64, results: SearchResults, status: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.search_results = results.tracks.clone()
+        b.search_albums = results.albums.clone()
+        b.search_artists = results.artists.clone()
         b.status = status.clone()
         b.revision += 1u64
     })
@@ -254,12 +294,14 @@ pub fn refresh_token_if_needed(raw: u64) -> bool needs { http.Client, std.sys.Cl
 pub fn load_account(raw: u64, token: str) needs { http.Client } {
     let profile = try { fetch_profile(token)? } catch { _err => SpotifyProfile {} }
     let playlists = try { fetch_playlists(token)? } catch { _err => [] }
+    let albums = try { fetch_saved_albums(token)? } catch { _err => [] }
+    let artists = try { fetch_followed_artists(token)? } catch { _err => [] }
     let tracks = try { fetch_saved_tracks(token)? } catch { _err => [] }
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
     let queue = try { fetch_queue(token)? } catch { _err => [] }
     let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id })
-    publish_account(raw, name, tracks, playlists, devices, playback, queue)
+    publish_account(raw, name, tracks, playlists, albums, artists, devices, playback, queue)
 }
 
 pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
@@ -330,7 +372,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             if !refresh_token_if_needed(raw) { mark_signed_out(raw, "Spotify session expired; connect again"); return }
             let token = token_or_empty(raw)
             if token.is_empty() { return }
-            let results = try { search_tracks(token, query)? } catch {
+            let results = try { search_all(token, query)? } catch {
                 http.ClientError.Response { status, .. } => { set_busy(raw, false, "Search failed with HTTP $status"); return }
                 _err => { set_busy(raw, false, "Search failed"); return }
             }
@@ -345,6 +387,27 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
                 _err => { set_busy(raw, false, "Playlist failed to load"); return }
             }
             publish_tracks(raw, [], tracks, "Playlist loaded")
+        }
+        .OpenAlbum { id } => {
+            if !refresh_token_if_needed(raw) { mark_signed_out(raw, "Spotify session expired; connect again"); return }
+            let token = token_or_empty(raw)
+            if token.is_empty() { return }
+            let tracks = try { fetch_album_tracks(token, id)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Album failed to load with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Album failed to load"); return }
+            }
+            publish_collection(raw, tracks, [], [], "Album loaded")
+        }
+        .OpenArtist { id } => {
+            if !refresh_token_if_needed(raw) { mark_signed_out(raw, "Spotify session expired; connect again"); return }
+            let token = token_or_empty(raw)
+            if token.is_empty() { return }
+            let tracks = try { fetch_artist_top_tracks(token, id)? } catch { _err => [] }
+            let albums = try { fetch_artist_albums(token, id)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Artist failed to load with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Artist failed to load"); return }
+            }
+            publish_collection(raw, [], tracks, albums, "Artist loaded")
         }
         .PlayTrack { uri } => {
             if !refresh_token_if_needed(raw) { return }

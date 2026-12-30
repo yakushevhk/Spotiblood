@@ -31,6 +31,27 @@ pub struct Playlist {
     pub cover_url: str = ""
 }
 
+pub struct Album {
+    pub id: str
+    pub uri: str
+    pub name: str
+    pub artists: str
+    pub release_date: str = ""
+    pub track_count: u64 = 0
+    pub cover: u32 = 0x1ed760
+    pub cover_url: str = ""
+}
+
+pub struct Artist {
+    pub id: str
+    pub uri: str
+    pub name: str
+    pub genres: str = ""
+    pub followers: u64 = 0
+    pub cover: u32 = 0x1ed760
+    pub cover_url: str = ""
+}
+
 pub struct Device {
     pub id: str
     pub name: str
@@ -164,6 +185,25 @@ pub fn demo_playlists() -> Vec<Playlist> {
         Playlist { id: "running", uri: "spotify:playlist:running", name: "Running 2026", owner: "Carmine", description: "A steady cadence.", track_count: 35, cover: 0xa95745 }
         Playlist { id: "release", uri: "spotify:playlist:release", name: "Release Radar", owner: "Spotify", description: "New music from artists you follow.", track_count: 30, cover: 0x668d9f }
         Playlist { id: "berlin", uri: "spotify:playlist:berlin", name: "Berlin nights", owner: "Carmine", description: "Club-shaped electronics.", track_count: 51, cover: 0x30343f }
+    ]
+}
+
+pub fn demo_albums() -> Vec<Album> {
+    [
+        Album { id: "fragments", uri: "spotify:album:fragments", name: "Fragments", artists: "Bonobo", release_date: "2022-01-14", track_count: 12, cover: 0x9b5c36 }
+        Album { id: "allmelody", uri: "spotify:album:allmelody", name: "All Melody", artists: "Nils Frahm", release_date: "2018-01-26", track_count: 12, cover: 0x3f8f7c }
+        Album { id: "introvert", uri: "spotify:album:introvert", name: "Sometimes I Might Be Introvert", artists: "Little Simz", release_date: "2021-09-03", track_count: 19, cover: 0xd4d1c8 }
+        Album { id: "crush", uri: "spotify:album:crush", name: "Crush", artists: "Floating Points", release_date: "2019-10-18", track_count: 12, cover: 0x7ba6cf }
+        Album { id: "singularity", uri: "spotify:album:singularity", name: "Singularity", artists: "Jon Hopkins", release_date: "2018-05-04", track_count: 9, cover: 0x77543b }
+    ]
+}
+
+pub fn demo_artists() -> Vec<Artist> {
+    [
+        Artist { id: "bonobo", uri: "spotify:artist:bonobo", name: "Bonobo", genres: "downtempo, electronic", followers: 2400000, cover: 0x9b5c36 }
+        Artist { id: "nils", uri: "spotify:artist:nils", name: "Nils Frahm", genres: "modern classical, ambient", followers: 1200000, cover: 0x3f8f7c }
+        Artist { id: "simz", uri: "spotify:artist:simz", name: "Little Simz", genres: "uk hip hop", followers: 1800000, cover: 0xd4d1c8 }
+        Artist { id: "floating", uri: "spotify:artist:floating", name: "Floating Points", genres: "electronic, jazz", followers: 900000, cover: 0x7ba6cf }
     ]
 }
 
