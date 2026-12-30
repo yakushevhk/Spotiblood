@@ -18,7 +18,7 @@ Playback requires Spotify Premium. Browsing and search can work without playback
 - Album saving, artist following and show saving
 - Queue display and add-to-queue actions
 - Track action menus from rows or right-click, including copy title, artists and Spotify link
-- LRCLIB lyrics with synced-line highlighting and persistent cache fallback
+- LRCLIB lyrics with exact lookup, search fallback, synced-line highlighting and persistent cache fallback
 - Downloaded, decoded and GPU-uploaded cover art
 - Compact mini-player mode with transport, seek, volume and queue actions
 - Keyboard shortcuts for playback, search focus, seeking and volume
