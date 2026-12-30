@@ -19,6 +19,10 @@ pub enum Msg {
     ToggleLike { id: str }
     QueueTrack { id: str }
     CopyTrackLink { id: str }
+    CopyTrackTitle { id: str }
+    CopyTrackArtists { id: str }
+    OpenTrackMenu { id: str }
+    CloseTrackMenu
     PlaylistNameChange { change: ui.FieldChange }
     PlaylistEditNameChange { change: ui.FieldChange }
     PlaylistEditDescriptionChange { change: ui.FieldChange }
@@ -108,6 +112,7 @@ pub struct AppState {
     pub selected_album: str = ""
     pub selected_artist: str = ""
     pub selected_show: str = ""
+    pub track_menu_id: str = ""
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -416,6 +421,7 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         pad: ui.Insets.xy(9.0, 6.0)
     })
     v.row_ix(ix, ui.Box { style: row_st, h: .Fixed(if compact { 52.0 } else { 60.0 }), align: .Center, gap: 12.0 }) { mut v =>
+        v.on_right_click(.OpenTrackMenu { id: track.id.clone() })
         cover_rect(mut v, "cover", track.cover, if compact { 38.0 } else { 46.0 }, uploaded_cover(covers, track.cover_url))
         v.col("label", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             let name_color = if is_current { spotify_green() } else { text_main() }
@@ -445,7 +451,46 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
             let time_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
             v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(20.0), time_st)
         }
+        tiny_button(mut v, "menu", "…", false, .OpenTrackMenu { id: track.id.clone() })
         tiny_button(mut v, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
+    }
+}
+
+pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
+    if s.track_menu_id.is_empty() { return }
+    if find_track_any(s, s.track_menu_id) is .Some(track) {
+        let editable = selected_playlist_editable(s)
+        let menu_h = if editable { 286.0 } else { 252.0 }
+        let x = (v.width() - 310.0) / 2.0
+        let y = (v.height() - menu_h) / 2.0
+        if x < 0.0 { x = 0.0 }
+        if y < 0.0 { y = 0.0 }
+        let overlay_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(spotify_deep().with_alpha(0.62)) })
+        v.stack("track-menu-overlay", ui.Box { style: overlay_st, w: .Fixed(v.width()), h: .Fixed(v.height()) }) { mut v =>
+            v.on_click(.CloseTrackMenu)
+            v.key(.Escape, ui.Mods {}, .CloseTrackMenu)
+            v.col("position", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.spacer("top", .Fixed(1.0), .Fixed(y))
+                v.row("center", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                    v.spacer("left", .Fixed(x), .Fixed(1.0))
+                    v.col("menu", ui.Box { w: .Fixed(310.0), h: .Hug, style: v.style(ui.Style { bg: .Some(panel_soft()), radius: 14.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line()) }), gap: 9.0 }) { mut v =>
+                        let title_st = font_style(mut v, 15.0, ui.FACE_BOLD, text_main())
+                        v.text_box("title", track.name, .Fill, .Fixed(22.0), title_st)
+                        let artist_st = font_style(mut v, 12.0, ui.FACE_REGULAR, text_dim())
+                        v.text_box("artist", track.artists, .Fill, .Fixed(18.0), artist_st)
+                        tiny_button(mut v, "play", "Play", false, .PlayTrack { id: track.id.clone() })
+                        tiny_button(mut v, "queue", "Add to queue", false, .QueueTrack { id: track.id.clone() })
+                        if editable {
+                            tiny_button(mut v, "playlist", "Add to selected playlist", false, .PlaylistAdd { id: track.id.clone() })
+                        }
+                        tiny_button(mut v, "copy-title", "Copy title", false, .CopyTrackTitle { id: track.id.clone() })
+                        tiny_button(mut v, "copy-artists", "Copy artists", false, .CopyTrackArtists { id: track.id.clone() })
+                        tiny_button(mut v, "copy-link", "Copy Spotify link", false, .CopyTrackLink { id: track.id.clone() })
+                        tiny_button(mut v, "like", if track.liked { "Remove from Liked Songs" } else { "Save to Liked Songs" }, track.liked, .ToggleLike { id: track.id.clone() })
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1058,6 +1103,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
         }
     }
     }
+    track_menu_overlay(s, mut v)
     v.key(.Space, ui.Mods {}, .PlayPause)
     v.key(.Right, ui.Mods { ctrl: true }, .Next)
     v.key(.Left, ui.Mods { ctrl: true }, .Previous)
@@ -1291,6 +1337,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             let _ = s.client_id.apply_change(change)
         }
         .CopyTrackLink { id } => {
+            s.track_menu_id = ""
             if find_track_any(s, id) is .Some(track) {
                 let url = spotify_web_url(track.uri)
                 if ui.engine.host_clipboard_write(s.window_host, url) {
@@ -1299,6 +1346,32 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                     s.status = "The system clipboard is unavailable"
                 }
             }
+        }
+        .CopyTrackTitle { id } => {
+            s.track_menu_id = ""
+            if find_track_any(s, id) is .Some(track) {
+                if ui.engine.host_clipboard_write(s.window_host, track.name) {
+                    s.status = "Copied the track title"
+                } else {
+                    s.status = "The system clipboard is unavailable"
+                }
+            }
+        }
+        .CopyTrackArtists { id } => {
+            s.track_menu_id = ""
+            if find_track_any(s, id) is .Some(track) {
+                if ui.engine.host_clipboard_write(s.window_host, track.artists) {
+                    s.status = "Copied the track artists"
+                } else {
+                    s.status = "The system clipboard is unavailable"
+                }
+            }
+        }
+        .OpenTrackMenu { id } => {
+            s.track_menu_id = id.clone()
+        }
+        .CloseTrackMenu => {
+            s.track_menu_id = ""
         }
         .PlaylistNameChange { change } => {
             let _ = s.playlist_name.apply_change(change)
@@ -1326,6 +1399,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             }
         }
         .PlaylistAdd { id } => {
+            s.track_menu_id = ""
             let uri = track_uri_any(s, id)
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() && !s.selected_playlist.is_empty() {
                 let _ = push_command(s.bridge, .PlaylistAdd { playlist_id: s.selected_playlist.clone(), uri })
@@ -1376,6 +1450,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             s.status = "Disconnected. Demo library remains available."
         }
         .PlayTrack { id } => {
+            s.track_menu_id = ""
             let uri = track_uri_any(s, id)
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
                 let _ = push_command(s.bridge, .PlayTrack { uri })
@@ -1390,6 +1465,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             }
         }
         .QueueTrack { id } => {
+            s.track_menu_id = ""
             let uri = track_uri_any(s, id)
             if find_track_any(s, id) is .Some(track) {
                 let current_id = if s.playback.track is .Some(current) { current.id } else { "" }
