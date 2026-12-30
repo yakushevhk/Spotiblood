@@ -37,3 +37,63 @@ test "settings JSON round trips the Spotify client ID" {
     let decoded = std.json.decode<StoredSettings>(encoded)?
     assert decoded.client_id == "0123456789abcdef0123456789abcdef"
 }
+
+test "session persistence is owner-only atomic and malformed data is rejected" {
+    provide { std.sys.SystemFs } {
+      let path = "/tmp/spotiblood-auth-test-session.json"
+      clear_session_at(path)
+      save_session_to(path, StoredSession {
+          client_id: "0123456789abcdef0123456789abcdef"
+          access_token: "synthetic-access-token"
+          refresh_token: "synthetic-refresh-token"
+          expires_at: 12345u64
+          scope: "synthetic-scope"
+      })?
+      let st = std.sys.Fs.stat(path)?
+      assert (st.mode & 511u16) == 384u16
+      assert load_session_from(path) is .Some(session) && session.access_token == "synthetic-access-token"
+      std.sys.Fs.write(path, std.bytes.of_str("{malformed"))?
+      assert load_session_from(path) is .None
+      clear_session_at(path)
+      assert !std.sys.Fs.exists(path)?
+    }
+}
+test "session expiry margin distinguishes expired and valid fixtures" {
+    let expired = StoredSession { client_id: "0123456789abcdef0123456789abcdef", access_token: "old", refresh_token: "refresh", expires_at: 1u64 }
+    provide { std.sys.Clock.Live } {
+        assert session_expiring(expired, 120u64)
+        let fresh = StoredSession { client_id: "0123456789abcdef0123456789abcdef", access_token: "new", refresh_token: "refresh", expires_at: 18446744073709551615u64 }
+        assert !session_expiring(fresh, 120u64)
+    }
+}
+
+test "mock token exchange and refresh use form bodies without leaking state" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/api/token", 200u16, "{\"access_token\":\"synthetic-access\",\"refresh_token\":\"synthetic-refresh\",\"expires_in\":3600,\"scope\":\"synthetic-scope\"}")
+        let token = exchange_code("0123456789abcdef0123456789abcdef", "synthetic-code", "synthetic-verifier")?
+        assert token.access_token == "synthetic-access"
+        assert token.refresh_token == .Some("synthetic-refresh")
+        let sent = http.ClientStubCtrl.requests()
+        assert sent.len() == 1u64
+        assert sent[0].body == http.ClientBody.Text { data: token_request_body("0123456789abcdef0123456789abcdef", "synthetic-code", "synthetic-verifier") }
+        if sent[0].body is .Text { data } { assert !data.contains("state=") }
+
+        http.ClientStubCtrl.clear_requests()
+        let refreshed = refresh_session("0123456789abcdef0123456789abcdef", "synthetic-refresh")?
+        assert refreshed.access_token == "synthetic-access"
+        let refresh_sent = http.ClientStubCtrl.requests()
+        assert refresh_sent[0].body == http.ClientBody.Text { data: refresh_request_body("0123456789abcdef0123456789abcdef", "synthetic-refresh") }
+    }
+}
+
+test "mock malformed and rejected token responses fail closed" {
+    provide { http.Client.Stub(http.ClientStubConfig.empty()) } {
+        http.ClientStubCtrl.on_post("/api/token", 200u16, "{malformed")
+        let malformed: Option<TokenResponse> = try exchange_code("0123456789abcdef0123456789abcdef", "code", "verifier")
+        assert malformed.is_none()
+        http.ClientStubCtrl.clear_routes()
+        http.ClientStubCtrl.on_post("/api/token", 400u16, "{\"error\":\"invalid_grant\"}")
+        let rejected: Option<TokenResponse> = try refresh_session("0123456789abcdef0123456789abcdef", "revoked-refresh")
+        assert rejected.is_none()
+    }
+}

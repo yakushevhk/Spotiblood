@@ -205,22 +205,42 @@ pub fn load_settings() -> StoredSettings needs { std.sys.Env, std.sys.Fs } {
     try { std.json.decode<StoredSettings>(text)? } catch { _err => StoredSettings {} }
 }
 
-pub fn save_session(session: StoredSession) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
-    let root = config_root()
-    std.sys.Fs.make_dir_all(root)?
-    let encoded = std.json.encode<StoredSession>(session)
-    std.sys.Fs.write_atomic(session_path(), std.bytes.of_str(encoded))?
+pub fn write_private_atomic(path: str, bytes: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let staged = std.sys.AtomicFile.create(path, 384u32)?
+    let written: Result<(), std.sys.IoError> = try std.sys.AtomicFile.write_all(staged, bytes)
+    if written is .Err(err) {
+        std.sys.AtomicFile.abort(move staged)
+        fail err
+    }
+    std.sys.AtomicFile.commit(move staged)?
 }
 
-pub fn load_session() -> Option<StoredSession> needs { std.sys.Env, std.sys.Fs } {
-    let path = session_path()
+pub fn save_session_to(path: str, session: StoredSession) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let encoded = std.json.encode<StoredSession>(session)
+    write_private_atomic(path, std.bytes.of_str(encoded))?
+}
+
+pub fn load_session_from(path: str) -> Option<StoredSession> needs { std.sys.Fs } {
     let text = try { std.sys.Fs.read_text(path)? } catch { _err => return .None }
     try { .Some(std.json.decode<StoredSession>(text)?) } catch { _err => .None }
 }
 
-pub fn clear_session() needs { std.sys.Env, std.sys.Fs } {
-    let path = session_path()
+pub fn clear_session_at(path: str) needs { std.sys.Fs } {
     try { std.sys.Fs.remove(path)? } catch { _err => () }
+}
+
+pub fn save_session(session: StoredSession) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    save_session_to(session_path(), session)?
+}
+
+pub fn load_session() -> Option<StoredSession> needs { std.sys.Env, std.sys.Fs } {
+    load_session_from(session_path())
+}
+
+pub fn clear_session() needs { std.sys.Env, std.sys.Fs } {
+    clear_session_at(session_path())
 }
 
 pub fn redirect_response_html(ok: bool) -> str {
