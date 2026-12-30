@@ -1,0 +1,167 @@
+phase	action	target	evidence	status
+navigation	Sidebar Home	click 80,75 button1	executed	executed
+navigation	Sidebar Search	click 80,117 button1	executed	executed
+navigation	Sidebar Your Library	click 80,159 button1	executed	executed
+navigation	Sidebar Lyrics	click 80,202 button1	executed	executed
+navigation	Sidebar Devices	click 80,245 button1	executed	executed
+navigation	Sidebar Settings	click 80,288 button1	executed	executed
+navigation	Sidebar playlist Liked Songs	click 90,361 button1	executed	executed
+navigation	Sidebar playlist Discover Weekly	click 100,411 button1	executed	executed
+navigation	Sidebar playlist Late night focus	click 108,461 button1	executed	executed
+navigation	Sidebar playlist Sunday morning	click 108,500 button1	executed	executed
+navigation	Sidebar playlist Running 2026	click 100,538 button1	executed	executed
+navigation	Sidebar playlist Release Radar	click 100,577 button1	executed	executed
+navigation	Sidebar playlist Berlin nights	click 100,615 button1	executed	executed
+tracks	Row Rosewood add to queue (+)	click 1316,302 button1	executed	executed
+tracks	Row Rosewood copy Spotify link icon	click 1356,302 button1	executed	executed
+tracks	Verify clipboard after copy-link icon	xclip clipboard	https://open.spotify.com/track/rosewood	executed
+tracks	Row Rosewood like/unlike heart	click 1396,302 button1	executed	executed
+tracks	Row Rosewood like/unlike heart again	click 1396,302 button1	executed	executed
+tracks	Row Rosewood right-click context menu	click 650,302 button3	executed	executed
+tracks	Track menu Play	click 850,496 button1	executed	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Add to queue	click 885,538 button1	executed	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Copy title	click 865,580 button1	executed	executed
+tracks	Verify clipboard after Copy title	xclip clipboard	Rosewood	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Copy artists	click 875,622 button1	executed	executed
+tracks	Verify clipboard after Copy artists	xclip clipboard	Bonobo	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Copy Spotify link	click 900,664 button1	executed	executed
+tracks	Verify clipboard after menu Copy Spotify link	xclip clipboard	https://open.spotify.com/track/rosewood	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Save/remove liked	click 930,706 button1	executed	executed
+tracks	Row Rosewood menu reopen	click 1490,302 button1	executed	executed
+tracks	Track menu Escape close	key Escape	executed	executed
+tracks	Row Rosewood Play/Pause button	click 1555,302 button1	executed	executed
+tracks	Row Rosewood Play/Pause button again	click 1555,302 button1	executed	executed
+playback	Current track like	click 557,1028 button1	executed	executed
+playback	Current track unlike	click 557,1028 button1	executed	executed
+playback	Shuffle on	click 620,1020 button1	executed	executed
+playback	Shuffle off	click 620,1020 button1	executed	executed
+playback	Previous	click 685,1020 button1	executed	executed
+playback	Pause	click 755,1020 button1	executed	executed
+playback	Play	click 755,1020 button1	executed	executed
+playback	Next	click 825,1020 button1	executed	executed
+playback	Repeat cycle all	click 885,1020 button1	executed	executed
+playback	Repeat cycle one	click 885,1020 button1	executed	executed
+playback	Repeat cycle off	click 885,1020 button1	executed	executed
+playback	Seek slider early	click 680,1051 button1	executed	executed
+playback	Seek slider middle	click 850,1051 button1	executed	executed
+playback	Mute on	click 1780,1028 button1	executed	executed
+playback	Mute off	click 1780,1028 button1	executed	executed
+playback	Volume slider low	click 1815,1028 button1	executed	executed
+playback	Volume up button	click 1891,1028 button1	executed	executed
+playback	Keyboard Space play/pause	key space	executed	executed
+playback	Keyboard Ctrl+Right next	key ctrl+Right	executed	executed
+playback	Keyboard Ctrl+Left previous/restart	key ctrl+Left	executed	executed
+playback	Keyboard Ctrl+Up volume up	key ctrl+Up	executed	executed
+playback	Keyboard Ctrl+Down volume down	key ctrl+Down	executed	executed
+playback	Keyboard Ctrl+Shift+Right seek forward	key ctrl+shift+Right	executed	executed
+playback	Keyboard Ctrl+Shift+Left seek backward	key ctrl+shift+Left	executed	executed
+playback	Keyboard Ctrl+L focus search	key ctrl+l	executed	executed
+playback	Keyboard Ctrl+M enter mini	key ctrl+m	executed	executed
+playback	Keyboard Ctrl+M exit mini	key ctrl+m	executed	executed
+mini	Enter mini player	key ctrl+m	executed	executed
+mini	Mini Like	click 730,412 button1	executed	executed
+mini	Mini Copy link	click 825,412 button1	executed	executed
+mini	Verify clipboard after mini Copy link	xclip clipboard	https://open.spotify.com/track/otomo	executed
+mini	Mini Add to queue	click 955,412 button1	executed	executed
+mini	Mini Shuffle	click 740,463 button1	executed	executed
+mini	Mini Previous	click 820,463 button1	executed	executed
+mini	Mini Play/Pause	click 900,463 button1	executed	executed
+mini	Mini Next	click 980,463 button1	executed	executed
+mini	Mini Repeat	click 1060,463 button1	executed	executed
+mini	Mini seek slider	click 950,507 button1	executed	executed
+mini	Mini mute toggle	click 730,552 button1	executed	executed
+mini	Mini volume slider	click 850,552 button1	executed	executed
+mini	Mini Full player	click 1173,37 button1	executed	executed
+queue	Queue row 1 Play	click 1865,199 button1	executed	executed
+queue	Queue row 2 Play	click 1865,254 button1	executed	executed
+queue	Queue row 3 Play	click 1865,310 button1	executed	executed
+queue	Queue row 4 Play	click 1865,364 button1	executed	executed
+queue	Queue row 5 Play	click 1865,420 button1	executed	executed
+queue	Queue row 6 Play	click 1865,476 button1	executed	executed
+queue	Queue row 7 Play	click 1865,530 button1	executed	executed
+queue	Queue row 8 Play	click 1865,586 button1	executed	executed
+queue	Queue row 9 Play	click 1865,641 button1	executed	executed
+queue	Queue row 10 Play	click 1865,696 button1	executed	executed
+queue	Queue row 1 menu	click 1816,199 button1	executed	executed
+queue	Close queue row menu if opened	key Escape	executed	executed
+navigation	Return sidebar Home for card audit	click 80,75 button1	executed	executed
+home	Home card Liked Songs play	click 460,330 button1	executed	executed
+home	Home card Discover Weekly play	click 680,330 button1	executed	executed
+home	Home card Late night focus play	click 900,330 button1	executed	executed
+home	Home card Sunday morning play	click 1120,330 button1	executed	executed
+home	Home card Running 2026 play	click 460,550 button1	executed	executed
+home	Home card Release Radar play	click 680,550 button1	executed	executed
+home	Home card Berlin nights play	click 900,550 button1	executed	executed
+search	Focus search field with Ctrl+L	key ctrl+l	executed	executed
+search	Type ASCII query bonobo	xdotool type --delay 45 bonobo	executed	executed
+search	Clear search field selection	ctrl+a BackSpace	executed	executed
+search	Type empty-result query zzzz	xdotool type --delay 45 zzzz	executed	executed
+search	Clear empty query	ctrl+a BackSpace	executed	executed
+search	Type Cyrillic query чарт	xdotool type --delay 45 чарт	executed	executed
+search	Click search field and type bonobo	click 550,30 then type	executed	executed
+devices	Sidebar Devices for device audit	click 45,230 button1	executed	executed
+devices	Use Pixel phone	click 1045,260 button1	executed	executed
+devices	Use living room speaker	click 1045,330 button1	executed	executed
+devices	Use/active This computer row	click 1045,190 button1	executed	executed
+devices	Use Pixel phone verified	click 1070,257 button1	executed	pass-visual
+devices	Use living room speaker verified	click 1070,327 button1	executed	pass-visual
+devices	Use This computer verified	click 1070,187 button1	executed	pass-visual
+settings	Copy redirect URI	click 360,259 button1	executed	executed
+settings	Verify copied redirect URI	xclip clipboard	http://127.0.0.1:8989/login	pass-verified
+settings	Focus client ID field	click 700,337 button1	executed	executed
+settings	Type invalid short client ID	type abc	executed	executed
+settings	Connect Spotify invalid validation	click 380,381 button1	executed	executed
+settings	Disconnect in demo state	click 500,381 button1	executed	executed
+settings	Focus local music directory	click 700,632 button1	executed	executed
+settings	Type local music fixture directory	type /tmp/spotiblood-fixture-music	executed	executed
+settings	Start local playback without librespot	click 390,678 button1	executed	executed
+settings	Stop local playback	click 568,678 button1	executed	executed
+settings	Scroll settings to storage and integration controls	Page_Down x5	executed	executed
+settings	Mouse-wheel scroll settings page	wheel down x6	executed	executed
+settings	Mouse-wheel button5 scroll settings page	wheel button5 x6	executed	executed
+settings	Clear image and lyrics cache	click 407,482 button1	executed	executed
+settings	Enable autostart	click 355,690 button1	executed	executed
+settings	Verify autostart desktop entry after enable	test ~/.config/autostart/spotiblood.desktop	desktop entry exists: [Desktop Entry]	executed
+settings	Disable autostart	click 355,690 button1	executed	executed
+settings	Verify autostart desktop entry after disable	test ~/.config/autostart/spotiblood.desktop	desktop entry removed	executed
+navigation	Sidebar Search for album card audit	click 45,142 button1	executed	executed
+search	Open album card Fragments	click 365,550 button1	executed	executed
+navigation	Sidebar Search corrected	click 45,115 button1	executed	executed
+search	Wheel-scroll search toward album cards	button5 x2	executed	executed
+search	Open album card Fragments corrected	click 365,310 button1	executed	executed
+navigation	Back from album page Alt+Left	key alt+Left	executed	executed
+playlist	Type offline playlist name Audit local	type in create field	executed	executed
+playlist	Create offline playlist	click Create playlist	executed	executed
+playlist	Type edited playlist name	type Audit renamed	executed	executed
+playlist	Type edited playlist description	type Offline fixture playlist	executed	executed
+playlist	Save offline playlist details	click Save details	executed	executed
+playlist	Search bonobo while playlist selected	ctrl+l type bonobo	executed	executed
+playlist	Open first result track menu for playlist add	click menu	executed	executed
+playlist	Add first result to selected offline playlist	menu Add to selected playlist	executed	executed
+playlist	Open selected offline playlist after add	sidebar Audit renamed	executed	executed
+playlist	Open second result track menu for playlist add	click menu row 2	executed	executed
+playlist	Add second result to selected offline playlist	menu Add to selected playlist	executed	executed
+playlist	Open offline playlist after second add	sidebar Audit renamed	executed	executed
+playlist	Move second playlist track up	click up arrow row 2	executed	executed
+playlist	Move first playlist track down	click down arrow row 1	executed	executed
+playlist	Remove second playlist track verified accidentally while probing coordinates	x coordinate hit remove; count changed 2 to 1	pass-visual	pass-visual
+playlist	Move second playlist track up corrected	click up arrow row 2	executed	executed
+playlist	Move first playlist track down corrected	click down arrow row 1	executed	executed
+library	Open Your Library	sidebar click	executed	executed
+library	Scroll library to artists and podcasts	wheel down x4	executed	executed
+library	Open Your Library corrected	sidebar click	executed	executed
+library	Scroll library to artist and podcast cards	wheel down x6	executed	executed
+library	Open Your Library with window-frame-corrected coordinates	sidebar click	pass-visual	pass-visual
+artist	Open followed artist Bonobo	click artist card	pass-visual	pass-visual
+artist	Toggle artist following state	click Following	pass-visual	pass-visual
+podcast	Open saved podcast Compiler Notes	click show card	pass-visual	pass-visual
+podcast	Inspect synthetic episode list	fixture rows visible	pass-visual	pass-visual
+podcast	Queue synthetic episode	click plus on first episode	executed	executed
+lyrics	Open Lyrics screen	sidebar click	pass-visual	pass-visual
+lyrics	Open Lyrics screen corrected	sidebar click	pass-visual	pass-visual
+lyrics	Verify synthetic fixture lyrics render	reopen Lyrics after fixture fix	pass-visual	pass-visual
