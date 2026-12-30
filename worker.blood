@@ -158,6 +158,8 @@ pub fn new_bridge() -> Bridge {
         artists: demo_artists()
         artist_albums: demo_albums()
         devices: demo_devices()
+        shows: demo_shows()
+        show_episodes: demo_episodes()
         playback: demo_playback()
         queue: demo_tracks()
     }

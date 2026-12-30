@@ -280,6 +280,14 @@ pub fn demo_shows() -> Vec<PodcastShow> {
     ]
 }
 
+pub fn demo_episodes() -> Vec<Track> {
+    [
+        Track { id: "episode-compiler-1", uri: "spotify:episode:compiler-1", name: "Compiler Notes 1: Ownership", artists: "Blood Radio", album: "Compiler Notes", duration_ms: 1800000, cover: 0x496f8a }
+        Track { id: "episode-compiler-2", uri: "spotify:episode:compiler-2", name: "Compiler Notes 2: Structured concurrency", artists: "Blood Radio", album: "Compiler Notes", duration_ms: 2160000, cover: 0x496f8a }
+        Track { id: "episode-focus-1", uri: "spotify:episode:focus-1", name: "Deep Work Weekly: Attention fixtures", artists: "Focus FM", album: "Deep Work Weekly", duration_ms: 1920000, cover: 0x82624d }
+    ]
+}
+
 pub fn demo_albums() -> Vec<Album> {
     [
         Album { id: "fragments", uri: "spotify:album:fragments", name: "Fragments", artists: "Bonobo", release_date: "2022-01-14", track_count: 12, cover: 0x9b5c36 }
