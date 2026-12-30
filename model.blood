@@ -25,6 +25,7 @@ pub struct Playlist {
     pub uri: str
     pub name: str
     pub owner: str
+    pub owner_id: str = ""
     pub description: str = ""
     pub track_count: u64 = 0
     pub cover: u32 = 0x1ed760

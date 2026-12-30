@@ -241,6 +241,44 @@ pub struct TransferBody {
     pub play: bool = true
 }
 
+
+@derive(std.Json)
+pub struct CreatePlaylistBody {
+    pub name: str
+    pub description: str = ""
+    pub public: bool = false
+}
+
+@derive(std.Json)
+pub struct AddPlaylistItemsBody {
+    pub uris: Vec<str>
+    pub position: Option<u64> = .None
+}
+
+@derive(std.Json)
+pub struct RemovePlaylistItem {
+    pub uri: str
+}
+
+@derive(std.Json)
+pub struct RemovePlaylistItemsBody {
+    pub tracks: Vec<RemovePlaylistItem>
+}
+
+@derive(std.Json)
+pub struct ReorderPlaylistBody {
+    pub range_start: u64
+    pub insert_before: u64
+    pub range_length: u64 = 1
+}
+
+@derive(std.Json)
+pub struct UpdatePlaylistBody {
+    pub name: str
+    pub description: str = ""
+    pub public: bool = false
+}
+
 pub fn first_image(images: [SpotifyImage]) -> str {
     if images.len() == 0u64 { return "" }
     images[0].url.clone()
@@ -284,6 +322,7 @@ pub fn playlist_from_spotify(x: SpotifyPlaylistObject) -> Playlist {
         uri: x.uri.clone()
         name: x.name.clone()
         owner: owner_name
+        owner_id: match x.owner { .None => "", .Some(owner) => owner.id.clone() }
         description: x.description.clone().unwrap_or("")
         track_count: x.tracks.clone().unwrap_or(SpotifyTracksTotal {}).total
         cover: cover_seed(x.id)
@@ -562,6 +601,42 @@ pub fn player_queue_add(token: str, uri: str) needs { http.Client } fails { http
 pub fn player_transfer(token: str, device_id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
     let body = TransferBody { device_ids: [device_id.clone()], play: true }
     let req = http.ClientRequest.put(api_url("/me/player")).with_json<TransferBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn create_playlist(token: str, user_id: str, name: str, description: str) -> Playlist needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(user_id)
+    let body = CreatePlaylistBody { name: name.clone(), description: description.clone(), public: false }
+    let req = http.ClientRequest.post(api_url("/users/$encoded/playlists")).with_json<CreatePlaylistBody>(body)
+    let response = http.Client.execute(req.with_bearer(token)?)?.filter_status_ok()?.json<SpotifyPlaylistObject>()?
+    playlist_from_spotify(response)
+}
+
+pub fn playlist_add_track(token: str, playlist_id: str, uri: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(playlist_id)
+    let body = AddPlaylistItemsBody { uris: [uri.clone()] }
+    let req = http.ClientRequest.post(api_url("/playlists/$encoded/tracks")).with_json<AddPlaylistItemsBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn playlist_remove_track(token: str, playlist_id: str, uri: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(playlist_id)
+    let body = RemovePlaylistItemsBody { tracks: [RemovePlaylistItem { uri: uri.clone() }] }
+    let req = http.ClientRequest.delete(api_url("/playlists/$encoded/tracks")).with_json<RemovePlaylistItemsBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn playlist_move_track(token: str, playlist_id: str, from: u64, to: u64) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(playlist_id)
+    let body = ReorderPlaylistBody { range_start: from, insert_before: to, range_length: 1u64 }
+    let req = http.ClientRequest.put(api_url("/playlists/$encoded/tracks")).with_json<ReorderPlaylistBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn playlist_update(token: str, playlist_id: str, name: str, description: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(playlist_id)
+    let body = UpdatePlaylistBody { name: name.clone(), description: description.clone(), public: false }
+    let req = http.ClientRequest.put(api_url("/playlists/$encoded")).with_json<UpdatePlaylistBody>(body)
     spotify_send(token, req)?
 }
 

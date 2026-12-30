@@ -29,6 +29,7 @@ test "playlist conversion handles optional owner fields" {
         images: [SpotifyImage { url: "image" }]
     })
     assert playlist.owner == "owner-id"
+    assert playlist.owner_id == "owner-id"
     assert playlist.track_count == 17
     assert playlist.cover_url == "image"
 }
@@ -94,4 +95,17 @@ test "LRCLIB JSON decodes camel case lyric fields" {
     assert decoded.track_name == "Song"
     assert decoded.plain_lyrics == .Some("Plain")
     assert decoded.synced_lyrics == .Some("[00:01.00]Line")
+}
+
+test "playlist editing request bodies use Spotify's wire shape" {
+    let added = std.json.encode<AddPlaylistItemsBody>(AddPlaylistItemsBody { uris: ["spotify:track:t"] })
+    assert added.contains("\"uris\":[\"spotify:track:t\"]")
+    let removed = std.json.encode<RemovePlaylistItemsBody>(RemovePlaylistItemsBody { tracks: [RemovePlaylistItem { uri: "spotify:track:t" }] })
+    assert removed.contains("\"tracks\":[{\"uri\":\"spotify:track:t\"}]")
+    let moved = std.json.encode<ReorderPlaylistBody>(ReorderPlaylistBody { range_start: 2, insert_before: 5, range_length: 1 })
+    assert moved.contains("\"range_start\":2")
+    assert moved.contains("\"insert_before\":5")
+    let created = std.json.encode<CreatePlaylistBody>(CreatePlaylistBody { name: "Mix", description: "Made in Spotiblood", public: false })
+    assert created.contains("\"name\":\"Mix\"")
+    assert created.contains("\"public\":false")
 }

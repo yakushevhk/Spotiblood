@@ -15,6 +15,11 @@ pub enum Msg {
     PlayAlbum { id: str }
     ToggleLike { id: str }
     QueueTrack { id: str }
+    PlaylistNameChange { change: ui.FieldChange }
+    CreatePlaylist
+    PlaylistAdd { id: str }
+    PlaylistRemove { id: str }
+    PlaylistMove { from: u64, to: u64 }
     PlayPause
     Next
     Previous
@@ -53,8 +58,10 @@ pub struct AppState {
     pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
+    pub playlist_name: ui.TextField = ui.TextField {}
     pub signed_in: bool = false
     pub profile_name: str = "Guest"
+    pub profile_id: str = ""
     pub selected_playlist: str = ""
     pub status: str = "Demo library — connect Spotify to use your account"
     pub auth_url: str = ""
@@ -333,7 +340,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
-pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover]) {
+pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false) {
     let is_current = if playback.track is .Some(current) { current.id == track.id } else { false }
     let row_bg = if is_current { ui.Color.over_srgb(panel_soft(), spotify_green(), 0.10) } else { ui.Color.clear() }
     let row_st = v.style(ui.Style {
@@ -357,6 +364,14 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         }
         if !compact {
             tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
+            if playlist_target {
+                tiny_button(mut v, "pladd", "⇥", false, .PlaylistAdd { id: track.id.clone() })
+            }
+            if edit_playlist {
+                tiny_button(mut v, "up", "↑", false, .PlaylistMove { from: ix, to: if ix == 0u64 { 0u64 } else { ix - 1u64 } })
+                tiny_button(mut v, "down", "↓", false, .PlaylistMove { from: ix, to: ix + 2u64 })
+                tiny_button(mut v, "remove", "×", false, .PlaylistRemove { id: track.id.clone() })
+            }
             let liked_label = if track.liked { "♥" } else { "♡" }
             tiny_button(mut v, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
             let time_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
@@ -364,6 +379,16 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         }
         tiny_button(mut v, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
     }
+}
+
+pub fn selected_playlist_editable(s: AppState) -> bool {
+    if !s.signed_in || s.selected_playlist.is_empty() { return false }
+    for playlist in s.playlists {
+        if playlist.id == s.selected_playlist {
+            return !playlist.owner_id.is_empty() && playlist.owner_id == s.profile_id
+        }
+    }
+    false
 }
 
 pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
@@ -378,7 +403,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
                 ui.kit.callout(mut v, "empty", .Info, "No matches", "Try a track, artist or album name. Online Spotify search is enabled after sign-in.", .Dark)
             } else {
                 v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..results.len() { track_row(mut v, results[i], i, s.playback, false, s.covers.view_of()) }
+                    for i in 0..results.len() { track_row(mut v, results[i], i, s.playback, false, s.covers.view_of(), false, selected_playlist_editable(s)) }
                 }
             }
             if albums.len() > 0u64 {
@@ -398,6 +423,13 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("library", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
             section_title(mut v, "Your library", "Liked music, saved albums and followed artists")
+            if s.signed_in {
+                let create_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line()) })
+                v.row("create-playlist", ui.Box { style: create_st, gap: 10.0, align: .Center }) { mut v =>
+                    ui.kit.field(mut v, "name", "New playlist name", s.playlist_name, .Dark, |move c| .PlaylistNameChange { change: move c })
+                    primary_button(mut v, "create", "Create playlist", .CreatePlaylist)
+                }
+            }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, s.tracks[i], i, s.playback, false, s.covers.view_of()) }
             }
@@ -517,8 +549,13 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             let rows = if s.signed_in && s.playlist_tracks.len() > 0u64 { s.playlist_tracks.clone() } else { s.tracks.clone() }
+            let editable = playlist.owner_id == s.profile_id && !playlist.owner_id.is_empty() && s.signed_in
+            if editable {
+                let help_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
+                v.text("edit-help", "You own this playlist: arrows reorder rows and × removes them. Use ⇥ in Search to add tracks here.", help_st)
+            }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of()) }
+                for i in 0..rows.len() { track_row(mut v, rows[i], i, s.playback, false, s.covers.view_of(), editable) }
             }
         }
     }
@@ -791,6 +828,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.signed_in = view.signed_in
             s.busy = view.busy
             s.profile_name = view.profile_name.clone()
+            s.profile_id = view.profile_id.clone()
             s.status = view.status.clone()
             s.auth_url = view.auth_url.clone()
             if s.client_id.value.is_empty() && !view.client_id.is_empty() { s.client_id.set(view.client_id) }
@@ -965,6 +1003,38 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .ClientChange { change } => {
             let _ = s.client_id.apply_change(change)
+        }
+        .PlaylistNameChange { change } => {
+            let _ = s.playlist_name.apply_change(change)
+        }
+        .CreatePlaylist => {
+            if s.bridge != 0u64 && s.signed_in {
+                let name = s.playlist_name.value.trim().clone()
+                let _ = push_command(s.bridge, .CreatePlaylist { name })
+                s.playlist_name.set("")
+                s.status = "Creating playlist…"
+                s.busy = true
+            }
+        }
+        .PlaylistAdd { id } => {
+            let uri = track_uri_any(s, id)
+            if s.bridge != 0u64 && s.signed_in && !uri.is_empty() && !s.selected_playlist.is_empty() {
+                let _ = push_command(s.bridge, .PlaylistAdd { playlist_id: s.selected_playlist.clone(), uri })
+                s.status = "Adding track to playlist…"
+            }
+        }
+        .PlaylistRemove { id } => {
+            let uri = track_uri_any(s, id)
+            if s.bridge != 0u64 && s.signed_in && !uri.is_empty() && !s.selected_playlist.is_empty() {
+                let _ = push_command(s.bridge, .PlaylistRemove { playlist_id: s.selected_playlist.clone(), uri })
+                s.status = "Removing track from playlist…"
+            }
+        }
+        .PlaylistMove { from, to } => {
+            if s.bridge != 0u64 && s.signed_in && !s.selected_playlist.is_empty() && from != to && from < s.playlist_tracks.len() && to <= s.playlist_tracks.len() {
+                let _ = push_command(s.bridge, .PlaylistMove { playlist_id: s.selected_playlist.clone(), from, to })
+                s.status = "Reordering playlist…"
+            }
         }
         .Connect => {
             if looks_like_client_id(s.client_id.value) {

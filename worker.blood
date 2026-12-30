@@ -22,6 +22,10 @@ pub enum Command {
     PickDevice { id: str }
     Like { id: str, liked: bool }
     QueueAdd { uri: str }
+    CreatePlaylist { name: str }
+    PlaylistAdd { playlist_id: str, uri: str }
+    PlaylistRemove { playlist_id: str, uri: str }
+    PlaylistMove { playlist_id: str, from: u64, to: u64 }
     RefreshLyrics
     StartLocalPlayback
     StopLocalPlayback
@@ -34,6 +38,7 @@ pub struct Bridge {
     pub signed_in: bool = false
     pub busy: bool = false
     pub profile_name: str = "Guest"
+    pub profile_id: str = ""
     pub status: str = "Demo library — connect Spotify to use your account"
     pub auth_url: str = ""
     pub client_id: str = ""
@@ -60,6 +65,7 @@ pub struct BridgeView {
     pub signed_in: bool
     pub busy: bool
     pub profile_name: str
+    pub profile_id: str
     pub status: str
     pub auth_url: str
     pub client_id: str
@@ -87,6 +93,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         signed_in: b.signed_in
         busy: b.busy
         profile_name: b.profile_name.clone()
+        profile_id: b.profile_id.clone()
         status: b.status.clone()
         auth_url: b.auth_url.clone()
         client_id: b.client_id.clone()
@@ -190,9 +197,10 @@ pub fn mark_signed_out(raw: u64, status: str) {
     })
 }
 
-pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, albums: Vec<Album>, artists: Vec<Artist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
+pub fn publish_account(raw: u64, profile_name: str, profile_id: str, tracks: Vec<Track>, playlists: Vec<Playlist>, albums: Vec<Album>, artists: Vec<Artist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.profile_name = profile_name.clone()
+        b.profile_id = profile_id.clone()
         b.tracks = tracks.clone()
         b.playlists = playlists.clone()
         b.albums = albums.clone()
@@ -332,12 +340,12 @@ pub fn load_account(raw: u64, token: str) needs { http.Client, std.sys.Env, std.
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
     let queue = try { fetch_queue(token)? } catch { _err => [] }
-    let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id })
+    let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id.clone() })
     cache_playlist_covers(playlists.view_of(), 16u64)
     cache_track_covers(tracks.view_of(), 16u64)
     cache_album_covers(albums.view_of(), 12u64)
     cache_artist_covers(artists.view_of(), 12u64)
-    publish_account(raw, name, tracks, playlists, albums, artists, devices, playback, queue)
+    publish_account(raw, name, profile.id.clone(), tracks, playlists, albums, artists, devices, playback, queue)
 }
 
 pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
@@ -525,6 +533,26 @@ pub fn perform_stop_local_playback(raw: u64) needs { std.sys.Process } {
     })
 }
 
+pub fn reload_open_playlist(raw: u64, token: str, playlist_id: str) needs { http.Client, std.sys.Env, std.sys.Fs } {
+    let tracks = try { fetch_playlist_tracks(token, playlist_id)? } catch { _err => [] }
+    cache_track_covers(tracks.view_of(), 24u64)
+    publish_tracks(raw, [], tracks, "Playlist updated")
+}
+
+pub fn perform_create_playlist(raw: u64, name: str) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
+    if !refresh_token_if_needed(raw) { return }
+    let token = token_or_empty(raw)
+    let user_id = std.hot.try_with_box<Bridge, str>(raw, |b| b.profile_id.clone()).unwrap_or("")
+    if user_id.is_empty() { set_busy(raw, false, "Spotify profile is still loading"); return }
+    let title = if name.trim().is_empty() { "New playlist" } else { name.trim().clone() }
+    let playlist = try { create_playlist(token, user_id, title, "Created in Spotiblood")? } catch {
+        http.ClientError.Response { status, .. } => { set_busy(raw, false, "Playlist creation failed with HTTP $status"); return }
+        _err => { set_busy(raw, false, "Playlist creation failed"); return }
+    }
+    set_busy(raw, false, "Created playlist ${playlist.name}")
+    load_account(raw, token)
+}
+
 pub fn process_command(raw: u64, move command: Command) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
     match move command {
         .Connect { client_id } => perform_connect(raw, client_id)
@@ -677,6 +705,34 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
         }
         .StartLocalPlayback => perform_start_local_playback(raw)
         .StopLocalPlayback => perform_stop_local_playback(raw)
+        .CreatePlaylist { name } => perform_create_playlist(raw, name)
+        .PlaylistAdd { playlist_id, uri } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { playlist_add_track(token, playlist_id, uri)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Adding to the playlist failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Adding to the playlist failed"); return }
+            }
+            reload_open_playlist(raw, token, playlist_id)
+        }
+        .PlaylistRemove { playlist_id, uri } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { playlist_remove_track(token, playlist_id, uri)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Removing from the playlist failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Removing from the playlist failed"); return }
+            }
+            reload_open_playlist(raw, token, playlist_id)
+        }
+        .PlaylistMove { playlist_id, from, to } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { playlist_move_track(token, playlist_id, from, to)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Reordering the playlist failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Reordering the playlist failed"); return }
+            }
+            reload_open_playlist(raw, token, playlist_id)
+        }
         .RefreshLyrics => {
             let current = std.hot.try_with_box<Bridge, Option<Track>>(raw, |b| b.playback.track.clone()).unwrap_or(.None)
             refresh_lyrics_for_track(raw, move current)
