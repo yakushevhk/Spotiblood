@@ -1,0 +1,202 @@
+/// Spotify Authorization Code + PKCE sign-in, redirect parsing and token persistence.
+namespace spotiblood
+
+pub const SPOTIFY_AUTHORIZE_URL: str = "https://accounts.spotify.com/authorize"
+pub const SPOTIFY_TOKEN_URL: str = "https://accounts.spotify.com/api/token"
+pub const SPOTIFY_REDIRECT_URI: str = "http://127.0.0.1:8989/login"
+pub const SPOTIFY_REDIRECT_PORT: u16 = 8989u16
+
+pub const SPOTIFY_SCOPES: str = "ugc-image-upload playlist-modify-private playlist-modify-public playlist-read-collaborative playlist-read-private user-follow-modify user-follow-read user-library-modify user-library-read user-modify-playback-state user-read-playback-position user-read-playback-state user-read-private user-read-recently-played user-top-read"
+
+pub struct AuthFlow {
+    pub verifier: str
+    pub state: str
+    pub url: str
+}
+
+@derive(std.Json)
+pub struct TokenResponse {
+    pub access_token: str
+    pub refresh_token: Option<str> = .None
+    pub expires_in: Option<u64> = .None
+    pub scope: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct StoredSession {
+    pub client_id: str
+    pub access_token: str
+    pub refresh_token: str = ""
+    pub expires_at: u64 = 0
+    pub scope: str = ""
+}
+
+pub fn percent_component(x: str) -> str {
+    let out: str = ""
+    std.enc.push_percent(mut out, x, std.enc.PercentSet.Component)
+    out
+}
+
+pub fn form_escape(x: str) -> str {
+    let out: str = ""
+    std.enc.push_percent(mut out, x, std.enc.PercentSet.Form)
+    out
+}
+
+pub fn form_pair(key: str, value: str) -> str {
+    "$key=${form_escape(value)}"
+}
+
+pub fn join_form(pairs: [str]) -> str {
+    std.text.join(pairs.to_vec(), "&")
+}
+
+pub fn looks_like_client_id(id: str) -> bool {
+    let trimmed = id.trim()
+    if trimmed.len() != 32u64 { return false }
+    for i in 0..trimmed.len() {
+        let b = trimmed.byte(i)
+        let digit = b >= '0' && b <= '9'
+        let lower = b >= 'a' && b <= 'f'
+        let upper = b >= 'A' && b <= 'F'
+        if !digit && !lower && !upper { return false }
+    }
+    true
+}
+
+pub fn random_urlsafe(bytes: u64) -> str needs { std.sys.Random } fails { std.os.Errno } {
+    let raw = std.sys.Random.bytes(bytes)?
+    std.enc.base64_str(raw.view_of(), std.enc.Base64.UrlNoPad)
+}
+
+pub fn pkce_challenge(verifier: str) -> str {
+    let digest = std.crypto.sha256(verifier)
+    std.enc.base64_str(digest, std.enc.Base64.UrlNoPad)
+}
+
+pub fn begin_auth(client_id: str) -> AuthFlow needs { std.sys.Random } fails { std.os.Errno } {
+    let verifier = random_urlsafe(48u64)?
+    let state = random_urlsafe(18u64)?
+    let challenge = pkce_challenge(verifier)
+    let scopes = percent_component(SPOTIFY_SCOPES)
+    let redirect = percent_component(SPOTIFY_REDIRECT_URI)
+    let url = "$SPOTIFY_AUTHORIZE_URL?client_id=$client_id&response_type=code&redirect_uri=$redirect&code_challenge_method=S256&code_challenge=$challenge&state=$state&scope=$scopes"
+    AuthFlow { verifier, state, url }
+}
+
+pub fn query_param(query: str, wanted: str) -> Option<str> {
+    for part in query.split("&") {
+        let pieces = part.split("=")
+        if pieces.len() < 2u64 { continue }
+        if (pieces.get(0) ?? "") == wanted {
+            let encoded = std.text.join(pieces.slice(1u64, pieces.len()), "=")
+            let decoded: str = ""
+            std.enc.push_percent_decode_form_lossy(mut decoded, encoded)
+            return .Some(move decoded)
+        }
+    }
+    .None
+}
+
+pub fn parse_redirect_line(line: str, expected_state: str) -> Option<str> {
+    if !line.starts_with("GET /login?") { return .None }
+    let after = line["GET /login?".len()..]
+    let end = after.find(" HTTP/") ?? after.len()
+    let query = after[..end]
+    let state = query_param(query, "state") ?? ""
+    if state != expected_state { return .None }
+    query_param(query, "code")
+}
+
+pub fn token_request_body(client_id: str, code: str, verifier: str) -> str {
+    join_form([
+        form_pair("client_id", client_id),
+        form_pair("grant_type", "authorization_code"),
+        form_pair("code", code),
+        form_pair("redirect_uri", SPOTIFY_REDIRECT_URI),
+        form_pair("code_verifier", verifier),
+    ])
+}
+
+pub fn refresh_request_body(client_id: str, refresh_token: str) -> str {
+    join_form([
+        form_pair("client_id", client_id),
+        form_pair("grant_type", "refresh_token"),
+        form_pair("refresh_token", refresh_token),
+    ])
+}
+
+pub fn post_token_body(body: str) -> http.ClientRequest fails { http.InvalidHeader } {
+    http.ClientRequest.post(SPOTIFY_TOKEN_URL)
+        .with_header("Content-Type", "application/x-www-form-urlencoded")?
+        .with_text_body(body)
+}
+
+pub fn exchange_code(client_id: str, code: str, verifier: str) -> TokenResponse needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let req = post_token_body(token_request_body(client_id, code, verifier))?
+    http.Client.execute(req)?.filter_status_ok()?.json<TokenResponse>()?
+}
+
+pub fn refresh_session(client_id: str, refresh_token: str) -> TokenResponse needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let req = post_token_body(refresh_request_body(client_id, refresh_token))?
+    http.Client.execute(req)?.filter_status_ok()?.json<TokenResponse>()?
+}
+
+pub fn now_unix_seconds() -> u64 needs { std.sys.Clock } {
+    let ns = std.time.wall_ns()
+    if ns <= 0i64 { 0u64 } else { ns.to_u64() / 1000000000u64 }
+}
+
+pub fn session_from_token(client_id: str, token: TokenResponse, old_refresh: str) -> StoredSession needs { std.sys.Clock } {
+    let refresh = token.refresh_token.unwrap_or(old_refresh.clone())
+    let expires = now_unix_seconds() + token.expires_in.unwrap_or(3600u64)
+    StoredSession {
+        client_id: client_id.clone()
+        access_token: token.access_token.clone()
+        refresh_token: refresh
+        expires_at: expires
+        scope: token.scope.unwrap_or("")
+    }
+}
+
+pub fn session_expiring(session: StoredSession, margin_seconds: u64) -> bool needs { std.sys.Clock } {
+    now_unix_seconds() + margin_seconds >= session.expires_at
+}
+
+pub fn config_root() -> str needs { std.sys.Env } {
+    if std.sys.Env.var("XDG_CONFIG_HOME") is .Some(xdg) && !xdg.is_empty() {
+        return std.path.join(xdg, "spotiblood")
+    }
+    let home = std.sys.Env.var("HOME").unwrap_or(".")
+    std.path.join(home, ".config/spotiblood")
+}
+
+pub fn session_path() -> str needs { std.sys.Env } {
+    std.path.join(config_root(), "session.json")
+}
+
+pub fn save_session(session: StoredSession) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    let encoded = std.json.encode<StoredSession>(session)
+    std.sys.Fs.write(session_path(), std.bytes.of_str(encoded))?
+}
+
+pub fn load_session() -> Option<StoredSession> needs { std.sys.Env, std.sys.Fs } {
+    let path = session_path()
+    let text = try { std.sys.Fs.read_text(path)? } catch { _err => return .None }
+    try { .Some(std.json.decode<StoredSession>(text)?) } catch { _err => .None }
+}
+
+pub fn clear_session() needs { std.sys.Env, std.sys.Fs } {
+    let path = session_path()
+    try { std.sys.Fs.remove(path)? } catch { _err => () }
+}
+
+pub fn redirect_response_html(ok: bool) -> str {
+    if ok {
+        "<!doctype html><meta charset=utf-8><title>Spotiblood</title><body style='background:#0d0f12;color:#f4f4f4;font-family:system-ui;display:grid;place-items:center;min-height:90vh'><main><h1>Sign-in complete</h1><p>You can return to Spotiblood.</p></main>"
+    } else {
+        "<!doctype html><meta charset=utf-8><title>Spotiblood</title><body style='background:#0d0f12;color:#f4f4f4;font-family:system-ui;display:grid;place-items:center;min-height:90vh'><main><h1>Sign-in did not finish</h1><p>Return to Spotiblood and try again.</p></main>"
+    }
+}

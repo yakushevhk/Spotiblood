@@ -1,0 +1,33 @@
+namespace spotiblood
+
+test "client id validation accepts hexadecimal Spotify ids" {
+    assert looks_like_client_id("0123456789abcdef0123456789abcdef")
+    assert looks_like_client_id("0123456789ABCDEF0123456789ABCDEF")
+    assert !looks_like_client_id("x123456789abcdef0123456789abcdef")
+    assert !looks_like_client_id("0123456789abcdef")
+}
+
+test "pkce challenge is base64url sha256 without padding" {
+    assert pkce_challenge("abc") == "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0"
+}
+
+test "query parameters decode form escapes and keep equals in values" {
+    assert query_param("a=hello+world&b=x%3Dy%3Dz", "a") == .Some("hello world")
+    assert query_param("a=hello+world&b=x%3Dy%3Dz", "b") == .Some("x=y=z")
+    assert query_param("a=1", "missing") is .None
+}
+
+test "redirect parser accepts the expected state and refuses another" {
+    let line = "GET /login?code=abc%20def&state=state123 HTTP/1.1"
+    assert parse_redirect_line(line, "state123") == .Some("abc def")
+    assert parse_redirect_line(line, "other") is .None
+    assert parse_redirect_line("GET /other?code=abc&state=state123 HTTP/1.1", "state123") is .None
+}
+
+test "token form encodes every unsafe byte" {
+    let body = token_request_body("client id", "code/with+space", "verifier?")
+    assert body.contains("client+id")
+    assert body.contains("code%2Fwith%2Bspace")
+    assert body.contains("verifier%3F")
+    assert body.contains("grant_type=authorization_code")
+}
