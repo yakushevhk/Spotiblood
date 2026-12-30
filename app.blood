@@ -8,6 +8,7 @@ pub enum Msg {
     LocalDirChange { change: ui.FieldChange }
     Connect
     Disconnect
+    CopyRedirectUri
     PlayTrack { id: str }
     PlayPlaylist { id: str }
     SelectPlaylist { id: str }
@@ -757,6 +758,11 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, "Spotify account", "Authorization Code with PKCE; no client secret is stored")
             let box_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(18.0), border_w: 1.0, border: .Some(panel_line()) })
             v.col("account", ui.Box { style: box_st, gap: 14.0 }) { mut v =>
+                let guide_st = font_style(mut v, 12.0, ui.FACE_REGULAR, text_dim())
+                v.text_box("guide", "1. Create an app in Spotify's developer dashboard. 2. Add redirect URI http://127.0.0.1:8989/login and tick Web API. 3. Paste the 32-character client ID here. Spotify requires Premium for playback.", .Fill, .Fixed(52.0), guide_st)
+                v.row("redirect-actions", ui.Box { gap: 10.0 }) { mut v =>
+                    tiny_button(mut v, "copy-redirect", "Copy redirect URI", false, .CopyRedirectUri)
+                }
                 let label_st = font_style(mut v, 12.0, ui.FACE_SEMIBOLD, text_dim())
                 v.text("label", "Client ID", label_st)
                 ui.kit.field(mut v, "client", "Spotify client ID", s.client_id, .Dark, |move c| .ClientChange { change: move c })
@@ -1264,6 +1270,13 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             } else {
                 s.status = "Enter a valid 32-character Spotify client ID before connecting."
                 s.page = .Settings
+            }
+        }
+        .CopyRedirectUri => {
+            if ui.engine.host_clipboard_write(s.window_host, SPOTIFY_REDIRECT_URI) {
+                s.status = "Copied the Spotify redirect URI"
+            } else {
+                s.status = "The system clipboard is unavailable"
             }
         }
         .Disconnect => {
