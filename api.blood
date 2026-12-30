@@ -112,6 +112,12 @@ pub struct SpotifyDevicesResponse {
 }
 
 @derive(std.Json)
+pub struct SpotifyQueueResponse {
+    pub currently_playing: Option<SpotifyTrackObject> = .None
+    pub queue: Vec<SpotifyTrackObject> = []
+}
+
+@derive(std.Json)
 pub struct SpotifyPlaybackResponse {
     pub device: Option<SpotifyDevice> = .None
     pub item: Option<SpotifyTrackObject> = .None
@@ -297,6 +303,13 @@ pub fn fetch_devices(token: str) -> Vec<Device> needs { http.Client } fails { ht
     move out
 }
 
+pub fn fetch_queue(token: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let response = spotify_get<SpotifyQueueResponse>(token, api_url("/me/player/queue"))?
+    let out: Vec<Track> = []
+    for item in response.queue { out.push(track_from_spotify(item.clone())) }
+    move out
+}
+
 pub fn fetch_playback(token: str) -> Playback needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
     let response = try { spotify_get<SpotifyPlaybackResponse>(token, api_url("/me/player"))? } catch {
         http.ClientError.Response { status: 204, .. } => return Playback {}
@@ -354,6 +367,11 @@ pub fn player_set_volume(token: str, volume: u64) needs { http.Client } fails { 
 
 pub fn player_seek(token: str, position_ms: u64) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
     control_put(token, "/me/player/seek?position_ms=$position_ms")?
+}
+
+pub fn player_queue_add(token: str, uri: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(uri)
+    control_post(token, "/me/player/queue?uri=$encoded")?
 }
 
 pub fn player_transfer(token: str, device_id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {

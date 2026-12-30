@@ -19,6 +19,7 @@ pub enum Command {
     Seek { position_ms: u64 }
     PickDevice { id: str }
     Like { id: str, liked: bool }
+    QueueAdd { uri: str }
     Refresh
 }
 
@@ -36,6 +37,7 @@ pub struct Bridge {
     pub playlists: Vec<Playlist> = []
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
+    pub queue: Vec<Track> = []
     pub revision: u64 = 0
 }
 
@@ -51,6 +53,7 @@ pub struct BridgeView {
     pub playlists: Vec<Playlist>
     pub devices: Vec<Device>
     pub playback: Playback
+    pub queue: Vec<Track>
     pub revision: u64
 }
 
@@ -67,6 +70,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         playlists: b.playlists.clone()
         devices: b.devices.clone()
         playback: b.playback.clone()
+        queue: b.queue.clone()
         revision: b.revision
     }
 }
@@ -77,6 +81,7 @@ pub fn new_bridge() -> Bridge {
         playlists: demo_playlists()
         devices: demo_devices()
         playback: demo_playback()
+        queue: demo_tracks()
     }
 }
 
@@ -140,13 +145,14 @@ pub fn mark_signed_out(raw: u64, status: str) {
     })
 }
 
-pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, devices: Vec<Device>, playback: Playback) {
+pub fn publish_account(raw: u64, profile_name: str, tracks: Vec<Track>, playlists: Vec<Playlist>, devices: Vec<Device>, playback: Playback, queue: Vec<Track>) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.profile_name = profile_name.clone()
         b.tracks = tracks.clone()
         b.playlists = playlists.clone()
         b.devices = devices.clone()
         b.playback = playback.clone()
+        b.queue = queue.clone()
         b.signed_in = true
         b.busy = false
         b.status = "Connected to Spotify"
@@ -172,10 +178,11 @@ pub fn publish_search(raw: u64, results: Vec<Track>, status: str) {
     })
 }
 
-pub fn publish_player(raw: u64, devices: Vec<Device>, playback: Playback, status: str) {
+pub fn publish_player(raw: u64, devices: Vec<Device>, playback: Playback, queue: Vec<Track>, status: str) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.devices = devices.clone()
         b.playback = playback.clone()
+        if queue.len() > 0u64 { b.queue = queue.clone() }
         b.status = status.clone()
         b.revision += 1u64
     })
@@ -250,8 +257,9 @@ pub fn load_account(raw: u64, token: str) needs { http.Client } {
     let tracks = try { fetch_saved_tracks(token)? } catch { _err => [] }
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
+    let queue = try { fetch_queue(token)? } catch { _err => [] }
     let name = profile.display_name.unwrap_or(if profile.id.is_empty() { "Spotify user" } else { profile.id })
-    publish_account(raw, name, tracks, playlists, devices, playback)
+    publish_account(raw, name, tracks, playlists, devices, playback, queue)
 }
 
 pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Clock, std.sys.Random, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process, std.tasks.Tasks } {
@@ -300,7 +308,8 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
 pub fn refresh_player(raw: u64, token: str) needs { http.Client } {
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }
-    publish_player(raw, devices, playback, "Playback state refreshed")
+    let queue = try { fetch_queue(token)? } catch { _err => [] }
+    publish_player(raw, devices, playback, queue, "Playback state refreshed")
 }
 
 pub fn api_error_status(prefix: str, err: http.ClientError) -> str {
@@ -422,6 +431,15 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             } else {
                 try { remove_saved_track(token, id)? } catch { _err => () }
             }
+        }
+        .QueueAdd { uri } => {
+            if !refresh_token_if_needed(raw) { return }
+            let token = token_or_empty(raw)
+            try { player_queue_add(token, uri)? } catch {
+                http.ClientError.Response { status, .. } => { set_busy(raw, false, "Adding to the Spotify queue failed with HTTP $status"); return }
+                _err => { set_busy(raw, false, "Adding to the Spotify queue failed"); return }
+            }
+            refresh_player(raw, token)
         }
         .Refresh => {
             if !refresh_token_if_needed(raw) { return }

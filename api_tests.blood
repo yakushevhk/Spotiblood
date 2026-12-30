@@ -50,3 +50,12 @@ test "device conversion keeps inactive state and missing volume fallback" {
     assert !device.active
     assert device.volume == 50
 }
+
+test "queue JSON decodes upcoming Spotify tracks" {
+    let json = "{\"currently_playing\":{\"id\":\"now\",\"uri\":\"spotify:track:now\",\"name\":\"Now\",\"duration_ms\":1000,\"explicit\":false,\"artists\":[]},\"queue\":[{\"id\":\"next\",\"uri\":\"spotify:track:next\",\"name\":\"Next\",\"duration_ms\":2000,\"explicit\":false,\"artists\":[{\"id\":\"a\",\"name\":\"Artist\",\"uri\":\"spotify:artist:a\"}]}]}"
+    let decoded = std.json.decode<SpotifyQueueResponse>(json)?
+    assert decoded.queue.len() == 1
+    let track = track_from_spotify(decoded.queue[0].clone())
+    assert track.name == "Next"
+    assert track.artists == "Artist"
+}
