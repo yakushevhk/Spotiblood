@@ -17,6 +17,7 @@ pub struct Track {
     pub liked: bool = false
     pub explicit: bool = false
     pub cover: u32 = 0x1ed760
+    pub cover_url: str = ""
 }
 
 pub struct Playlist {
@@ -27,6 +28,7 @@ pub struct Playlist {
     pub description: str = ""
     pub track_count: u64 = 0
     pub cover: u32 = 0x1ed760
+    pub cover_url: str = ""
 }
 
 pub struct Device {

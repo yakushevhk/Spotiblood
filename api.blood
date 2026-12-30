@@ -1,0 +1,373 @@
+/// Typed Spotify Web API access and conversion into Spotiblood's interface models.
+namespace spotiblood
+
+pub const SPOTIFY_API: str = "https://api.spotify.com/v1"
+
+@derive(std.Json)
+pub struct SpotifyImage {
+    pub url: str = ""
+    pub width: Option<u64> = .None
+    pub height: Option<u64> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyArtistRef {
+    pub id: str = ""
+    pub name: str = ""
+    pub uri: str = ""
+}
+
+@derive(std.Json)
+pub struct SpotifyAlbumRef {
+    pub id: str = ""
+    pub name: str = ""
+    pub uri: str = ""
+    pub images: Vec<SpotifyImage> = []
+}
+
+@derive(std.Json)
+pub struct SpotifyTrackObject {
+    pub id: str = ""
+    pub uri: str = ""
+    pub name: str = ""
+    pub duration_ms: u64 = 0
+    pub explicit: bool = false
+    pub artists: Vec<SpotifyArtistRef> = []
+    pub album: Option<SpotifyAlbumRef> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyOwner {
+    pub id: str = ""
+    pub display_name: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyTracksTotal {
+    pub total: u64 = 0
+}
+
+@derive(std.Json)
+pub struct SpotifyPlaylistObject {
+    pub id: str = ""
+    pub uri: str = ""
+    pub name: str = ""
+    pub description: Option<str> = .None
+    pub owner: Option<SpotifyOwner> = .None
+    pub tracks: Option<SpotifyTracksTotal> = .None
+    pub images: Vec<SpotifyImage> = []
+}
+
+@derive(std.Json)
+pub struct SpotifyPlaylistsPage {
+    pub items: Vec<SpotifyPlaylistObject> = []
+    pub next: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifySavedTrack {
+    pub track: Option<SpotifyTrackObject> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifySavedTracksPage {
+    pub items: Vec<SpotifySavedTrack> = []
+    pub next: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyPlaylistTrackItem {
+    pub track: Option<SpotifyTrackObject> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyPlaylistTracksPage {
+    pub items: Vec<SpotifyPlaylistTrackItem> = []
+    pub next: Option<str> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyTracksEnvelope {
+    pub items: Vec<SpotifyTrackObject> = []
+}
+
+@derive(std.Json)
+pub struct SpotifySearchResponse {
+    pub tracks: Option<SpotifyTracksEnvelope> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyDevice {
+    pub id: Option<str> = .None
+    pub name: str = ""
+    pub type: str = ""
+    pub is_active: bool = false
+    pub is_restricted: bool = false
+    pub volume_percent: Option<u64> = .None
+}
+
+@derive(std.Json)
+pub struct SpotifyDevicesResponse {
+    pub devices: Vec<SpotifyDevice> = []
+}
+
+@derive(std.Json)
+pub struct SpotifyPlaybackResponse {
+    pub device: Option<SpotifyDevice> = .None
+    pub item: Option<SpotifyTrackObject> = .None
+    pub is_playing: bool = false
+    pub progress_ms: Option<u64> = .None
+    pub shuffle_state: bool = false
+    pub repeat_state: str = "off"
+}
+
+@derive(std.Json)
+pub struct SpotifyProfile {
+    pub id: str = ""
+    pub display_name: Option<str> = .None
+    pub product: str = ""
+}
+
+@derive(std.Json)
+pub struct PlayUrisBody {
+    pub uris: Vec<str>
+}
+
+@derive(std.Json)
+pub struct PlayContextBody {
+    pub context_uri: str
+}
+
+@derive(std.Json)
+pub struct TransferBody {
+    pub device_ids: Vec<str>
+    pub play: bool = true
+}
+
+pub fn first_image(images: [SpotifyImage]) -> str {
+    if images.len() == 0u64 { return "" }
+    images[0].url.clone()
+}
+
+pub fn artist_names(artists: [SpotifyArtistRef]) -> str {
+    let names: Vec<str> = []
+    for a in artists { names.push(a.name.clone()) }
+    std.text.join(names, ", ")
+}
+
+pub fn cover_seed(text: str) -> u32 {
+    let hash = std.hash.fnv1a32(text).to_u64()
+    let low = hash & 0xffffffu64
+    low.to_u32()
+}
+
+pub fn track_from_spotify(x: SpotifyTrackObject) -> Track {
+    let album = x.album.clone().unwrap_or(SpotifyAlbumRef {})
+    let image = first_image(album.images.view_of())
+    Track {
+        id: x.id.clone()
+        uri: x.uri.clone()
+        name: x.name.clone()
+        artists: artist_names(x.artists.view_of())
+        album: album.name.clone()
+        duration_ms: x.duration_ms
+        explicit: x.explicit
+        cover: cover_seed(x.id)
+        cover_url: image
+    }
+}
+
+pub fn playlist_from_spotify(x: SpotifyPlaylistObject) -> Playlist {
+    let owner_name = match x.owner {
+        .None => "Spotify"
+        .Some(owner) => owner.display_name.clone().unwrap_or(owner.id.clone())
+    }
+    Playlist {
+        id: x.id.clone()
+        uri: x.uri.clone()
+        name: x.name.clone()
+        owner: owner_name
+        description: x.description.clone().unwrap_or("")
+        track_count: x.tracks.clone().unwrap_or(SpotifyTracksTotal {}).total
+        cover: cover_seed(x.id)
+        cover_url: first_image(x.images.view_of())
+    }
+}
+
+pub fn device_from_spotify(x: SpotifyDevice) -> Device {
+    Device {
+        id: match x.id { .None => "", .Some(id) => id.clone() }
+        name: x.name.clone()
+        kind: x.type.clone()
+        active: x.is_active
+        restricted: x.is_restricted
+        volume: x.volume_percent.unwrap_or(50u64)
+    }
+}
+
+pub fn repeat_from_spotify(x: str) -> RepeatMode {
+    match x {
+        "track" => .One
+        "context" => .All
+        _ => .Off
+    }
+}
+
+pub fn spotify_get<T: std.Json>(token: str, url: str) -> T needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let req = http.ClientRequest.get(url).with_bearer(token)?
+    http.Client.execute(req)?.filter_status_ok()?.json<T>()?
+}
+
+pub fn spotify_send(token: str, move req: http.ClientRequest) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    http.Client.execute(req.with_bearer(token)?)?.filter_status_ok()?
+    ()
+}
+
+pub fn api_url(path: str) -> str {
+    "$SPOTIFY_API$path"
+}
+
+pub fn fetch_profile(token: str) -> SpotifyProfile needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    spotify_get<SpotifyProfile>(token, api_url("/me"))?
+}
+
+pub fn fetch_playlists(token: str) -> Vec<Playlist> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let out: Vec<Playlist> = []
+    let url = api_url("/me/playlists?limit=50")
+    for _page in 0..10u64 {
+        if url.is_empty() { break }
+        let page = spotify_get<SpotifyPlaylistsPage>(token, url)?
+        for item in page.items { out.push(playlist_from_spotify(item.clone())) }
+        url = page.next.unwrap_or("")
+    }
+    move out
+}
+
+pub fn append_saved_page(mut out: Vec<Track>, page: SpotifySavedTracksPage) {
+    for item in page.items {
+        if item.track is .Some(track) { out.push(track_from_spotify(track.clone())) }
+    }
+}
+
+pub fn fetch_saved_tracks(token: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let out: Vec<Track> = []
+    let url = api_url("/me/tracks?limit=50")
+    for _page in 0..10u64 {
+        if url.is_empty() { break }
+        let page = spotify_get<SpotifySavedTracksPage>(token, url)?
+        append_saved_page(mut out, page)
+        url = page.next.unwrap_or("")
+    }
+    move out
+}
+
+pub fn append_playlist_page(mut out: Vec<Track>, page: SpotifyPlaylistTracksPage) {
+    for item in page.items {
+        if item.track is .Some(track) { out.push(track_from_spotify(track.clone())) }
+    }
+}
+
+pub fn fetch_playlist_tracks(token: str, playlist_id: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let out: Vec<Track> = []
+    let encoded = percent_component(playlist_id)
+    let url = api_url("/playlists/$encoded/tracks?limit=100")
+    for _page in 0..10u64 {
+        if url.is_empty() { break }
+        let page = spotify_get<SpotifyPlaylistTracksPage>(token, url)?
+        append_playlist_page(mut out, page)
+        url = page.next.unwrap_or("")
+    }
+    move out
+}
+
+pub fn search_tracks(token: str, query: str) -> Vec<Track> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(query)
+    let response = spotify_get<SpotifySearchResponse>(token, api_url("/search?q=$encoded&type=track&limit=50"))?
+    let out: Vec<Track> = []
+    if response.tracks is .Some(envelope) {
+        for item in envelope.items { out.push(track_from_spotify(item.clone())) }
+    }
+    move out
+}
+
+pub fn fetch_devices(token: str) -> Vec<Device> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let response = spotify_get<SpotifyDevicesResponse>(token, api_url("/me/player/devices"))?
+    let out: Vec<Device> = []
+    for item in response.devices { out.push(device_from_spotify(item.clone())) }
+    move out
+}
+
+pub fn fetch_playback(token: str) -> Playback needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let response = try { spotify_get<SpotifyPlaybackResponse>(token, api_url("/me/player"))? } catch {
+        http.ClientError.Response { status: 204, .. } => return Playback {}
+        err => fail err
+    }
+    let device = response.device.unwrap_or(SpotifyDevice {})
+    Playback {
+        track: match response.item { .None => .None, .Some(track) => .Some(track_from_spotify(track)) }
+        playing: response.is_playing
+        progress_ms: response.progress_ms.unwrap_or(0u64)
+        volume: device.volume_percent.unwrap_or(65u64)
+        shuffle: response.shuffle_state
+        repeat: repeat_from_spotify(response.repeat_state)
+        device_name: if device.name.is_empty() { "No active device" } else { device.name }
+    }
+}
+
+pub fn control_put(token: str, path: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    spotify_send(token, http.ClientRequest.put(api_url(path)))?
+}
+
+pub fn control_post(token: str, path: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    spotify_send(token, http.ClientRequest.post(api_url(path)))?
+}
+
+pub fn player_play(token: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } { control_put(token, "/me/player/play")? }
+pub fn player_pause(token: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } { control_put(token, "/me/player/pause")? }
+pub fn player_next(token: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } { control_post(token, "/me/player/next")? }
+pub fn player_previous(token: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } { control_post(token, "/me/player/previous")? }
+
+pub fn player_play_track(token: str, uri: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let body = PlayUrisBody { uris: [uri.clone()] }
+    let req = http.ClientRequest.put(api_url("/me/player/play")).with_json<PlayUrisBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn player_play_context(token: str, uri: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let body = PlayContextBody { context_uri: uri.clone() }
+    let req = http.ClientRequest.put(api_url("/me/player/play")).with_json<PlayContextBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn player_set_shuffle(token: str, enabled: bool) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    control_put(token, "/me/player/shuffle?state=$enabled")?
+}
+
+pub fn player_set_repeat(token: str, mode: RepeatMode) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let state = match mode { .Off => "off", .All => "context", .One => "track" }
+    control_put(token, "/me/player/repeat?state=$state")?
+}
+
+pub fn player_set_volume(token: str, volume: u64) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    control_put(token, "/me/player/volume?volume_percent=$volume")?
+}
+
+pub fn player_seek(token: str, position_ms: u64) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    control_put(token, "/me/player/seek?position_ms=$position_ms")?
+}
+
+pub fn player_transfer(token: str, device_id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let body = TransferBody { device_ids: [device_id.clone()], play: true }
+    let req = http.ClientRequest.put(api_url("/me/player")).with_json<TransferBody>(body)
+    spotify_send(token, req)?
+}
+
+pub fn save_track(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    control_put(token, "/me/tracks?ids=$encoded")?
+}
+
+pub fn remove_saved_track(token: str, id: str) needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let encoded = percent_component(id)
+    spotify_send(token, http.ClientRequest.delete(api_url("/me/tracks?ids=$encoded")))?
+}

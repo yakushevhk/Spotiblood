@@ -1,0 +1,52 @@
+namespace spotiblood
+
+test "track conversion joins artists and keeps playback metadata" {
+    let object = SpotifyTrackObject {
+        id: "abc"
+        uri: "spotify:track:abc"
+        name: "Song"
+        duration_ms: 123000
+        explicit: true
+        artists: [SpotifyArtistRef { name: "One" }, SpotifyArtistRef { name: "Two" }]
+        album: .Some(SpotifyAlbumRef { name: "Album", images: [SpotifyImage { url: "https://image" }] })
+    }
+    let track = track_from_spotify(object)
+    assert track.name == "Song"
+    assert track.artists == "One, Two"
+    assert track.album == "Album"
+    assert track.duration_ms == 123000
+    assert track.explicit
+    assert track.cover_url == "https://image"
+}
+
+test "playlist conversion handles optional owner fields" {
+    let playlist = playlist_from_spotify(SpotifyPlaylistObject {
+        id: "p"
+        uri: "spotify:playlist:p"
+        name: "Mix"
+        owner: .Some(SpotifyOwner { id: "owner-id", display_name: .None })
+        tracks: .Some(SpotifyTracksTotal { total: 17 })
+        images: [SpotifyImage { url: "image" }]
+    })
+    assert playlist.owner == "owner-id"
+    assert playlist.track_count == 17
+    assert playlist.cover_url == "image"
+}
+
+test "playback JSON decodes Spotify field names" {
+    let json = "{\"device\":{\"id\":\"d\",\"name\":\"Desk\",\"type\":\"Computer\",\"is_active\":true,\"is_restricted\":false,\"volume_percent\":44},\"item\":{\"id\":\"t\",\"uri\":\"spotify:track:t\",\"name\":\"Track\",\"duration_ms\":1000,\"explicit\":false,\"artists\":[{\"id\":\"a\",\"name\":\"Artist\",\"uri\":\"spotify:artist:a\"}]},\"is_playing\":true,\"progress_ms\":300,\"shuffle_state\":true,\"repeat_state\":\"track\"}"
+    let decoded = std.json.decode<SpotifyPlaybackResponse>(json)?
+    let playback_track = decoded.item ?? SpotifyTrackObject {}
+    if decoded.device is .Some(device) { assert device.name == "Desk" } else { assert false }
+    assert playback_track.name == "Track"
+    assert decoded.progress_ms == .Some(300)
+    assert decoded.shuffle_state
+    assert repeat_from_spotify(decoded.repeat_state) is .One
+}
+
+test "device conversion keeps inactive state and missing volume fallback" {
+    let device = device_from_spotify(SpotifyDevice { id: .Some("id"), name: "Speaker", type: "Speaker", is_active: false, volume_percent: .None })
+    assert device.id == "id"
+    assert !device.active
+    assert device.volume == 50
+}
