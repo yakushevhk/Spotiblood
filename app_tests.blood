@@ -113,3 +113,10 @@ test "demo ownership marks only user-owned offline playlists editable" {
     }
     assert !selected_playlist_editable(other)
 }
+
+test "synthetic visualizer is deterministic and idle bars collapse" {
+    assert visual_bar_height(0u64, 0u64, false) == 4.0
+    assert visual_bar_height(3u64, 12345u64, true) == visual_bar_height(3u64, 12345u64, true)
+    assert visual_bar_height(3u64, 12345u64, true) >= 4.0
+    assert visual_bar_height(3u64, 12345u64, true) <= 18.0
+}
