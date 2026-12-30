@@ -43,6 +43,7 @@ pub enum Msg {
     SeekForward
     FocusSearch
     ToggleMute
+    ToggleMini
     PickDevice { id: str }
     StartLocalPlayback
     StopLocalPlayback
@@ -69,6 +70,7 @@ pub struct AppState {
     pub covers: Vec<UploadedCover> = []
     pub cover_scan: u64 = 0
     pub local_player_pid: u64 = 0
+    pub mini: bool = false
     pub pre_mute_volume: u64 = 70
     pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
@@ -961,9 +963,58 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
+    let root_st = v.style(ui.Style { bg: .Some(spotify_deep()), pad: ui.Insets.xy(22.0, 20.0) })
+    v.col("mini-root", ui.Box { style: root_st, w: .Fill, h: .Fill, gap: 16.0, align: .Center }) { mut v =>
+        v.row("mini-head", ui.Box { w: .Fill, align: .Center }) { mut v =>
+            let brand_st = font_style(mut v, 12.0, ui.FACE_BOLD, spotify_green())
+            v.text("brand", "Spotiblood mini", brand_st)
+            v.space()
+            tiny_button(mut v, "expand", "Full player", false, .ToggleMini)
+        }
+        if s.playback.track is .Some(track) {
+            cover_rect(mut v, "mini-cover", track.cover, 230.0, uploaded_cover(s.covers.view_of(), track.cover_url))
+            let title_st = font_style(mut v, 21.0, ui.FACE_BOLD, text_main())
+            v.text_box("mini-title", track.name, .Fill, .Fixed(31.0), title_st)
+            let artist_st = font_style(mut v, 14.0, ui.FACE_REGULAR, text_dim())
+            v.text_box("mini-artist", track.artists, .Fill, .Fixed(23.0), artist_st)
+            v.row("mini-actions", ui.Box { align: .Center, gap: 9.0 }) { mut v =>
+                tiny_button(mut v, "like", if track.liked { "♥ Liked" } else { "♡ Like" }, track.liked, .ToggleLike { id: track.id.clone() })
+                tiny_button(mut v, "copy", "Copy link", false, .CopyTrackLink { id: track.id.clone() })
+                tiny_button(mut v, "queue", "+ Queue", false, .QueueTrack { id: track.id.clone() })
+            }
+        } else {
+            let empty_st = font_style(mut v, 15.0, ui.FACE_REGULAR, text_dim())
+            v.text("mini-empty", "Nothing playing", empty_st)
+        }
+        v.row("mini-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+            tiny_button(mut v, "shuffle", "Shuffle", s.playback.shuffle, .ToggleShuffle)
+            tiny_button(mut v, "prev", "Prev", false, .Previous)
+            primary_button(mut v, "playpause", if s.playback.playing { "Pause" } else { "Play" }, .PlayPause)
+            tiny_button(mut v, "next", "Next", false, .Next)
+            tiny_button(mut v, "repeat", match s.playback.repeat { .Off => "Repeat", .All => "All", .One => "One" }, !(s.playback.repeat is .Off), .CycleRepeat)
+        }
+        v.row("mini-progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
+            let time_st = font_style(mut v, 10.5, ui.FACE_REGULAR, text_dim())
+            v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
+            let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
+            ui.kit.slider(mut v, "mini-seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: 300.0 }, .Dark, |x| .Seek { value: x })
+            v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
+        }
+        v.row("mini-volume", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+            tiny_button(mut v, "mute", if s.playback.volume == 0u64 { "Muted" } else { "Mute" }, s.playback.volume == 0u64, .ToggleMute)
+            ui.kit.slider(mut v, "mini-volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: 180.0 }, .Dark, |x| .Volume { value: x })
+        }
+        let status_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
+        v.text_box("mini-status", s.status, .Fill, .Fixed(18.0), status_st)
+    }
+}
+
 pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     let root_st = v.style(ui.Style { bg: .Some(spotify_deep()) })
-    v.row("root", ui.Box { style: root_st, w: .Fill, h: .Fill }) { mut v =>
+    if s.mini {
+        mini_player(s, mut v)
+    } else { v.row("root", ui.Box { style: root_st, w: .Fill, h: .Fill }) { mut v =>
         sidebar(s, mut v)
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.row("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
@@ -972,6 +1023,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                     v.row("topbar", ui.Box { style: top_st, h: .Fixed(58.0), align: .Center, gap: 14.0 }) { mut v =>
                         ui.kit.field(mut v, "search", "Search", s.search, .Dark, |move c| .SearchChange { change: move c })
                         v.space()
+                        tiny_button(mut v, "mini-mode", "Mini player", false, .ToggleMini)
                         let status_st = font_style(mut v, 11.5, ui.FACE_REGULAR, if s.signed_in { spotify_green() } else { text_dim() })
                         v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { "Demo mode" }, status_st)
                     }
@@ -982,6 +1034,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
             playback_bar(s, mut v)
         }
     }
+    }
     v.key(.Space, ui.Mods {}, .PlayPause)
     v.key(.Right, ui.Mods { ctrl: true }, .Next)
     v.key(.Left, ui.Mods { ctrl: true }, .Previous)
@@ -991,8 +1044,8 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(.Left, ui.Mods { ctrl: true, shift: true }, .SeekBack)
     v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .FocusSearch)
     v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .FocusSearch)
-    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMute)
-    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMute)
+    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMini)
+    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMini)
 }
 
 pub fn sync_bridge(mut s: AppState) {
@@ -1442,6 +1495,9 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                 s.playback.volume = 0u64
             }
             if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Volume { value: s.playback.volume }) }
+        }
+        .ToggleMini => {
+            s.mini = !s.mini
         }
         .PickDevice { id } => {
             for i in 0..s.devices.len() { s.devices[i].active = s.devices[i].id == id }
