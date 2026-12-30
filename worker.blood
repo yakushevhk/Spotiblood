@@ -31,7 +31,7 @@ pub enum Command {
     PlaylistRemove { playlist_id: str, uri: str }
     PlaylistMove { playlist_id: str, from: u64, to: u64 }
     RefreshLyrics
-    StartLocalPlayback
+    StartLocalPlayback { local_dir: str }
     StopLocalPlayback
     Refresh
 }
@@ -46,6 +46,7 @@ pub struct Bridge {
     pub status: str = "Demo library — connect Spotify to use your account"
     pub auth_url: str = ""
     pub client_id: str = ""
+    pub local_dir: str = ""
     pub tracks: Vec<Track> = []
     pub search_results: Vec<Track> = []
     pub playlist_tracks: Vec<Track> = []
@@ -79,6 +80,7 @@ pub struct BridgeView {
     pub status: str
     pub auth_url: str
     pub client_id: str
+    pub local_dir: str
     pub tracks: Vec<Track>
     pub search_results: Vec<Track>
     pub playlist_tracks: Vec<Track>
@@ -113,6 +115,7 @@ pub fn bridge_view(b: Bridge) -> BridgeView {
         status: b.status.clone()
         auth_url: b.auth_url.clone()
         client_id: b.client_id.clone()
+        local_dir: b.local_dir.clone()
         tracks: b.tracks.clone()
         search_results: b.search_results.clone()
         playlist_tracks: b.playlist_tracks.clone()
@@ -388,7 +391,8 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
     } catch {
         _err => { set_busy(raw, false, "Could not create a secure PKCE sign-in challenge"); return }
     }
-    try { save_settings(StoredSettings { client_id: client_id.clone() })? } catch { _err => () }
+    let prior_settings = load_settings()
+    try { save_settings(StoredSettings { client_id: client_id.clone(), local_dir: prior_settings.local_dir.clone() })? } catch { _err => () }
     let listener = try {
         std.sys.Net.listen(std.sys.SocketAddr.localhost(SPOTIFY_REDIRECT_PORT), std.sys.ListenOptions { backlog: 4 })?
     } catch {
@@ -471,7 +475,7 @@ pub fn child_env_with_token(token: str) -> Vec<str> needs { std.sys.Env } {
     env
 }
 
-pub fn spawn_local_player(raw: u64, token: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
+pub fn spawn_local_player(raw: u64, token: str, local_dir: str) -> bool needs { std.sys.Env, std.sys.Fs, std.sys.Process } {
     let probe = std.sys.command("sh")
     probe.args.push("-c")
     probe.args.push("command -v librespot >/dev/null 2>&1")
@@ -500,6 +504,10 @@ pub fn spawn_local_player(raw: u64, token: str) -> bool needs { std.sys.Env, std
     cmd.args.push("--system-cache")
     cmd.args.push(librespot_cache_dir())
     cmd.args.push("--disable-discovery")
+    if !local_dir.trim().is_empty() {
+        cmd.args.push("--local-file-dir")
+        cmd.args.push(local_dir.trim().clone())
+    }
     let options = std.sys.SpawnOptions {
         stdin: .Null
         stdout: .Null
@@ -540,11 +548,13 @@ pub fn transfer_to_local_player(raw: u64, token: str) -> bool needs { http.Clien
     false
 }
 
-pub fn perform_start_local_playback(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.tasks.Tasks } {
+pub fn perform_start_local_playback(raw: u64, local_dir: str) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Process, std.tasks.Tasks } {
     if !refresh_token_if_needed(raw) { return }
     let token = token_or_empty(raw)
     let existing = std.hot.try_with_box<Bridge, u64>(raw, |b| b.local_player_pid).unwrap_or(0u64)
-    if existing == 0u64 && !spawn_local_player(raw, token) { return }
+    let settings = load_settings()
+    try { save_settings(StoredSettings { client_id: settings.client_id.clone(), local_dir: local_dir.clone() })? } catch { _err => () }
+    if existing == 0u64 && !spawn_local_player(raw, token, local_dir) { return }
     set_busy(raw, true, "Starting the local Spotiblood player…")
     if transfer_to_local_player(raw, token) {
         set_busy(raw, false, "Local playback is active on Spotiblood")
@@ -784,7 +794,7 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
             }
             refresh_player(raw, token)
         }
-        .StartLocalPlayback => perform_start_local_playback(raw)
+        .StartLocalPlayback { local_dir } => perform_start_local_playback(raw, local_dir)
         .StopLocalPlayback => perform_stop_local_playback(raw)
         .CreatePlaylist { name } => perform_create_playlist(raw, name)
         .PlaylistAdd { playlist_id, uri } => {
@@ -826,9 +836,17 @@ pub fn process_command(raw: u64, move command: Command) needs { http.Client, std
     }
 }
 
+pub fn publish_local_dir(raw: u64, path: str) {
+    let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
+        b.local_dir = path.clone()
+        b.revision += 1u64
+    })
+}
+
 pub fn restore_session(raw: u64) needs { http.Client, std.sys.Clock, std.sys.Env, std.sys.Fs } {
     let settings = load_settings()
     if !settings.client_id.is_empty() { publish_client_id(raw, settings.client_id) }
+    if !settings.local_dir.is_empty() { publish_local_dir(raw, settings.local_dir) }
     if load_session() is .Some(session) {
         set_session(raw, .Some(session.clone()))
         publish_client_id(raw, session.client_id)

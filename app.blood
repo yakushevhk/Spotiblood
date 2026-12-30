@@ -5,6 +5,7 @@ pub enum Msg {
     Nav { page: Page }
     SearchChange { change: ui.FieldChange }
     ClientChange { change: ui.FieldChange }
+    LocalDirChange { change: ui.FieldChange }
     Connect
     Disconnect
     PlayTrack { id: str }
@@ -65,6 +66,7 @@ pub struct AppState {
     pub search: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
     pub playlist_name: ui.TextField = ui.TextField {}
+    pub local_dir: ui.TextField = ui.TextField {}
     pub signed_in: bool = false
     pub profile_name: str = "Guest"
     pub profile_id: str = ""
@@ -742,6 +744,7 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
             v.col("local-playback", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
                 let body_st = font_style(mut v, 12.5, ui.FACE_REGULAR, text_dim())
                 v.text("local-copy", "Start a local Spotify Connect endpoint named Spotiblood. Install the librespot command-line player first; the Web API alone cannot decode protected audio.", body_st)
+                ui.kit.field(mut v, "localdir", "Local music directory (optional)", s.local_dir, .Dark, |move c| .LocalDirChange { change: move c })
                 v.row("local-actions", ui.Box { gap: 10.0 }) { mut v =>
                     primary_button(mut v, "start-local", if s.local_player_pid == 0u64 { "Start local playback" } else { "Reconnect local playback" }, .StartLocalPlayback)
                     tiny_button(mut v, "stop-local", "Stop local playback", s.local_player_pid != 0u64, .StopLocalPlayback)
@@ -961,6 +964,7 @@ pub fn sync_bridge(mut s: AppState) {
             s.status = view.status.clone()
             s.auth_url = view.auth_url.clone()
             if s.client_id.value.is_empty() && !view.client_id.is_empty() { s.client_id.set(view.client_id) }
+            if s.local_dir.value.is_empty() && !view.local_dir.is_empty() { s.local_dir.set(view.local_dir) }
             s.tracks = view.tracks.clone()
             s.search_results = view.search_results.clone()
             s.playlist_tracks = view.playlist_tracks.clone()
@@ -1184,6 +1188,9 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
                 s.status = "Reordering playlist…"
             }
         }
+        .LocalDirChange { change } => {
+            let _ = s.local_dir.apply_change(change)
+        }
         .Connect => {
             if looks_like_client_id(s.client_id.value) {
                 if s.bridge != 0u64 {
@@ -1243,7 +1250,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .StartLocalPlayback => {
             if s.bridge != 0u64 && s.signed_in {
-                let _ = push_command(s.bridge, .StartLocalPlayback)
+                let _ = push_command(s.bridge, .StartLocalPlayback { local_dir: s.local_dir.value.trim().clone() })
                 s.status = "Starting the local Spotiblood player…"
                 s.busy = true
             } else {

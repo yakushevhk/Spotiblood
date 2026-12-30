@@ -25,6 +25,7 @@ pub struct TokenResponse {
 @derive(std.Json)
 pub struct StoredSettings {
     pub client_id: str = ""
+    pub local_dir: str = ""
 }
 
 @derive(std.Json)
