@@ -441,7 +441,13 @@ pub fn refresh_lyrics_for_track(raw: u64, move track: Option<Track>) needs { htt
     let lyrics = try {
         fetch_lyrics(current)?
     } catch {
-        http.ClientError.Response { status: 404u16, .. } => Lyrics { track_id: current.id.clone(), track_name: current.name.clone(), artist_name: current.artists.clone(), status: "No lyrics found" }
+        http.ClientError.Response { status: 404u16, .. } => {
+            let found = try { search_lyrics(current)? } catch { _err => .None }
+            match found {
+                .Some(lyrics) => lyrics
+                .None => Lyrics { track_id: current.id.clone(), track_name: current.name.clone(), artist_name: current.artists.clone(), status: "No lyrics found" }
+            }
+        }
         _err => match load_cached_lyrics(current) {
             .Some(cached) => cached
             .None => Lyrics { track_id: current.id.clone(), track_name: current.name.clone(), artist_name: current.artists.clone(), status: "Lyrics are temporarily unavailable" }

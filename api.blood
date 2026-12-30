@@ -837,14 +837,7 @@ pub fn remove_saved_track(token: str, id: str) needs { http.Client } fails { htt
 }
 
 
-pub fn fetch_lyrics(track: Track) -> Lyrics needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
-    let artist = percent_component(track.artists)
-    let name = percent_component(track.name)
-    let album = percent_component(track.album)
-    let duration = track.duration_ms / 1000u64
-    let url = "$LRCLIB_API/get?artist_name=$artist&track_name=$name&album_name=$album&duration=$duration"
-    let req = http.ClientRequest.get(url).with_header("User-Agent", "Spotiblood/0.1 (https://github.com/yakushevhk/Spotiblood)")?
-    let response = http.Client.execute(req)?.filter_status_ok()?.json<LrcLibResponse>()?
+pub fn lyrics_from_lrclib(track: Track, response: LrcLibResponse, source: str) -> Lyrics {
     let synced = response.synced_lyrics.clone().unwrap_or("")
     let plain = response.plain_lyrics.clone().unwrap_or("")
     Lyrics {
@@ -854,6 +847,39 @@ pub fn fetch_lyrics(track: Track) -> Lyrics needs { http.Client } fails { http.C
         synced: synced.clone()
         plain: plain.clone()
         lines: parse_lrc(synced)
-        status: if response.instrumental { "Instrumental" } else if synced.len() > 0u64 { "Synced lyrics from LRCLIB" } else if plain.len() > 0u64 { "Lyrics from LRCLIB" } else { "No lyrics found" }
+        status: if response.instrumental { "Instrumental" } else if synced.len() > 0u64 { "Synced lyrics from LRCLIB $source" } else if plain.len() > 0u64 { "Lyrics from LRCLIB $source" } else { "No lyrics found" }
     }
+}
+
+pub fn lrclib_request(url: str) -> http.ClientRequest fails { http.InvalidHeader } {
+    http.ClientRequest.get(url).with_header("User-Agent", "Spotiblood/0.1 (https://github.com/yakushevhk/Spotiblood)")?
+}
+
+pub fn fetch_lyrics(track: Track) -> Lyrics needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let artist = percent_component(track.artists)
+    let name = percent_component(track.name)
+    let album = percent_component(track.album)
+    let duration = track.duration_ms / 1000u64
+    let url = "$LRCLIB_API/get?artist_name=$artist&track_name=$name&album_name=$album&duration=$duration"
+    let response = http.Client.execute(lrclib_request(url)?)?.filter_status_ok()?.json<LrcLibResponse>()?
+    lyrics_from_lrclib(track, response, "exact match")
+}
+
+pub fn search_lyrics(track: Track) -> Option<Lyrics> needs { http.Client } fails { http.ClientError, http.InvalidHeader } {
+    let query = percent_component("${track.artists} ${track.name}")
+    let url = "$LRCLIB_API/search?q=$query"
+    let responses = http.Client.execute(lrclib_request(url)?)?.filter_status_ok()?.json<Vec<LrcLibResponse>>()?
+    let plain_pick: Option<LrcLibResponse> = .None
+    for response in responses {
+        if response.synced_lyrics is .Some(synced) && !synced.is_empty() {
+            return .Some(lyrics_from_lrclib(track, response, "search"))
+        }
+        if plain_pick is .None && response.plain_lyrics is .Some(plain) && !plain.is_empty() {
+            plain_pick = .Some(response.clone())
+        }
+    }
+    if plain_pick is .Some(response) {
+        return .Some(lyrics_from_lrclib(track, response, "search"))
+    }
+    .None
 }

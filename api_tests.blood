@@ -164,3 +164,13 @@ test "saved track conversion marks tracks as liked" {
     assert out.len() == 1
     assert out[0].liked
 }
+
+test "lrclib conversion parses synced search results" {
+    let track = Track { id: "tid", uri: "spotify:track:tid", name: "Song", artists: "Artist", album: "Album", duration_ms: 1000 }
+    let response = LrcLibResponse { track_name: "Found song", artist_name: "Found artist", synced_lyrics: .Some("[00:01.00]hello") }
+    let lyrics = lyrics_from_lrclib(track, response, "search")
+    assert lyrics.track_id == "tid"
+    assert lyrics.track_name == "Found song"
+    assert lyrics.lines.len() == 1
+    assert lyrics.status == "Synced lyrics from LRCLIB search"
+}
