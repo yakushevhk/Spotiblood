@@ -36,10 +36,9 @@ test "queue track appends like the Spotify queue endpoint" {
     let s = default_state(0u64)
     let msg = Msg.QueueTrack { id: "shadows" }
     let cmds = ui.Cmds<Msg>.new()
-    let returned = provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, move msg, move cmds) }
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, move msg, mut cmds) }
     assert s.queue.len() == 13
     assert s.queue[12].id == "shadows"
-    let _ = move returned
 }
 
 test "artist page finds liked songs by that artist" {

@@ -137,6 +137,7 @@ pub struct AppState {
     pub back_locations: Vec<Location> = []
     pub forward_locations: Vec<Location> = []
     pub offline_playlists: Vec<OfflinePlaylist> = []
+    pub light_theme: bool = false
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -1380,6 +1381,21 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMini)
 }
 
+pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
+    let spec = ui.app.WindowSpec.standard(1440.0, 900.0)
+    spec.theme = if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
+    sh.window_with(ui.app.MAIN, "Spotiblood", spec)
+    sh.every("spotiblood-tick", std.time.seconds(1), .Tick)
+}
+
+pub fn app_draw(_win: ui.app.Main, s: AppState, mut v: ui.View<Msg>) {
+    draw(s, mut v)
+}
+
+pub fn app_update(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
+    on(mut s, move msg, mut cmds)
+}
+
 pub fn sync_bridge(mut s: AppState) {
     if s.bridge == 0u64 { return }
     if read_bridge(s.bridge) is .Some(view) {
@@ -1552,7 +1568,7 @@ pub fn clamp_volume(x: f32) -> u64 {
     std.f32.round(x).to_u64()
 }
 
-pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
+pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
     match msg {
         .Nav { page } => {
             if page is .Playlist && s.selected_playlist.is_empty() && s.playlists.len() > 0u64 {
@@ -2013,17 +2029,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if !s.signed_in {
                 s.playback.progress_ms = playback_progress_after(s.playback, 1000u64)
             }
-            cmds.after(std.time.seconds(1), .Tick)
         }
         .Noop => ()
     }
-    if !(msg is .Tick) {
-        if !(msg is .Connect) && s.playback.playing && !s.signed_in {
-            cmds.after(std.time.seconds(1), .Tick)
-        }
-        if msg is .Connect {
-            cmds.after(std.time.millis(300), .Tick)
-        }
-    }
-    move cmds
 }
