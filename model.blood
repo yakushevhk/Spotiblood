@@ -1,0 +1,185 @@
+/// Core music and playback models shared by the interface, demo data, worker and tests.
+namespace spotiblood
+
+@derive(Eq, Show, Copy)
+pub enum RepeatMode { Off, All, One }
+
+@derive(Eq, Show, Copy)
+pub enum Page { Home, Search, Library, Playlist, Album, Artist, Settings, Lyrics, Devices }
+
+pub struct Track {
+    pub id: str
+    pub uri: str
+    pub name: str
+    pub artists: str
+    pub album: str
+    pub duration_ms: u64
+    pub liked: bool = false
+    pub explicit: bool = false
+    pub cover: u32 = 0x1ed760
+}
+
+pub struct Playlist {
+    pub id: str
+    pub uri: str
+    pub name: str
+    pub owner: str
+    pub description: str = ""
+    pub track_count: u64 = 0
+    pub cover: u32 = 0x1ed760
+}
+
+pub struct Device {
+    pub id: str
+    pub name: str
+    pub kind: str
+    pub active: bool = false
+    pub restricted: bool = false
+    pub volume: u64 = 50
+}
+
+pub struct Playback {
+    pub track: Option<Track> = .None
+    pub playing: bool = false
+    pub progress_ms: u64 = 0
+    pub volume: u64 = 65
+    pub shuffle: bool = false
+    pub repeat: RepeatMode = .Off
+    pub device_name: str = "No active device"
+}
+
+pub struct QueueEntry {
+    pub track: Track
+    pub source: str = "Queue"
+}
+
+pub fn repeat_next(mode: RepeatMode) -> RepeatMode {
+    match mode {
+        .Off => .All
+        .All => .One
+        .One => .Off
+    }
+}
+
+pub fn repeat_label(mode: RepeatMode) -> str {
+    match mode {
+        .Off => "Repeat off"
+        .All => "Repeat all"
+        .One => "Repeat one"
+    }
+}
+
+pub fn format_ms(ms: u64) -> str {
+    let total = ms / 1000u64
+    let hours = total / 3600u64
+    let minutes = (total % 3600u64) / 60u64
+    let seconds = total % 60u64
+    if hours > 0u64 {
+        "$hours:${minutes / 10}${minutes % 10}:${seconds / 10}${seconds % 10}"
+    } else {
+        "$minutes:${seconds / 10}${seconds % 10}"
+    }
+}
+
+pub fn track_line(track: Track) -> str {
+    "${track.name} — ${track.artists}"
+}
+
+pub fn find_track(tracks: [Track], id: str) -> Option<Track> {
+    for t in tracks {
+        if t.id == id { return .Some(t.clone()) }
+    }
+    .None
+}
+
+pub fn filter_tracks(tracks: [Track], query: str) -> Vec<Track> {
+    let needle = std.text.ascii_lower_str(query.trim())
+    let out: Vec<Track> = []
+    if needle.is_empty() {
+        for t in tracks { out.push(t.clone()) }
+        return move out
+    }
+    for t in tracks {
+        let name = std.text.ascii_lower_str(t.name)
+        let artists = std.text.ascii_lower_str(t.artists)
+        let album = std.text.ascii_lower_str(t.album)
+        if name.contains(needle) || artists.contains(needle) || album.contains(needle) {
+            out.push(t.clone())
+        }
+    }
+    move out
+}
+
+pub fn toggle_track_liked(mut tracks: Vec<Track>, id: str) -> bool {
+    for i in 0..tracks.len() {
+        if tracks[i].id == id {
+            tracks[i].liked = !tracks[i].liked
+            return tracks[i].liked
+        }
+    }
+    false
+}
+
+pub fn queue_indices(count: u64, current: Option<u64>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..count {
+        if current is .Some(ix) && ix == i { continue }
+        out.push(i)
+    }
+    move out
+}
+
+pub fn playback_progress_after(playback: Playback, elapsed_ms: u64) -> u64 {
+    let .Some(track) = playback.track else { return 0u64 }
+    if !playback.playing { return playback.progress_ms }
+    let next = playback.progress_ms + elapsed_ms
+    if next > track.duration_ms { track.duration_ms } else { next }
+}
+
+pub fn demo_tracks() -> Vec<Track> {
+    [
+        Track { id: "rosewood", uri: "spotify:track:rosewood", name: "Rosewood", artists: "Bonobo", album: "Fragments", duration_ms: 180000, liked: true, cover: 0x9b5c36 }
+        Track { id: "otomo", uri: "spotify:track:otomo", name: "Otomo", artists: "Bonobo", album: "Fragments", duration_ms: 217000, cover: 0xd9c98f }
+        Track { id: "shadows", uri: "spotify:track:shadows", name: "Shadows", artists: "Nils Frahm", album: "All Melody", duration_ms: 254000, cover: 0x3f8f7c }
+        Track { id: "tides", uri: "spotify:track:tides", name: "Tides", artists: "Little Simz", album: "Sometimes I Might Be Introvert", duration_ms: 291000, explicit: true, cover: 0xd4d1c8 }
+        Track { id: "elysian", uri: "spotify:track:elysian", name: "Elysian", artists: "Floating Points", album: "Crush", duration_ms: 328000, cover: 0x7ba6cf }
+        Track { id: "closer", uri: "spotify:track:closer", name: "Closer", artists: "Jon Hopkins", album: "Singularity", duration_ms: 365000, cover: 0x77543b }
+        Track { id: "counterpart", uri: "spotify:track:counterpart", name: "Counterpart", artists: "Sault", album: "Nine", duration_ms: 402000, cover: 0x9c917b }
+        Track { id: "sapien", uri: "spotify:track:sapien", name: "Sapien", artists: "Four Tet", album: "Sixteen Oceans", duration_ms: 199000, cover: 0x62656a }
+        Track { id: "fromyou", uri: "spotify:track:fromyou", name: "From You", artists: "Bonobo", album: "Migration", duration_ms: 236000, cover: 0xbbb7aa }
+        Track { id: "daybyday", uri: "spotify:track:daybyday", name: "Day by Day", artists: "Khruangbin", album: "Mordechai", duration_ms: 273000, cover: 0xded7bd }
+        Track { id: "ageofphase", uri: "spotify:track:ageofphase", name: "Age of Phase", artists: "Nils Frahm", album: "All Melody", duration_ms: 310000, explicit: true, cover: 0x438b78 }
+        Track { id: "latex", uri: "spotify:track:latex", name: "Late Night", artists: "Carmine", album: "Night Studies", duration_ms: 244000, cover: 0x564b7a }
+    ]
+}
+
+pub fn demo_playlists() -> Vec<Playlist> {
+    [
+        Playlist { id: "liked", uri: "spotify:collection:tracks", name: "Liked Songs", owner: "You", track_count: 14, cover: 0x5b45c7 }
+        Playlist { id: "discover", uri: "spotify:playlist:discover", name: "Discover Weekly", owner: "Spotify", description: "Your weekly mixtape of fresh music.", track_count: 30, cover: 0x557a62 }
+        Playlist { id: "latenight", uri: "spotify:playlist:latenight", name: "Late night focus", owner: "Carmine", description: "Quiet electronics for the end of the day.", track_count: 42, cover: 0xbd7a3f }
+        Playlist { id: "sunday", uri: "spotify:playlist:sunday", name: "Sunday morning", owner: "Carmine", description: "Soft music for a slow start.", track_count: 28, cover: 0x7aa45d }
+        Playlist { id: "running", uri: "spotify:playlist:running", name: "Running 2026", owner: "Carmine", description: "A steady cadence.", track_count: 35, cover: 0xa95745 }
+        Playlist { id: "release", uri: "spotify:playlist:release", name: "Release Radar", owner: "Spotify", description: "New music from artists you follow.", track_count: 30, cover: 0x668d9f }
+        Playlist { id: "berlin", uri: "spotify:playlist:berlin", name: "Berlin nights", owner: "Carmine", description: "Club-shaped electronics.", track_count: 51, cover: 0x30343f }
+    ]
+}
+
+pub fn demo_devices() -> Vec<Device> {
+    [
+        Device { id: "computer", name: "This computer", kind: "Computer", active: true, volume: 65 }
+        Device { id: "phone", name: "Pixel phone", kind: "Smartphone", volume: 42 }
+        Device { id: "speaker", name: "Living room speaker", kind: "Speaker", volume: 30 }
+    ]
+}
+
+pub fn demo_playback() -> Playback {
+    let tracks = demo_tracks()
+    Playback {
+        track: find_track(tracks.view_of(), "rosewood")
+        playing: true
+        progress_ms: 83000
+        volume: 65
+        device_name: "This computer"
+    }
+}

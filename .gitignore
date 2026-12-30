@@ -1,0 +1,4 @@
+/build/
+/target/
+*.log
+.DS_Store

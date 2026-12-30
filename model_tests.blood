@@ -1,0 +1,35 @@
+namespace spotiblood
+
+test "format_ms uses compact and hour forms" {
+    assert format_ms(0) == "0:00"
+    assert format_ms(83000) == "1:23"
+    assert format_ms(3601000) == "1:00:01"
+}
+
+test "filter_tracks matches title artist and album without case" {
+    let tracks = demo_tracks()
+    let got = filter_tracks(tracks.view_of(), "BONOBO")
+    assert got.len() == 3
+    assert filter_tracks(tracks.view_of(), "all melody").len() == 2
+    assert filter_tracks(tracks.view_of(), "").len() == tracks.len()
+}
+
+test "toggle_track_liked flips only the requested row" {
+    let tracks = demo_tracks()
+    assert toggle_track_liked(mut tracks, "otomo")
+    assert tracks.get(1)?.liked
+    assert tracks.get(0)?.liked
+    assert !toggle_track_liked(mut tracks, "missing")
+}
+
+test "playback progress clamps at the end" {
+    let p = demo_playback()
+    assert playback_progress_after(p, 1000) == 84000
+    assert playback_progress_after(p, 200000) == 180000
+}
+
+test "repeat modes cycle in the player order" {
+    assert repeat_next(.Off) is .All
+    assert repeat_next(.All) is .One
+    assert repeat_next(.One) is .Off
+}
