@@ -273,6 +273,23 @@ pub fn demo_playlists() -> Vec<Playlist> {
     ]
 }
 
+pub fn demo_lyrics(track: Track) -> Lyrics {
+    let plain = "Synthetic demo line one\nSynthetic demo line two\nSilence, noise and fixtures only\nNo copyrighted words are used"
+    Lyrics {
+        track_id: track.id.clone()
+        track_name: track.name.clone()
+        artist_name: track.artists.clone()
+        plain: move plain
+        lines: [
+            LyricLine { time_ms: 0u64, text: "Synthetic demo line one" }
+            LyricLine { time_ms: 30000u64, text: "Synthetic demo line two" }
+            LyricLine { time_ms: 60000u64, text: "Silence, noise and fixtures only" }
+            LyricLine { time_ms: 90000u64, text: "No copyrighted words are used" }
+        ]
+        status: "Synthetic demo lyrics — no copyrighted words"
+    }
+}
+
 pub fn demo_shows() -> Vec<PodcastShow> {
     [
         PodcastShow { id: "show-tech", uri: "spotify:show:tech", name: "Compiler Notes", publisher: "Blood Radio", description: "Language design and implementation conversations.", episode_count: 48, cover: 0x496f8a },

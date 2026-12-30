@@ -295,6 +295,11 @@ pub fn current_lyrics_track(raw: u64) -> str {
     got.unwrap_or("")
 }
 
+pub fn bridge_signed_in(raw: u64) -> bool {
+    let got = std.hot.try_with_box<Bridge, bool>(raw, |b| b.signed_in)
+    got.unwrap_or(false)
+}
+
 pub fn publish_player(raw: u64, devices: Vec<Device>, playback: Playback, queue: Vec<Track>, status: str) {
     let _ = std.hot.try_with_box_mut<Bridge, ()>(raw, |mut b| {
         b.devices = devices.clone()
@@ -440,6 +445,10 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
 pub fn refresh_lyrics_for_track(raw: u64, move track: Option<Track>) needs { http.Client, std.sys.Env, std.sys.Fs } {
     let .Some(current) = move track else { return }
     if current_lyrics_track(raw) == current.id { return }
+    if !bridge_signed_in(raw) {
+        publish_lyrics(raw, demo_lyrics(current))
+        return
+    }
     let lyrics = try {
         fetch_lyrics(current)?
     } catch {

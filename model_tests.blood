@@ -72,3 +72,10 @@ test "lyrics cache representation round trips through json" {
     assert decoded.lines.len() == 1
     assert decoded.lines[0].text == "Line"
 }
+
+test "demo lyrics are explicit synthetic fixture text" {
+    let lyrics = demo_lyrics(demo_tracks()[0])
+    assert lyrics.lines.len() == 4u64
+    assert lyrics.status.contains("Synthetic demo")
+    assert !lyrics.plain.is_empty()
+}
