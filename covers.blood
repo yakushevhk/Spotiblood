@@ -101,3 +101,39 @@ pub fn save_cached_lyrics(track: Track, lyrics: Lyrics) needs { std.sys.Env, std
     let encoded = std.json.encode<Lyrics>(lyrics)
     try { std.sys.Fs.write_atomic(path, std.bytes.of_str(encoded).view_of())? } catch { _err => () }
 }
+
+pub fn cache_base() -> str needs { std.sys.Env } {
+    let root = cache_root()
+    try { std.path.parent(root)? } catch { _err => root }
+}
+
+pub fn dir_size(path: str, depth: u64) -> u64 needs { std.sys.Fs } {
+    if depth > 8u64 { return 0u64 }
+    let entries = try { std.sys.Fs.list(path)? } catch { _err => return 0u64 }
+    let total: u64 = 0u64
+    for entry in entries {
+        let child = std.path.join(path, entry.name)
+        if entry.kind is .Dir {
+            total += dir_size(child, depth + 1u64)
+        } else if entry.kind is .File {
+            let st = try { std.sys.Fs.stat(child)? } catch { _err => continue }
+            total += st.len
+        }
+    }
+    total
+}
+
+pub fn media_cache_size() -> u64 needs { std.sys.Env, std.sys.Fs } {
+    let base = cache_base()
+    dir_size(std.path.join(base, "covers"), 0u64) + dir_size(std.path.join(base, "lyrics"), 0u64)
+}
+
+pub fn clear_media_cache() -> bool needs { std.sys.Env, std.sys.Fs } {
+    let base = cache_base()
+    let covers = std.path.join(base, "covers")
+    let lyrics = std.path.join(base, "lyrics")
+    let ok = true
+    try { std.sys.Fs.remove_tree(covers)? } catch { _err => ok = false }
+    try { std.sys.Fs.remove_tree(lyrics)? } catch { _err => ok = false }
+    ok
+}

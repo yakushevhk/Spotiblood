@@ -9,6 +9,7 @@ pub enum Msg {
     Connect
     Disconnect
     CopyRedirectUri
+    ClearMediaCache
     PlayTrack { id: str }
     PlayPlaylist { id: str }
     SelectPlaylist { id: str }
@@ -77,6 +78,7 @@ pub struct AppState {
     pub cover_scan: u64 = 0
     pub local_player_pid: u64 = 0
     pub autostart: bool = false
+    pub cache_bytes: u64 = 0
     pub mini: bool = false
     pub pre_mute_volume: u64 = 70
     pub window_host: u64 = 0
@@ -811,6 +813,12 @@ pub fn devices_page(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn format_bytes(bytes: u64) -> str {
+    if bytes >= 1_000_000u64 { return "${bytes / 1_000_000u64} MB" }
+    if bytes >= 1_000u64 { return "${bytes / 1_000u64} KB" }
+    "$bytes B"
+}
+
 pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("settings", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(28.0, 22.0) }) { mut v =>
@@ -847,6 +855,12 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                 if s.local_player_pid != 0u64 {
                     v.text("local-state", "Local player process ${s.local_player_pid} is running.", body_st)
                 }
+            }
+            section_title(mut v, "Storage", "Downloaded artwork and lyrics kept on this computer")
+            v.col("storage", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
+                let body_st = font_style(mut v, 12.5, ui.FACE_REGULAR, text_dim())
+                v.text("cache-size", "Image and lyrics cache: ${format_bytes(s.cache_bytes)}. Spotify audio cache belongs to the separate librespot process.", body_st)
+                tiny_button(mut v, "clear-cache", "Clear image and lyrics cache", false, .ClearMediaCache)
             }
             section_title(mut v, "Application", "Native Blood rewrite of the Spotifast desktop experience")
             v.col("app-settings", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
@@ -1281,6 +1295,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if page is .Lyrics && s.bridge != 0u64 {
                 let _ = push_command(s.bridge, .RefreshLyrics)
             }
+            if page is .Settings { s.cache_bytes = media_cache_size() }
         }
         .SelectPlaylist { id } => {
             s.selected_playlist = id.clone()
@@ -1442,6 +1457,14 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             } else {
                 s.status = "The system clipboard is unavailable"
             }
+        }
+        .ClearMediaCache => {
+            if clear_media_cache() {
+                s.status = "Cleared the image and lyrics cache"
+            } else {
+                s.status = "Some cache files could not be removed"
+            }
+            s.cache_bytes = media_cache_size()
         }
         .Disconnect => {
             if s.bridge != 0u64 { let _ = push_command(s.bridge, .Disconnect) }
@@ -1616,6 +1639,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             }
         }
         .Tick => {
+            if s.page is .Settings { s.cache_bytes = media_cache_size() }
             sync_bridge(mut s)
             upload_cover_batch(mut s)
             if !s.signed_in {
