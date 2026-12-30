@@ -70,3 +70,8 @@ pub fn cache_artist_covers(artists: [Artist], limit: u64) needs { http.Client, s
         }
     }
 }
+
+pub fn cache_show_covers(shows: [PodcastShow], limit: u64) needs { http.Client, std.sys.Env, std.sys.Fs } {
+    let n = std.num.min<u64>(limit, shows.len())
+    for i in 0..n { let _ = download_cover(shows[i].cover_url) }
+}

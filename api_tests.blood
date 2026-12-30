@@ -118,3 +118,39 @@ test "top and recent playback JSON decode personal history" {
     assert recent.items.len() == 1
     if recent.items[0].track is .Some(track) { assert track.name == "Recent" } else { assert false }
 }
+
+test "show and episode conversion preserve podcast metadata" {
+    let show = show_from_spotify(SpotifyShowObject {
+        id: "sh"
+        uri: "spotify:show:sh"
+        name: "Show"
+        publisher: "Publisher"
+        description: "Description"
+        total_episodes: 33
+        images: [SpotifyImage { url: "show-image" }]
+    })
+    assert show.name == "Show"
+    assert show.publisher == "Publisher"
+    assert show.episode_count == 33
+    assert show.cover_url == "show-image"
+
+    let episode = episode_from_spotify(SpotifyEpisodeObject {
+        id: "ep"
+        uri: "spotify:episode:ep"
+        name: "Episode"
+        duration_ms: 1800000
+        images: [SpotifyImage { url: "episode-image" }]
+        show: .Some(SpotifyShowObject { name: "Show", publisher: "Publisher" })
+    })
+    assert episode.name == "Episode"
+    assert episode.artists == "Publisher"
+    assert episode.album == "Show"
+    assert episode.cover_url == "episode-image"
+}
+
+test "search JSON decodes shows and episodes" {
+    let json = "{\"shows\":{\"items\":[{\"id\":\"sh\",\"uri\":\"spotify:show:sh\",\"name\":\"Show\",\"publisher\":\"Publisher\",\"description\":\"\",\"total_episodes\":2,\"images\":[]}]},\"episodes\":{\"items\":[{\"id\":\"ep\",\"uri\":\"spotify:episode:ep\",\"name\":\"Episode\",\"description\":\"\",\"duration_ms\":1000,\"explicit\":false,\"release_date\":\"2026-01-01\",\"images\":[]}]}}"
+    let decoded = std.json.decode<SpotifySearchResponse>(json)?
+    if decoded.shows is .Some(shows) { assert shows.items.len() == 1 } else { assert false }
+    if decoded.episodes is .Some(episodes) { assert episodes.items.len() == 1 } else { assert false }
+}

@@ -5,7 +5,7 @@ namespace spotiblood
 pub enum RepeatMode { Off, All, One }
 
 @derive(Eq, Show, Copy)
-pub enum Page { Home, Search, Library, Playlist, Album, Artist, Settings, Lyrics, Devices }
+pub enum Page { Home, Search, Library, Playlist, Album, Artist, Show, Settings, Lyrics, Devices }
 
 pub struct Track {
     pub id: str
@@ -28,6 +28,18 @@ pub struct Playlist {
     pub owner_id: str = ""
     pub description: str = ""
     pub track_count: u64 = 0
+    pub cover: u32 = 0x1ed760
+    pub cover_url: str = ""
+}
+
+
+pub struct PodcastShow {
+    pub id: str
+    pub uri: str
+    pub name: str
+    pub publisher: str
+    pub description: str = ""
+    pub episode_count: u64 = 0
     pub cover: u32 = 0x1ed760
     pub cover_url: str = ""
 }
@@ -256,6 +268,13 @@ pub fn demo_playlists() -> Vec<Playlist> {
         Playlist { id: "running", uri: "spotify:playlist:running", name: "Running 2026", owner: "Carmine", description: "A steady cadence.", track_count: 35, cover: 0xa95745 }
         Playlist { id: "release", uri: "spotify:playlist:release", name: "Release Radar", owner: "Spotify", description: "New music from artists you follow.", track_count: 30, cover: 0x668d9f }
         Playlist { id: "berlin", uri: "spotify:playlist:berlin", name: "Berlin nights", owner: "Carmine", description: "Club-shaped electronics.", track_count: 51, cover: 0x30343f }
+    ]
+}
+
+pub fn demo_shows() -> Vec<PodcastShow> {
+    [
+        PodcastShow { id: "show-tech", uri: "spotify:show:tech", name: "Compiler Notes", publisher: "Blood Radio", description: "Language design and implementation conversations.", episode_count: 48, cover: 0x496f8a },
+        PodcastShow { id: "show-focus", uri: "spotify:show:focus", name: "Deep Work Weekly", publisher: "Focus FM", description: "Interviews about attention, tools and craft.", episode_count: 120, cover: 0x82624d },
     ]
 }
 
