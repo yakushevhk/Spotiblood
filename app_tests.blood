@@ -95,3 +95,21 @@ test "queue index finds the first occurrence for duplicate entries" {
     state.queue.push(track.clone())
     assert queue_index(state, track.id) == .Some(0u64)
 }
+
+test "offline playlist rows fall back to fixture tracks before local editing" {
+    let state = AppState { tracks: demo_tracks() }
+    assert offline_playlist_rows(state, "liked").len() == demo_tracks().len()
+}
+
+test "demo ownership marks only user-owned offline playlists editable" {
+    let mut_state = AppState {
+        selected_playlist: "liked"
+        playlists: demo_playlists()
+    }
+    assert selected_playlist_editable(mut_state)
+    let other = AppState {
+        selected_playlist: "berlin"
+        playlists: demo_playlists()
+    }
+    assert !selected_playlist_editable(other)
+}

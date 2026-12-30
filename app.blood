@@ -69,6 +69,11 @@ pub struct UploadedCover {
     pub failed: bool = false
 }
 
+pub struct OfflinePlaylist {
+    pub id: str
+    pub tracks: Vec<Track> = []
+}
+
 pub struct Location {
     pub page: Page = .Home
     pub playlist: str = ""
@@ -131,6 +136,7 @@ pub struct AppState {
     pub track_menu_id: str = ""
     pub back_locations: Vec<Location> = []
     pub forward_locations: Vec<Location> = []
+    pub offline_playlists: Vec<OfflinePlaylist> = []
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -536,7 +542,7 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
     if find_track_any(s, s.track_menu_id) is .Some(track) {
         let editable = selected_playlist_editable(s)
         let queued = queue_index(s, track.id) is .Some(_)
-        let menu_h = 252.0 + (if editable { 34.0 } else { 0.0 }) + (if queued { 34.0 } else { 0.0 })
+        let menu_h = 252.0 + (if editable { 34.0 } else { 0.0 }) + (if queued { 68.0 } else { 0.0 })
         let x = (v.width() - 310.0) / 2.0
         let y = (v.height() - menu_h) / 2.0
         if x < 0.0 { x = 0.0 }
@@ -560,11 +566,11 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                             tiny_button(mut v, "playlist", "Add to selected playlist", false, .PlaylistAdd { id: track.id.clone() })
                         }
                         if queued {
-                            v.row("queue-actions", ui.Box { gap: 8.0 }) { mut v =>
-                                tiny_button(mut v, "qup", "Move up", false, .QueueMoveUp { id: track.id.clone() })
-                                tiny_button(mut v, "qdown", "Move down", false, .QueueMoveDown { id: track.id.clone() })
-                                tiny_button(mut v, "qremove", "Remove from queue", false, .QueueRemove { id: track.id.clone() })
+                            v.row("queue-move-actions", ui.Box { gap: 8.0 }) { mut v =>
+                                tiny_button(mut v, "qup", "Move up in queue", false, .QueueMoveUp { id: track.id.clone() })
+                                tiny_button(mut v, "qdown", "Move down in queue", false, .QueueMoveDown { id: track.id.clone() })
                             }
+                            tiny_button(mut v, "qremove", "Remove from queue", false, .QueueRemove { id: track.id.clone() })
                         }
                         tiny_button(mut v, "copy-title", "Copy title", false, .CopyTrackTitle { id: track.id.clone() })
                         tiny_button(mut v, "copy-artists", "Copy artists", false, .CopyTrackArtists { id: track.id.clone() })
@@ -578,13 +584,30 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn selected_playlist_editable(s: AppState) -> bool {
-    if !s.signed_in || s.selected_playlist.is_empty() { return false }
+    if s.selected_playlist.is_empty() { return false }
     for playlist in s.playlists {
         if playlist.id == s.selected_playlist {
-            return !playlist.owner_id.is_empty() && playlist.owner_id == s.profile_id
+            if s.signed_in { return !playlist.owner_id.is_empty() && playlist.owner_id == s.profile_id }
+            return playlist.owner == "You"
         }
     }
     false
+
+}
+
+pub fn offline_playlist_index(s: AppState, id: str) -> Option<u64> {
+    for i in 0..s.offline_playlists.len() { if s.offline_playlists[i].id == id { return .Some(i) } }
+    .None
+}
+
+pub fn ensure_offline_playlist(mut s: AppState, id: str) {
+    if offline_playlist_index(s, id) is .Some(_) { return }
+    s.offline_playlists.push(OfflinePlaylist { id: id.clone(), tracks: s.tracks.clone() })
+}
+
+pub fn offline_playlist_rows(s: AppState, id: str) -> Vec<Track> {
+    for playlist in s.offline_playlists { if playlist.id == id { return playlist.tracks.clone() } }
+    s.tracks.clone()
 }
 
 pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
@@ -630,7 +653,7 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("library", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             section_title(mut v, "Your library", "Liked music, saved albums and followed artists")
-            if s.signed_in {
+            if true {
                 let create_st = v.style(ui.Style { bg: .Some(panel_soft()), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line()) })
                 v.row("create-playlist", ui.Box { style: create_st, gap: 10.0, align: .Center }) { mut v =>
                     ui.kit.field(mut v, "name", "New playlist name", s.playlist_name, .Dark, |move c| .PlaylistNameChange { change: move c })
@@ -842,8 +865,8 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                     primary_button(mut v, "playall", "Play playlist", .PlayPlaylist { id: playlist.id.clone() })
                 }
             }
-            let rows = if s.signed_in && s.playlist_tracks.len() > 0u64 { s.playlist_tracks.clone() } else { s.tracks.clone() }
-            let editable = playlist.owner_id == s.profile_id && !playlist.owner_id.is_empty() && s.signed_in
+            let rows = if s.signed_in && s.playlist_tracks.len() > 0u64 { s.playlist_tracks.clone() } else { offline_playlist_rows(s, playlist.id) }
+            let editable = selected_playlist_editable(s)
             if editable {
                 let help_st = font_style(mut v, 11.5, ui.FACE_REGULAR, text_dim())
                 v.text("edit-help", "You own this playlist: arrows reorder rows and × removes them. Use ⇥ in Search to add tracks here.", help_st)
@@ -1623,15 +1646,37 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if s.bridge != 0u64 && s.signed_in && !s.selected_playlist.is_empty() && !name.is_empty() {
                 let _ = push_command(s.bridge, .PlaylistUpdate { playlist_id: s.selected_playlist.clone(), name, description: s.playlist_edit_description.value.trim().clone() })
                 s.status = "Saving playlist details…"
+            } else if !s.signed_in && selected_playlist_editable(s) && !name.is_empty() {
+                let description = s.playlist_edit_description.value.trim().clone()
+                for i in 0..s.playlists.len() {
+                    if s.playlists[i].id == s.selected_playlist {
+                        s.playlists[i].name = name.clone()
+                        s.playlists[i].description = description.clone()
+                    }
+                }
+                s.status = "Saved demo playlist details locally"
             }
         }
         .CreatePlaylist => {
+            let name = s.playlist_name.value.trim().clone()
             if s.bridge != 0u64 && s.signed_in {
-                let name = s.playlist_name.value.trim().clone()
                 let _ = push_command(s.bridge, .CreatePlaylist { name })
                 s.playlist_name.set("")
                 s.status = "Creating playlist…"
                 s.busy = true
+            } else if !s.signed_in && !name.is_empty() {
+                let ordinal = s.playlists.len() + 1u64
+                let id = "local-${ordinal}"
+                s.playlists.push(Playlist { id: id.clone(), uri: "spotifast:local:$id", name: name.clone(), owner: "You", owner_id: "demo-owner", description: "Local demo playlist", track_count: 0u64, cover: 0x1ed760 })
+                s.offline_playlists.push(OfflinePlaylist { id: id.clone(), tracks: [] })
+                s.selected_playlist = id.clone()
+                s.playlist_edit_loaded = ""
+                s.playlist_edit_name.set(name.clone())
+                s.playlist_edit_description.set("Local demo playlist")
+                s.playlist_edit_loaded = id.clone()
+                navigate_to(mut s, location_with_page(s, .Playlist))
+                s.playlist_name.set("")
+                s.status = "Created a local demo playlist"
             }
         }
         .PlaylistAdd { id } => {
@@ -1640,6 +1685,22 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() && !s.selected_playlist.is_empty() {
                 let _ = push_command(s.bridge, .PlaylistAdd { playlist_id: s.selected_playlist.clone(), uri })
                 s.status = "Adding track to playlist…"
+            } else if !s.signed_in && selected_playlist_editable(s) {
+                if find_track_any(s, id) is .Some(track) {
+                    let playlist_id = s.selected_playlist.clone()
+                    ensure_offline_playlist(mut s, playlist_id.clone())
+                    if offline_playlist_index(s, playlist_id) is .Some(pix) {
+                        let duplicate = false
+                        for existing in s.offline_playlists[pix].tracks { if existing.id == track.id { duplicate = true } }
+                        if duplicate {
+                            s.status = "That track is already in the selected playlist"
+                        } else {
+                            s.offline_playlists[pix].tracks.push(track.clone())
+                            for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
+                            s.status = "Added to the demo playlist"
+                        }
+                    }
+                }
             }
         }
         .PlaylistRemove { id } => {
@@ -1647,12 +1708,41 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() && !s.selected_playlist.is_empty() {
                 let _ = push_command(s.bridge, .PlaylistRemove { playlist_id: s.selected_playlist.clone(), uri })
                 s.status = "Removing track from playlist…"
+            } else if !s.signed_in && selected_playlist_editable(s) {
+                let playlist_id = s.selected_playlist.clone()
+                if offline_playlist_index(s, playlist_id) is .Some(pix) {
+                    let hit = 0u64
+                    let found = false
+                    for i in 0..s.offline_playlists[pix].tracks.len() {
+                        if !found && s.offline_playlists[pix].tracks[i].id == id { hit = i; found = true }
+                    }
+                    if found && try { let _removed = s.offline_playlists[pix].tracks.remove(hit)?; true } catch { _err => false } {
+                        for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
+                        s.status = "Removed from the demo playlist"
+                    }
+                }
             }
         }
         .PlaylistMove { from, to } => {
             if s.bridge != 0u64 && s.signed_in && !s.selected_playlist.is_empty() && from != to && from < s.playlist_tracks.len() && to <= s.playlist_tracks.len() {
                 let _ = push_command(s.bridge, .PlaylistMove { playlist_id: s.selected_playlist.clone(), from, to })
                 s.status = "Reordering playlist…"
+            } else if !s.signed_in && selected_playlist_editable(s) {
+                let playlist_id = s.selected_playlist.clone()
+                if offline_playlist_index(s, playlist_id) is .Some(pix) {
+                    let len = s.offline_playlists[pix].tracks.len()
+                    if from < len && to <= len && from != to {
+                        match (try s.offline_playlists[pix].tracks.remove(from)) {
+                            .Ok(item) => {
+                                let dest = if to > from { to - 1u64 } else { to }
+                                if try { s.offline_playlists[pix].tracks.insert(dest, move item)?; true } catch { _err => false } {
+                                    s.status = "Reordered the demo playlist"
+                                }
+                            }
+                            .Err(_) => ()
+                        }
+                    }
+                }
             }
         }
         .LocalDirChange { change } => {
