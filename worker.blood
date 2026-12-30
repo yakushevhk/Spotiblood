@@ -429,19 +429,23 @@ pub fn perform_connect(raw: u64, client_id: str) needs { http.Client, std.sys.Cl
     load_account(raw, session.access_token)
 }
 
-pub fn refresh_lyrics_for_track(raw: u64, move track: Option<Track>) needs { http.Client } {
+pub fn refresh_lyrics_for_track(raw: u64, move track: Option<Track>) needs { http.Client, std.sys.Env, std.sys.Fs } {
     let .Some(track) = move track else { return }
     if current_lyrics_track(raw) == track.id { return }
     let lyrics = try {
         fetch_lyrics(track.clone())?
     } catch {
         http.ClientError.Response { status: 404u16, .. } => Lyrics { track_id: track.id.clone(), track_name: track.name.clone(), artist_name: track.artists.clone(), status: "No lyrics found" }
-        _err => Lyrics { track_id: track.id.clone(), track_name: track.name.clone(), artist_name: track.artists.clone(), status: "Lyrics are temporarily unavailable" }
+        _err => match load_cached_lyrics(track.clone()) {
+            .Some(cached) => cached
+            .None => Lyrics { track_id: track.id.clone(), track_name: track.name.clone(), artist_name: track.artists.clone(), status: "Lyrics are temporarily unavailable" }
+        }
     }
+    save_cached_lyrics(track, lyrics.clone())
     publish_lyrics(raw, lyrics)
 }
 
-pub fn refresh_player(raw: u64, token: str) needs { http.Client } {
+pub fn refresh_player(raw: u64, token: str) needs { http.Client, std.sys.Env, std.sys.Fs } {
     let shows = try { fetch_saved_shows(token)? } catch { _err => [] }
     let devices = try { fetch_devices(token)? } catch { _err => [] }
     let playback = try { fetch_playback(token)? } catch { _err => Playback {} }

@@ -56,3 +56,19 @@ test "spotify web urls map track and episode uris" {
     assert spotify_web_url("spotify:episode:xyz") == "https://open.spotify.com/episode/xyz"
     assert spotify_web_url("https://example.test/x") == "https://example.test/x"
 }
+
+test "lyrics cache representation round trips through json" {
+    let lyrics = Lyrics {
+        track_id: "track"
+        track_name: "Song"
+        artist_name: "Artist"
+        synced: "[00:01.00]Line"
+        plain: "Line"
+        lines: [LyricLine { time_ms: 1000, text: "Line" }]
+        status: "Synced lyrics from LRCLIB"
+    }
+    let decoded = std.json.decode<Lyrics>(std.json.encode<Lyrics>(lyrics))?
+    assert decoded.track_id == "track"
+    assert decoded.lines.len() == 1
+    assert decoded.lines[0].text == "Line"
+}

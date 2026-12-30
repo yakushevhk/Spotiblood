@@ -75,3 +75,29 @@ pub fn cache_show_covers(shows: [PodcastShow], limit: u64) needs { http.Client, 
     let n = std.num.min<u64>(limit, shows.len())
     for i in 0..n { let _ = download_cover(shows[i].cover_url) }
 }
+
+pub fn lyrics_cache_path(track: Track) -> str needs { std.sys.Env } {
+    let key = if track.id.is_empty() { "${track.artists}/${track.name}" } else { track.id }
+    let digest = std.crypto.sha256(key)
+    let name = std.enc.base64_str(digest, std.enc.Base64.UrlNoPad)
+    let root = cache_root()
+    let parent = try { std.path.parent(root)? } catch { _err => root }
+    std.path.join(std.path.join(parent, "lyrics"), name)
+}
+
+pub fn load_cached_lyrics(track: Track) -> Option<Lyrics> needs { std.sys.Env, std.sys.Fs } {
+    let path = lyrics_cache_path(track)
+    let text = try { std.sys.Fs.read_text(path)? } catch { _err => return .None }
+    let decoded = try { std.json.decode<Lyrics>(text)? } catch { _err => return .None }
+    if decoded.track_id != track.id && !track.id.is_empty() { return .None }
+    .Some(decoded)
+}
+
+pub fn save_cached_lyrics(track: Track, lyrics: Lyrics) needs { std.sys.Env, std.sys.Fs } {
+    if lyrics.synced.is_empty() && lyrics.plain.is_empty() { return }
+    let path = lyrics_cache_path(track)
+    let parent = try { std.path.parent(path)? } catch { _err => return }
+    try { std.sys.Fs.make_dir_all(parent)? } catch { _err => return }
+    let encoded = std.json.encode<Lyrics>(lyrics)
+    try { std.sys.Fs.write_atomic(path, std.bytes.of_str(encoded).view_of())? } catch { _err => () }
+}

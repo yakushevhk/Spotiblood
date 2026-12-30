@@ -84,11 +84,13 @@ pub struct Playback {
     pub device_name: str = "No active device"
 }
 
+@derive(std.Json)
 pub struct LyricLine {
     pub time_ms: u64
     pub text: str
 }
 
+@derive(std.Json)
 pub struct Lyrics {
     pub track_id: str = ""
     pub track_name: str = ""
