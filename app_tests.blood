@@ -60,3 +60,8 @@ test "responsive card columns never force narrow overflow" {
     assert card_columns(1280.0) == 3
     assert card_columns(1920.0) == 4
 }
+
+test "search focus targets the nested topbar field not a bare key" {
+    assert search_field_id() != ui.key("search")
+    assert search_field_id() == ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
+}

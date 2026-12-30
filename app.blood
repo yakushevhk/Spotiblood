@@ -1218,6 +1218,10 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn search_field_id() -> ui.Id {
+    ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
+}
+
 pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     let root_st = v.style(ui.Style { bg: .Some(spotify_deep()) })
     if s.mini {
@@ -1747,7 +1751,7 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .FocusSearch => {
             s.page = .Search
-            cmds.focus(ui.key("search"))
+            cmds.focus(search_field_id())
         }
         .ToggleMute => {
             if s.playback.volume == 0u64 {
