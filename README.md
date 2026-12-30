@@ -38,7 +38,7 @@ The application uses Blood's native `ui` package, not BloodKit. BloodKit is curr
 ## Build and run
 
 ```sh
-export PATH="$HOME/.local/blood:$PATH"
+export PATH="$HOME/.blood/bin:$PATH"
 export BLOOD_CC=clang-19
 blood build -o build/spotiblood
 ./build/spotiblood
@@ -71,7 +71,7 @@ Library access and playback use the same authenticated Spotify session in this i
 ## Development verification
 
 ```sh
-export PATH="$HOME/.local/blood:$PATH"
+export PATH="$HOME/.blood/bin:$PATH"
 export BLOOD_CC=clang-19
 blood check
 blood lint .

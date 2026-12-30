@@ -928,8 +928,9 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
         border: .Some(panel_line())
         pad: ui.Insets.xy(16.0, 10.0)
     })
-    v.row("playback", ui.Box { style: bar_st, h: .Fixed(94.0), w: .Fill, align: .Center, gap: 16.0 }) { mut v =>
-        v.row("track", ui.Box { w: .Fixed(300.0), align: .Center, gap: 11.0 }) { mut v =>
+    let compact = v.width() < 1150.0
+    v.row("playback", ui.Box { style: bar_st, h: .Fixed(94.0), w: .Fill, align: .Center, gap: if compact { 9.0 } else { 16.0 } }) { mut v =>
+        v.row("track", ui.Box { w: .Fixed(if compact { 205.0 } else { 300.0 }), align: .Center, gap: 11.0 }) { mut v =>
             if s.playback.track is .Some(track) {
                 cover_rect(mut v, "cover", track.cover, 56.0, uploaded_cover(s.covers.view_of(), track.cover_url))
                 v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
@@ -956,16 +957,18 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 let time_st = font_style(mut v, 10.5, ui.FACE_REGULAR, text_dim())
                 v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
                 let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
-                ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: 360.0 }, .Dark, |x| .Seek { value: x })
+                ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: if compact { 210.0 } else { 360.0 } }, .Dark, |x| .Seek { value: x })
                 v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
             }
         }
-        v.row("right", ui.Box { w: .Fixed(230.0), align: .Center, gap: 8.0 }) { mut v =>
-            let device_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
-            v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(20.0), device_st)
-            tiny_button(mut v, "vol-down", if s.playback.volume == 0u64 { "Muted" } else { "Mute" }, s.playback.volume == 0u64, .ToggleMute)
-            ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: 92.0 }, .Dark, |x| .Volume { value: x })
-            tiny_button(mut v, "vol-up", "+", false, .VolumeUp)
+        v.row("right", ui.Box { w: .Fixed(if compact { 158.0 } else { 230.0 }), align: .Center, gap: 8.0 }) { mut v =>
+            if !compact {
+                let device_st = font_style(mut v, 11.0, ui.FACE_REGULAR, text_dim())
+                v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(20.0), device_st)
+            }
+            tiny_button(mut v, "vol-down", if s.playback.volume == 0u64 { "M" } else { if compact { "M" } else { "Mute" } }, s.playback.volume == 0u64, .ToggleMute)
+            ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: if compact { 68.0 } else { 92.0 } }, .Dark, |x| .Volume { value: x })
+            if !compact { tiny_button(mut v, "vol-up", "+", false, .VolumeUp) }
         }
     }
 }
@@ -1042,7 +1045,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                     }
                     main_content(s, mut v)
                 }
-                queue_panel(s, mut v)
+                if v.width() >= 1200.0 { queue_panel(s, mut v) }
             }
             playback_bar(s, mut v)
         }
