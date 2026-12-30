@@ -50,3 +50,9 @@ test "plain lyrics become unhighlighted display lines" {
     assert lines[0].text == "First"
     assert active_lyric_index(lines.view_of(), 1000) is .None
 }
+
+test "spotify web urls map track and episode uris" {
+    assert spotify_web_url("spotify:track:abc") == "https://open.spotify.com/track/abc"
+    assert spotify_web_url("spotify:episode:xyz") == "https://open.spotify.com/episode/xyz"
+    assert spotify_web_url("https://example.test/x") == "https://example.test/x"
+}

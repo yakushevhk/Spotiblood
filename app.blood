@@ -17,6 +17,7 @@ pub enum Msg {
     PlayAlbum { id: str }
     ToggleLike { id: str }
     QueueTrack { id: str }
+    CopyTrackLink { id: str }
     PlaylistNameChange { change: ui.FieldChange }
     CreatePlaylist
     PlaylistAdd { id: str }
@@ -415,6 +416,7 @@ pub fn track_row(mut v: ui.View<Msg>, track: Track, ix: u64, playback: Playback,
         }
         if !compact {
             tiny_button(mut v, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
+            tiny_button(mut v, "copylink", "⧉", false, .CopyTrackLink { id: track.id.clone() })
             if playlist_target {
                 tiny_button(mut v, "pladd", "⇥", false, .PlaylistAdd { id: track.id.clone() })
             }
@@ -1155,6 +1157,16 @@ pub fn on(mut s: AppState, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Ms
         }
         .ClientChange { change } => {
             let _ = s.client_id.apply_change(change)
+        }
+        .CopyTrackLink { id } => {
+            if find_track_any(s, id) is .Some(track) {
+                let url = spotify_web_url(track.uri)
+                if ui.engine.host_clipboard_write(s.window_host, url) {
+                    s.status = "Copied the Spotify link"
+                } else {
+                    s.status = "The system clipboard is unavailable"
+                }
+            }
         }
         .PlaylistNameChange { change } => {
             let _ = s.playlist_name.apply_change(change)

@@ -315,3 +315,13 @@ pub fn demo_playback() -> Playback {
         device_name: "This computer"
     }
 }
+
+pub fn spotify_web_url(uri: str) -> str {
+    if uri.starts_with("spotify:") {
+        let parts = uri.split(":")
+        if parts.len() >= 3u64 {
+            return "https://open.spotify.com/${parts[1]}/${parts[2]}"
+        }
+    }
+    uri.clone()
+}
