@@ -341,3 +341,7 @@ test "command palette filtering exposes theme and library actions in stable orde
     let all = palette_visible_actions(false, "")
     assert all.len() == 14u64 && all[0] == 1u64
 }
+
+test "command palette focus id matches its nested mounted field path" {
+    assert palette_field_id() == ui.key("root").child("command-palette").child("position").child("center").child("card").child("palette-field")
+}
