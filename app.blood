@@ -154,7 +154,9 @@ pub fn queue_vlist(count: u64) -> ui.VList {
 }
 
 pub fn reset_queue_list(mut s: AppState) {
+    let offset = s.queue_list.offset()
     s.queue_list = queue_vlist(s.queue.len())
+    let _ = s.queue_list.scroll_to(offset)
 }
 
 pub struct Location {
