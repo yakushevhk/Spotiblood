@@ -1927,7 +1927,7 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
         v.key(.Escape, ui.Mods {}, .ToggleShortcutHelp)
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(34.0) }) { mut v =>
             v.space()
-            v.row("center", ui.Box { w: .Fill }) { mut v =>
+            v.row("center", ui.Box { w: .Fill, justify: .Center }) { mut v =>
                 v.space()
                 v.col("card", ui.Box { w: .Fixed(std.f32.min(620.0, v.width() - 60.0)), style: v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 16.0, pad: ui.Insets.all(20.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
                     let title_st = font_style(mut v, zoom, 20.0, ui.FACE_BOLD, text_main(zoom))
@@ -2016,7 +2016,7 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
         v.on_click(.CloseCommandPalette)
         v.key(.Escape, ui.Mods {}, .CloseCommandPalette)
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(28.0, 58.0) }) { mut v =>
-            v.row("center", ui.Box { w: .Fill }) { mut v =>
+            v.row("center", ui.Box { w: .Fill, justify: .Center }) { mut v =>
                 v.space()
                 v.col("card", ui.Box { w: .Fixed(std.f32.min(560.0, v.width() - 56.0)), style: v.style(ui.Style { bg: .Some(panel_black(zoom)), radius: 16.0, pad: ui.Insets.all(16.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
                     ui.kit.field(mut v, "palette-field", tt(s.russian, "type-a-command"), s.palette_query, kit_theme(s), |move c| .PaletteChange { change: move c })
