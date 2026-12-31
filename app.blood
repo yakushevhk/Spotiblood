@@ -23,6 +23,7 @@ pub enum Msg {
     HomeShelfDragMove { dx: f32 }
     HomeShelfDragEnd { dx: f32 }
     HomeShelfDragCancel
+    HomeShelfHover { inside: bool }
     ToggleLike { id: str }
     ToggleLikeCurrent
     QueueTrack { id: str }
@@ -86,6 +87,10 @@ pub enum Msg {
     PlaylistAdd { id: str }
     PlaylistRemove { id: str }
     PlaylistMove { from: u64, to: u64 }
+    TrackPointerDown { id: str, ix: u64, kind: u64, y: f32 }
+    TrackPointerMove { y: f32 }
+    TrackPointerUp { y: f32 }
+    TrackPointerCancel
     PlaylistDragStart { ix: u64 }
     PlaylistDragMove { ix: u64, dy: f32 }
     PlaylistDragEnd { ix: u64, dy: f32 }
@@ -280,9 +285,15 @@ pub struct AppState {
     pub queue_drag_active: bool = false
     pub queue_drag_ix: u64 = 0
     pub queue_drag_dy: f32 = 0.0
+    pub track_press_id: str = ""
+    pub track_press_ix: u64 = 0u64
+    pub track_press_kind: u64 = 0u64
+    pub track_press_start_y: f32 = 0.0
+    pub track_press_dragging: bool = false
     pub home_shelf_page: u64 = 0
     pub home_shelf_offset: f32 = 0.0
     pub home_shelf_drag_origin: f32 = 0.0
+    pub home_shelf_hot: bool = false
     pub window_width: f32 = 1240.0
     pub library_tab: u64 = 0
     pub library_sort: u64 = 0
@@ -658,6 +669,22 @@ pub fn tiny_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, acti
     v.button_box(key, label, .Hug, .Fixed(30.0), st, move msg)
 }
 
+
+pub fn row_icon_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, active: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(panel_soft(zoom))
+        pressed_bg: .Some(ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.22))
+        color: .Some(if active { spotify_green(zoom) } else { text_dim(zoom) })
+        hover_color: .Some(if active { spotify_green(zoom) } else { text_main(zoom) })
+        pressed_color: .Some(spotify_green(zoom))
+        radius: 15.0
+        pad: ui.Insets.xy(6.0, 3.0)
+        font: ui.Font.aligned(zoomed(12.0, zoom), ui.FACE_SEMIBOLD, .Center)
+    })
+    v.button_box(key, label, .Fixed(30.0), .Fixed(30.0), st, move msg)
+}
+
 pub fn primary_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, move msg: Msg) {
     let st = v.style(ui.Style {
         bg: .Some(spotify_green(zoom))
@@ -670,14 +697,12 @@ pub fn primary_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, m
     v.button_box(key, label, .Hug, .Fixed(36.0), st, move msg)
 }
 
-pub fn cover_rect(mut v: ui.View<Msg>, key: str, rgb: u32, size: f32, image: ui.ImageId = ui.ImageId.none()) {
+pub fn cover_rect(mut v: ui.View<Msg>, key: str, rgb: u32, size: f32, image: ui.ImageId = ui.ImageId.none(), radius: f32 = 6.0) {
     let st = v.style(ui.Style {
         bg: .Some(ui.Color.from_rgb(rgb, 1.0))
-        radius: size / 7.0
-        corners: .Squircle
-        border_w: 1.0
-        border: .Some(ui.Color.from_rgb(0x808080u32, 0.22))
-        clip_children: true
+        radius: radius
+        corners: .Rounded
+        clip_children: !image.is_none()
     })
     if image.is_none() {
         v.rect(key, ui.Box { style: st, w: .Fixed(size), h: .Fixed(size) })
@@ -686,14 +711,14 @@ pub fn cover_rect(mut v: ui.View<Msg>, key: str, rgb: u32, size: f32, image: ui.
     }
 }
 
-pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: u64, covers: [UploadedCover]) {
+pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: u64, covers: [UploadedCover], shelf_drag: bool = false) {
     let card_st = v.style(ui.Style {
-        bg: .Some(panel_soft(zoom))
-        radius: 13.0
-        corners: .Squircle
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(panel_soft(zoom))
+        pressed_bg: .Some(panel_soft(zoom))
+        radius: 8.0
+        corners: .Rounded
         pad: ui.Insets.all(12.0)
-        border_w: 1.0
-        border: .Some(panel_line(zoom))
     })
     v.stack_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0) }) { mut v =>
         let card_id = v.scope_id()
@@ -726,15 +751,25 @@ pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: 
         }
     }
     v.on_click(.SelectPlaylist { id: playlist.id.clone() })
+    if shelf_drag {
+        v.on_drag { e =>
+            match e.kind {
+                .Start => .Some(.HomeShelfDragStart)
+                .Move => .Some(.HomeShelfDragMove { dx: e.dx })
+                .End => .Some(.HomeShelfDragEnd { dx: e.dx })
+                .Cancel => .Some(.HomeShelfDragCancel)
+            }
+        }
+    }
 }
 pub fn album_card(mut v: ui.View<Msg>, zoom: UiLook, album: Album, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
-        bg: .Some(panel_soft(zoom))
-        radius: 13.0
-        corners: .Squircle
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(panel_soft(zoom))
+        pressed_bg: .Some(panel_soft(zoom))
+        radius: 8.0
+        corners: .Rounded
         pad: ui.Insets.all(12.0)
-        border_w: 1.0
-        border: .Some(panel_line(zoom))
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
         cover_rect(mut v, "cover", album.cover, 148.0, uploaded_cover(covers, album.cover_url))
@@ -748,15 +783,15 @@ pub fn album_card(mut v: ui.View<Msg>, zoom: UiLook, album: Album, ix: u64, cove
 
 pub fn artist_card(mut v: ui.View<Msg>, zoom: UiLook, artist: Artist, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
-        bg: .Some(panel_soft(zoom))
-        radius: 13.0
-        corners: .Squircle
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(panel_soft(zoom))
+        pressed_bg: .Some(panel_soft(zoom))
+        radius: 8.0
+        corners: .Rounded
         pad: ui.Insets.all(12.0)
-        border_w: 1.0
-        border: .Some(panel_line(zoom))
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0, align: .Center }) { mut v =>
-        cover_rect(mut v, "cover", artist.cover, 148.0, uploaded_cover(covers, artist.cover_url))
+        cover_rect(mut v, "cover", artist.cover, 148.0, uploaded_cover(covers, artist.cover_url), 74.0)
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
         v.text_box("name", artist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
@@ -798,12 +833,12 @@ pub fn card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, playlists: [Playlis
 
 pub fn show_card(mut v: ui.View<Msg>, zoom: UiLook, show: PodcastShow, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
-        bg: .Some(panel_soft(zoom))
-        radius: 13.0
-        corners: .Squircle
+        bg: .Some(ui.Color.clear())
+        hover_bg: .Some(panel_soft(zoom))
+        pressed_bg: .Some(panel_soft(zoom))
+        radius: 8.0
+        corners: .Rounded
         pad: ui.Insets.all(12.0)
-        border_w: 1.0
-        border: .Some(panel_line(zoom))
     })
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
         cover_rect(mut v, "cover", show.cover, 148.0, uploaded_cover(covers, show.cover_url))
@@ -832,14 +867,14 @@ pub fn card_columns(width: f32) -> u64 {
 pub fn card_area_width(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> f32 {
     let sidebar_w = if sidebar_hidden { 0.0 } else { if width < 700.0 { 62.0 } else { 254.0 } }
     let queue_w = if width >= 1200.0 && !queue_hidden { 306.0 } else { 0.0 }
-    width - sidebar_w - queue_w - 70.0
+    width - sidebar_w - queue_w - (if width < 700.0 { 24.0 } else { 56.0 })
 }
 
 
 pub fn quick_available_width(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> f32 {
     let sidebar_w = if sidebar_hidden { 0.0 } else { if width < 700.0 { 62.0 } else { 254.0 } }
     let queue_w = if width >= 1200.0 && !queue_hidden { 306.0 } else { 0.0 }
-    width - sidebar_w - queue_w - 70.0
+    width - sidebar_w - queue_w - (if width < 700.0 { 24.0 } else { 56.0 })
 }
 
 pub fn quick_access_columns(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> u64 {
@@ -857,7 +892,6 @@ pub fn quick_playlist_tile(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist
         radius: 6.0
         border_w: 1.0
         border: .Some(panel_line(zoom))
-        clip_children: true
     })
     v.stack_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0) }) { mut v =>
         let open_tile_id = playlist.id.clone()
@@ -932,30 +966,59 @@ pub fn clamp_home_shelf_offset(offset: f32, count: u64, viewport_width: f32) -> 
     std.f32.clamp(offset, 0.0, home_shelf_max_offset(count, viewport_width))
 }
 
-pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], offset: f32) {
+pub fn home_shelf_visible_range(offset: f32, count: u64, viewport_width: f32) -> (u64, u64) {
+    if count == 0u64 || viewport_width <= 0.0 { return (0u64, 0u64) }
+    let clamped = clamp_home_shelf_offset(offset, count, viewport_width)
+    let stride = 179.0
+    let first = std.num.min<u64>(count - 1u64, (clamped / stride).to_u64())
+    let last = std.num.min<u64>(count - 1u64, ((clamped + viewport_width) / stride).to_u64())
+    (first, std.num.max<u64>(first, last))
+}
+
+pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], offset: f32, hot_state: bool) {
     if playlists.len() == 0u64 { return }
     let viewport_w = std.f32.max(172.0, area_width)
     let max_offset = home_shelf_max_offset(playlists.len(), viewport_w)
     let clamped = clamp_home_shelf_offset(offset, playlists.len(), viewport_w)
     v.stack("home-card-shelf", ui.Box { w: .Fill, h: .Fixed(229.0) }) { mut v =>
         let shelf_id = v.scope_id()
-        let hot = v.hover_within(shelf_id)
+        let hot = v.hover_within(shelf_id) || hot_state
         let clip_st = v.style(ui.Style { clip_children: true })
         v.row("clip", ui.Box { style: clip_st, w: .Fill, h: .Fill }) { mut v =>
-            if clamped > 0.001 {
-                // A trailing spacer plus end justification gives Blood a nonnegative
-                // layout expression for the negative horizontal lead a scrolling shelf needs.
-                v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0, justify: .End }) { mut v =>
-                    for i in 0..playlists.len() { playlist_card(mut v, zoom, playlists[i], i, covers) }
-                    v.spacer("tail", .Fixed(std.f32.max(0.0, max_offset - clamped)), .Fixed(1.0))
+            // Blood rows cannot express a negative leading offset directly. Realize only the
+            // visible card window, clip its trailing partial card to the exact content width,
+            // and use end justification so the resulting positive-width row lands at -offset.
+            let stride = 179.0
+            let content_w = viewport_w + clamped
+            let (first, last) = home_shelf_visible_range(clamped, playlists.len(), viewport_w)
+            v.row("cards", ui.Box { w: .Fill, h: .Fill, justify: .End }) { mut v =>
+                let lead = first.to_f32() * stride
+                if lead > 0.0 { v.spacer("lead", .Fixed(lead), .Fixed(1.0)) }
+                let consumed = lead
+                for i in first..last + 1u64 {
+                    let card_x = i.to_f32() * stride
+                    let visible_w = std.f32.min(172.0, std.f32.max(0.0, content_w - card_x))
+                    if visible_w > 0.0 {
+                        if i > first {
+                            v.spacer("gap${i}", .Fixed(7.0), .Fixed(1.0))
+                            consumed += 7.0
+                        }
+                        if visible_w >= 171.5 {
+                            playlist_card(mut v, zoom, playlists[i], i, covers, true)
+                        } else {
+                            v.row("card-clip${i}", ui.Box { w: .Fixed(visible_w), h: .Fill }) { mut v =>
+                                playlist_card(mut v, zoom, playlists[i], i, covers, true)
+                            }
+                        }
+                        consumed += visible_w
+                    }
                 }
-            } else {
-                v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0 }) { mut v =>
-                    for i in 0..playlists.len() { playlist_card(mut v, zoom, playlists[i], i, covers) }
-                }
+                let tail_w = std.f32.max(0.0, content_w - consumed)
+                if tail_w > 0.0 { v.spacer("tail", .Fixed(tail_w), .Fixed(1.0)) }
             }
         }
-        v.on_input_masked(ui.InputMask.of(.Wheel)) { move e =>
+        let shelf_hot = hot_state
+        v.on_input_masked(ui.InputMask.of(.Wheel).with(.Move).with(.Leave)) { move e =>
             match e.kind {
                 .Wheel { dx, dy, .. } => {
                     let horizontal = dx
@@ -963,6 +1026,8 @@ pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playl
                     let delta = horizontal + shifted
                     if delta != 0.0 { .Send(.HomeShelfScroll { dx: delta }) } else { .Pass }
                 }
+                .Move => if shelf_hot { .Pass } else { .Send(.HomeShelfHover { inside: true }) }
+                .Leave => if shelf_hot { .Send(.HomeShelfHover { inside: false }) } else { .Pass }
                 _ => .Pass
             }
         }
@@ -1039,7 +1104,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
             quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden)
             section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
-            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_offset)
+            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_offset, s.home_shelf_hot)
             section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
@@ -1063,23 +1128,48 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
 }
 
 
-pub fn track_rows_dense(s: AppState) -> bool {
+pub fn center_content_width(s: AppState) -> f32 {
     let sidebar_w = if s.sidebar_hidden { 0.0 } else { if s.window_width < 700.0 { 62.0 } else { 254.0 } }
     let queue_w = if s.window_width >= 1200.0 && !s.queue_hidden { 306.0 } else { 0.0 }
-    s.window_width - sidebar_w - queue_w < 860.0
+    std.f32.max(0.0, s.window_width - sidebar_w - queue_w)
 }
 
-pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false, selected: bool = false, drag_reorder: u64 = 0u64, dragging: bool = false) {
+pub fn track_rows_dense(s: AppState) -> bool {
+    center_content_width(s) < 860.0
+}
+
+pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false, selected: bool = false, drag_reorder: u64 = 0u64, dragging: bool = false, pressed: bool = false) {
     let dense = compact || v.width() < 900.0
     let is_current = if playback.track is .Some(current) { current.id == track.id } else { false }
     let row_bg = if dragging { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.28) } else if is_current { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.10) } else if selected { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.16) } else { ui.Color.clear() }
     let row_st = v.style(ui.Style {
         bg: .Some(row_bg)
+        hover_bg: .Some(panel_soft(zoom))
         radius: 8.0
         pad: ui.Insets.xy(9.0, 6.0)
     })
     v.row_ix(ix, ui.Box { style: row_st, h: .Fixed(if dense { 52.0 } else { 60.0 }), align: .Center, gap: 12.0 }) { mut v =>
-        cover_rect(mut v, "cover", track.cover, if dense { 38.0 } else { 46.0 }, uploaded_cover(covers, track.cover_url))
+        let row_id = v.scope_id()
+        let hot = v.hover_within(row_id)
+        let cover_size = if dense { 38.0 } else { 46.0 }
+        v.stack("cover-stack", ui.Box { w: .Fixed(cover_size), h: .Fixed(cover_size) }) { mut v =>
+            cover_rect(mut v, "cover", track.cover, cover_size, uploaded_cover(covers, track.cover_url))
+            if hot || is_current {
+                v.row("cover-center", ui.Box { w: .Fill, h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                    let play_st = v.style(ui.Style {
+                        bg: .Some(if is_current { spotify_green(zoom) } else { ui.Color.over_srgb(ui.Color.from_rgb(0x000000u32, 0.68), spotify_green(zoom), 0.18) })
+                        hover_bg: .Some(spotify_green(zoom))
+                        pressed_bg: .Some(spotify_green(zoom).with_alpha(0.78))
+                        color: .Some(if is_current { ui.Color.from_rgb(0x061008u32, 1.0) } else { text_main(zoom) })
+                        pressed_color: .Some(ui.Color.from_rgb(0x061008u32, 1.0))
+                        radius: 15.0
+                        font: ui.Font.aligned(zoomed(10.0, zoom), ui.FACE_BOLD, .Center)
+                    })
+                    v.button_box("play", if is_current && playback.playing { "II" } else { "▶" }, .Fixed(30.0), .Fixed(30.0), play_st, .PlayTrack { id: track.id.clone() })
+                    v.describe_label(if is_current && playback.playing { "Pause track" } else { "Play track" })
+                }
+            }
+        }
         v.col("label", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             let name_color = if is_current { spotify_green(zoom) } else { text_main(zoom) }
             let title_st = font_style(mut v, zoom, 13.5, ui.FACE_SEMIBOLD, name_color)
@@ -1092,34 +1182,23 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
             let album_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
             v.text_box("album", track.album, .Fixed(210.0), .Fixed(scaled_height(zoom, 20.0)), album_st)
         }
-        if !dense {
-            tiny_button(mut v, zoom, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
-                v.describe_label("Add to queue")
-            tiny_button(mut v, zoom, "copylink", "↗", false, .CopyTrackLink { id: track.id.clone() })
-                v.describe_label("Copy Spotify link")
-            if playlist_target {
-                tiny_button(mut v, zoom, "pladd", "⇥", false, .PlaylistAdd { id: track.id.clone() })
-                    v.describe_label("Add to selected playlist")
-            }
-            if edit_playlist {
-                tiny_button(mut v, zoom, "up", "↑", false, .PlaylistMove { from: ix, to: if ix == 0u64 { 0u64 } else { ix - 1u64 } })
-                    v.describe_label("Move track up")
-                tiny_button(mut v, zoom, "down", "↓", false, .PlaylistMove { from: ix, to: ix + 2u64 })
-                    v.describe_label("Move track down")
-                tiny_button(mut v, zoom, "remove", "×", false, .PlaylistRemove { id: track.id.clone() })
-                    v.describe_label("Remove track from playlist")
-            }
+        if hot || track.liked {
             let liked_label = if track.liked { "♥" } else { "♡" }
-            tiny_button(mut v, zoom, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
-                v.describe_label(if track.liked { "Remove from Liked Songs" } else { "Save to Liked Songs" })
+            row_icon_button(mut v, zoom, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
+            v.describe_label(if track.liked { "Remove from Liked Songs" } else { "Save to Liked Songs" })
+        }
+        if !dense {
             let time_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
             v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(scaled_height(zoom, 20.0)), time_st)
         }
-        tiny_button(mut v, zoom, "select", if selected { "☑" } else { "☐" }, selected, .ToggleTrackSelected { id: track.id.clone() })
-        v.describe_label(if selected { "Remove from batch selection" } else { "Select for batch actions" })
-        tiny_button(mut v, zoom, "menu", "…", false, .OpenTrackMenu { id: track.id.clone() })
-        v.describe_label("Open track actions")
-        tiny_button(mut v, zoom, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
+        if selected || hot {
+            row_icon_button(mut v, zoom, "select", if selected { "☑" } else { "☐" }, selected, .ToggleTrackSelected { id: track.id.clone() })
+            v.describe_label(if selected { "Remove from batch selection" } else { "Select for batch actions" })
+        }
+        if hot {
+            row_icon_button(mut v, zoom, "menu", "…", false, .OpenTrackMenu { id: track.id.clone() })
+            v.describe_label("Open track actions")
+        }
     }
     let menu_track_id = track.id.clone()
     let range_track_id = track.id.clone()
@@ -1127,42 +1206,28 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
     let only_track_id = track.id.clone()
     let play_track_id = track.id.clone()
     v.on_input { move e =>
-        if e.kind is .Down { button, clicks } {
-            if button is .Right {
-                .Send(.OpenTrackMenuAt { id: menu_track_id.clone(), x: e.rect.x + e.x, y: e.rect.y + e.y })
-            } else if button is .Left {
-                if clicks >= 2u32 {
-                    .Send(.PlayTrack { id: play_track_id.clone() })
-                } else if e.mods.shift {
-                    .Send(.SelectTrackRange { id: range_track_id.clone() })
-                } else if e.mods.cmd || e.mods.ctrl {
-                    .Send(.ToggleTrackSelected { id: toggle_track_id.clone() })
-                } else {
-                    .Pass
-                }
-            } else { .Pass }
-        } else { .Pass }
-    }
-    if drag_reorder != 0u64 {
-        v.on_drag { e =>
-            if drag_reorder == 1u64 {
-                match e.kind {
-                    .Start => .Some(.PlaylistDragStart { ix })
-                    .Move => .Some(.PlaylistDragMove { ix, dy: e.dy })
-                    .End => .Some(.PlaylistDragEnd { ix, dy: e.dy })
-                    .Cancel => .Some(.PlaylistDragCancel)
-                }
-            } else {
-                match e.kind {
-                    .Start => .Some(.QueueDragStart { ix })
-                    .Move => .Some(.QueueDragMove { ix, dy: e.dy })
-                    .End => .Some(.QueueDragEnd { ix, dy: e.dy })
-                    .Cancel => .Some(.QueueDragCancel)
-                }
+        match e.kind {
+            .Down { button, clicks } => {
+                if button is .Right {
+                    .Send(.OpenTrackMenuAt { id: menu_track_id.clone(), x: e.rect.x + e.x, y: e.rect.y + e.y })
+                } else if button is .Left {
+                    if clicks >= 2u32 {
+                        .Send(.PlayTrack { id: play_track_id.clone() })
+                    } else if e.mods.shift {
+                        .Send(.SelectTrackRange { id: range_track_id.clone() })
+                    } else if e.mods.cmd || e.mods.ctrl {
+                        .Send(.ToggleTrackSelected { id: toggle_track_id.clone() })
+                    } else {
+                        .Send(.TrackPointerDown { id: only_track_id.clone(), ix, kind: drag_reorder, y: e.y })
+                    }
+                } else { .Pass }
             }
+            .Move => if pressed { .Send(.TrackPointerMove { y: e.y }) } else { .Pass }
+            .Up { .. } => .Send(.TrackPointerUp { y: e.y })
+            .Cancel => .Send(.TrackPointerCancel)
+            _ => .Pass
         }
     }
-    v.on_click(.SelectTrackOnly { id: only_track_id })
 }
 
 pub fn track_menu_height(editable: bool, queued: bool, picker_open: bool = false, picker_rows: u64 = 0u64) -> f32 {
@@ -1628,7 +1693,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
             let editable = selected_playlist_editable(s)
             if editable {
                 let help_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-                v.text("edit-help", "You own this playlist: arrows reorder rows and × removes them. Use ⇥ in Search to add tracks here.", help_st)
+                v.text("edit-help", "You own this playlist: drag rows to reorder them and use the row menu to remove them.", help_st)
                 let edit_st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line(zoom)) })
                 v.col("details-editor", ui.Box { style: edit_st, gap: 10.0 }) { mut v =>
                     ui.kit.field(mut v, "edit-name", "Playlist name", s.playlist_edit_name, kit_theme(s), |move c| .PlaylistEditNameChange { change: move c })
@@ -1637,7 +1702,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), editable, false, track_selected(s, rows[i].id), if editable { 1u64 } else { 0u64 }, s.playlist_drag_active && s.playlist_drag_ix == i) }
+                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), editable, false, track_selected(s, rows[i].id), if editable { 1u64 } else { 0u64 }, s.playlist_drag_active && s.playlist_drag_ix == i, s.track_press_id == rows[i].id) }
             }
         }
     }
@@ -1916,7 +1981,7 @@ pub fn sidebar_playlist_row(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlis
     let row_st = v.style(ui.Style {
         bg: if active { .Some(panel_soft(zoom)) } else { .None }
         radius: 8.0
-        corners: .Squircle
+        corners: .Rounded
         pad: ui.Insets.xy(5.0, 4.0)
     })
     v.row_ix(ix, ui.Box { style: row_st, w: .Fill, h: .Fixed(46.0), align: .Center, gap: 8.0 }) { mut v =>
@@ -1940,7 +2005,7 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
     let side_st = v.style(ui.Style { bg: .Some(panel_black(zoom)), pad: ui.Insets.xy(if narrow { 8.0 } else { 14.0 }, 16.0) })
     v.col("sidebar", ui.Box { style: side_st, w: .Fixed(if narrow { 62.0 } else { 254.0 }), h: .Fill, gap: 18.0 }) { mut v =>
         v.row("brand", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
-            let dot_st = v.style(ui.Style { bg: .Some(spotify_green(zoom)), radius: 12.0, corners: .Squircle })
+            let dot_st = v.style(ui.Style { bg: .Some(spotify_green(zoom)), radius: 12.0, corners: .Rounded })
             v.rect("mark", ui.Box { style: dot_st, w: .Fixed(24.0), h: .Fixed(24.0) })
             if !narrow {
                 let brand_st = font_style(mut v, zoom, 18.0, ui.FACE_BOLD, text_main(zoom))
@@ -2085,7 +2150,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let at = s.queue_list.shown()
             v.list("entries", ui.Box.fill(), at) { mut v =>
                 for ix in at.first..at.end {
-                    if ix < s.queue.len() { track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix) }
+                    if ix < s.queue.len() { track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix, s.track_press_id == s.queue[ix].id) }
                 }
             }
             v.on_input { move e =>
@@ -2116,7 +2181,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                             v.text("source${ix}", source, source_st)
                             last_source = source.clone()
                         }
-                        track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix)
+                        track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix, s.track_press_id == s.queue[ix].id)
                     }
                 }
                 if s.queue_history.len() > 0u64 && (s.queue_tab == 1u64 || s.queue_tab == 0u64) {
@@ -2162,7 +2227,6 @@ pub fn synthetic_visualizer(mut v: ui.View<Msg>, zoom: UiLook, key: str, progres
 pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     let bar_st = v.style(ui.Style {
-        bg: .Some(spotify_deep(zoom))
         border_w: 1.0
         border: .Some(panel_line(zoom))
         pad: ui.Insets.xy(16.0, 10.0)
@@ -2650,7 +2714,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.row("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.col("center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
-                    let top_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)), pad: ui.Insets.xy(20.0, 12.0) })
+                    let top_st = v.style(ui.Style { pad: ui.Insets.xy(20.0, 12.0) })
                     v.row("topbar", ui.Box { style: top_st, h: .Fixed(58.0), align: .Center, gap: 14.0 }) { mut v =>
                         if v.width() >= 420.0 {
                             tiny_button(mut v, zoom, "back", "‹", false, .NavigateBack)
@@ -2659,21 +2723,22 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                             v.describe_label("Forward")
                         }
                         v.space()
-                        let search_w = std.f32.min(360.0, std.f32.max(120.0, v.width() - 260.0))
+                        let center_w = center_content_width(s)
+                        let search_w = std.f32.min(360.0, std.f32.max(96.0, center_w - 300.0))
                         v.row("search-wrap", ui.Box { w: .Fixed(search_w), h: .Hug }) { mut v =>
                             ui.kit.field(mut v, "search", tt(s.russian, "search"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
                         }
                         v.space()
-                        if v.width() >= 560.0 {
+                        if center_w >= 560.0 {
                             tiny_button(mut v, zoom, "palette-open", "Ctrl+K", s.palette_open, .ToggleCommandPalette)
                         }
-                        if v.width() >= 640.0 {
+                        if center_w >= 640.0 {
                             tiny_button(mut v, zoom, "help", "?", s.shortcut_help, .ToggleShortcutHelp)
                         }
-                        if v.width() >= 700.0 {
+                        if center_w >= 760.0 {
                             tiny_button(mut v, zoom, "mini-mode", tt(s.russian, "mini-player"), false, .ToggleMini)
                         }
-                        if v.width() >= 900.0 {
+                        if center_w >= 900.0 {
                             let status_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, if s.signed_in { spotify_green(zoom) } else { text_dim(zoom) })
                             v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { tt(s.russian, "demo-mode") }, status_st)
                         }
@@ -3279,6 +3344,71 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                     }
                 }
             }
+        }
+        .TrackPointerDown { id, ix, kind, y } => {
+            s.track_press_id = id.clone()
+            s.track_press_ix = ix
+            s.track_press_kind = kind
+            s.track_press_start_y = y
+            s.track_press_dragging = false
+        }
+        .TrackPointerMove { y } => {
+            if !s.track_press_id.is_empty() {
+                let dy = y - s.track_press_start_y
+                if !s.track_press_dragging && s.track_press_kind != 0u64 && std.f32.abs(dy) > 4.0 {
+                    s.track_press_dragging = true
+                    if s.track_press_kind == 1u64 {
+                        s.playlist_drag_active = true
+                        s.playlist_drag_ix = s.track_press_ix
+                        s.playlist_drag_dy = 0.0
+                    } else {
+                        s.queue_drag_active = true
+                        s.queue_drag_ix = s.track_press_ix
+                        s.queue_drag_dy = 0.0
+                    }
+                }
+                if s.track_press_dragging {
+                    if s.track_press_kind == 1u64 && s.playlist_drag_active && s.playlist_drag_ix == s.track_press_ix {
+                        s.playlist_drag_dy = dy
+                    } else if s.track_press_kind == 2u64 && s.queue_drag_active && s.queue_drag_ix == s.track_press_ix {
+                        s.queue_drag_dy = dy
+                    }
+                }
+            }
+        }
+        .TrackPointerUp { y } => {
+            if !s.track_press_id.is_empty() {
+                let id = s.track_press_id.clone()
+                let ix = s.track_press_ix
+                let kind = s.track_press_kind
+                let dragging = s.track_press_dragging
+                let dy = y - s.track_press_start_y
+                s.track_press_id = ""
+                s.track_press_ix = 0u64
+                s.track_press_kind = 0u64
+                s.track_press_start_y = 0.0
+                s.track_press_dragging = false
+                if dragging {
+                    if kind == 1u64 {
+                        cmds.send(.PlaylistDragEnd { ix, dy })
+                    } else if kind == 2u64 {
+                        cmds.send(.QueueDragEnd { ix, dy })
+                    }
+                } else {
+                    select_track_only(mut s, id)
+                }
+            }
+        }
+        .TrackPointerCancel => {
+            s.track_press_id = ""
+            s.track_press_ix = 0u64
+            s.track_press_kind = 0u64
+            s.track_press_start_y = 0.0
+            s.track_press_dragging = false
+            s.playlist_drag_active = false
+            s.playlist_drag_dy = 0.0
+            s.queue_drag_active = false
+            s.queue_drag_dy = 0.0
         }
         .PlaylistDragStart { ix } => {
             s.playlist_drag_active = true
@@ -3896,6 +4026,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .HomeShelfDragCancel => {
             s.home_shelf_drag_origin = s.home_shelf_offset
+        }
+        .HomeShelfHover { inside } => {
+            s.home_shelf_hot = inside
         }
         .Tick => {
             if s.page is .Settings { s.cache_bytes = media_cache_size() }

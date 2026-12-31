@@ -81,12 +81,12 @@ test "home shelf scrolls continuously and clamps partial overflow" {
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfScroll { dx: 90.5 }, mut cmds) }
     assert s.home_shelf_offset == 90.5
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfPage { down: true }, mut cmds) }
-    assert s.home_shelf_offset == 469.0
+    assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true))
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragStart, mut cmds) }
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragMove { dx: 120.0 }, mut cmds) }
-    assert s.home_shelf_offset == 349.0
+    assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true)) - 120.0
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragEnd { dx: 120.0 }, mut cmds) }
-    assert s.home_shelf_offset == 349.0
+    assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true)) - 120.0
 }
 
 test "search focus targets the nested topbar field not a bare key" {
@@ -609,4 +609,40 @@ test "track rows densify when the queue panel narrows the center column" {
     assert track_rows_dense(wide)
     wide.window_width = 1440.0
     assert !track_rows_dense(wide)
+}
+
+test "playlist range selection uses the visible liked rows" {
+    let s = default_state(0u64)
+    s.page = .Playlist
+    s.selected_playlist = "liked"
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .SelectTrackOnly { id: "rosewood" }, mut cmds) }
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .SelectTrackRange { id: "otomo" }, mut cmds) }
+    assert s.selected_tracks.len() == 2u64
+    assert s.selected_tracks[0] == "rosewood"
+    assert s.selected_tracks[1] == "otomo"
+}
+
+test "home shelf visible range realizes only intersecting cards" {
+    assert home_shelf_visible_range(0.0, 8u64, 956.0) == (0u64, 5u64)
+    assert home_shelf_visible_range(179.0, 8u64, 956.0) == (1u64, 6u64)
+    assert home_shelf_visible_range(469.0, 8u64, 956.0) == (2u64, 7u64)
+}
+
+test "custom row pointer click selects once and drag gesture activates reorder state" {
+    let s = default_state(0u64)
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .TrackPointerDown { id: "rosewood", ix: 0u64, kind: 0u64, y: 10.0 }, mut cmds) }
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .TrackPointerUp { y: 10.0 }, mut cmds) }
+    assert s.selected_tracks.len() == 1u64
+    assert s.selected_tracks[0] == "rosewood"
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .TrackPointerDown { id: "otomo", ix: 1u64, kind: 1u64, y: 10.0 }, mut cmds) }
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .TrackPointerMove { y: 80.0 }, mut cmds) }
+    assert s.track_press_dragging
+    assert s.playlist_drag_active
+    assert s.playlist_drag_ix == 1u64
+    assert s.playlist_drag_dy == 70.0
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .TrackPointerUp { y: 80.0 }, mut cmds) }
+    assert s.track_press_id.is_empty()
+    assert !s.track_press_dragging
 }

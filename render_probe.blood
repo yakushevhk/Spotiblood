@@ -1,0 +1,128 @@
+/// Minimal reproducible Linux redraw-floor probe for Spotiblood performance evidence.
+/// It intentionally uses only the public Blood UI shell, without patching Blood itself.
+namespace spotiblood.render_probe
+
+@derive(Copy) pub enum ProbeMsg { Tick }
+
+pub struct ProbeState {
+    pub ticks: u64 = 0u64
+    pub mode: str = "tick"
+}
+
+pub fn probe_shell(s: ProbeState, mut sh: ui.app.Shell<ui.app.Main, ProbeMsg>) {
+    let spec = ui.app.WindowSpec.standard(1240.0, 800.0)
+    spec.theme = ui.tokens.Theme.Dark
+    spec.motion = ui.MotionPref.Full
+    sh.window_with(ui.app.MAIN, "Blood redraw probe", spec)
+    if s.mode != "static" { sh.every("probe-tick", std.time.seconds(1), .Tick) }
+}
+
+pub fn probe_draw(_win: ui.app.Main, s: ProbeState, mut v: ui.View<ProbeMsg>) {
+    let bg = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x0b0d0fu32, 1.0)) })
+    v.col("root", ui.Box { style: bg, w: .Fill, h: .Fill, pad: ui.Insets.all(28.0), gap: 18.0 }) { mut v =>
+        if s.mode != "blank" {
+            let title = v.style(ui.Style { color: .Some(ui.Color.from_rgb(0xf1f4eeu32, 1.0)), font: ui.Font.sized(24.0, ui.FACE_BOLD) })
+            v.text("title", "Blood redraw probe ${s.ticks}", title)
+            v.row("bars", ui.Box { h: .Fixed(40.0), align: .End, gap: 4.0 }) { mut v =>
+                for i in 0..18u64 {
+                    let h = 8.0 + ((s.ticks + i * 7u64) % 24u64).to_f32()
+                    let bar = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x1ed760u32, 0.75)), radius: 2.0 })
+                    v.rect("bar${i}", ui.Box { style: bar, w: .Fixed(8.0), h: .Fixed(h) })
+                }
+            }
+            let detail = v.style(ui.Style { color: .Some(ui.Color.from_rgb(0xa6b0a8u32, 1.0)), font: ui.Font.sized(13.0, ui.FACE_REGULAR) })
+            v.text("detail", "1240×800, one timer-driven model change per second, software-rendered Linux host", detail)
+            if s.mode == "text" || s.mode == "cards" {
+                v.col("texts", ui.Box { gap: 3.0 }) { mut v =>
+                    for i in 0..40u64 {
+                        v.text("line${i}", "Synthetic probe row ${i} — readable text and metadata", detail)
+                    }
+                }
+            }
+            if s.mode == "scroll" || s.mode == "scrollfew" || s.mode == "scrollempty" {
+                v.scroll("probe-scroll", ui.Box { w: .Fill, h: .Fixed(500.0) }) { mut v =>
+                    v.col("scroll-inner", ui.Box { gap: 8.0 }) { mut v =>
+                        for i in 0..(if s.mode == "scroll" { 80u64 } else if s.mode == "scrollfew" { 6u64 } else { 0u64 }) {
+                            let card = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x121417u32, 1.0)), radius: 10.0, border_w: 1.0, border: .Some(ui.Color.from_rgb(0x22262bu32, 1.0)), pad: ui.Insets.all(12.0) })
+                            v.row("scroll-card${i}", ui.Box { style: card, w: .Fill, h: .Fixed(88.0), gap: 10.0, align: .Center }) { mut v =>
+                                let art = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x6f54c9u32 + (i * 2701u64).to_u32(), 1.0)), radius: 7.0 })
+                                v.rect("art", ui.Box { style: art, w: .Fixed(60.0), h: .Fixed(60.0) })
+                                v.text("title", "Offscreen probe card ${i}", detail)
+                            }
+                        }
+                    }
+                }
+            }
+            if s.mode == "roundfew" || s.mode == "squarefew" {
+                v.col("plain-inner", ui.Box { gap: 8.0 }) { mut v =>
+                    for i in 0..6u64 {
+                        let rounded = s.mode == "roundfew"
+                        let card = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x121417u32, 1.0)), radius: if rounded { 10.0 } else { 0.0 }, border_w: 1.0, border: .Some(ui.Color.from_rgb(0x22262bu32, 1.0)), pad: ui.Insets.all(12.0) })
+                        v.row("plain-card${i}", ui.Box { style: card, w: .Fill, h: .Fixed(88.0), gap: 10.0, align: .Center }) { mut v =>
+                            let art = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x6f54c9u32 + (i * 2701u64).to_u32(), 1.0)), radius: if rounded { 7.0 } else { 0.0 } })
+                            v.rect("art", ui.Box { style: art, w: .Fixed(60.0), h: .Fixed(60.0) })
+                            v.text("title", "Unclipped probe card ${i}", detail)
+                        }
+                    }
+                }
+            }
+            if s.mode == "clipfew" {
+                let clip = v.style(ui.Style { clip_children: true })
+                v.row("clip", ui.Box { style: clip, w: .Fill, h: .Fixed(500.0) }) { mut v =>
+                    v.col("clip-inner", ui.Box { gap: 8.0 }) { mut v =>
+                        for i in 0..6u64 {
+                            let card = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x121417u32, 1.0)), radius: 10.0, border_w: 1.0, border: .Some(ui.Color.from_rgb(0x22262bu32, 1.0)), pad: ui.Insets.all(12.0) })
+                            v.row("clip-card${i}", ui.Box { style: card, w: .Fill, h: .Fixed(88.0), gap: 10.0, align: .Center }) { mut v =>
+                                let art = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x6f54c9u32 + (i * 2701u64).to_u32(), 1.0)), radius: 7.0 })
+                                v.rect("art", ui.Box { style: art, w: .Fixed(60.0), h: .Fixed(60.0) })
+                                v.text("title", "Clipped probe card ${i}", detail)
+                            }
+                        }
+                    }
+                }
+            }
+            if s.mode == "cards" {
+                v.row("tiles", ui.Box { gap: 10.0, h: .Fixed(120.0) }) { mut v =>
+                    for i in 0..6u64 {
+                        let tile = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x181b1fu32, 1.0)), radius: 8.0, border_w: 1.0, border: .Some(ui.Color.from_rgb(0x272c33u32, 1.0)), pad: ui.Insets.all(10.0) })
+                        v.row("tile${i}", ui.Box { style: tile, w: .Fixed(300.0), h: .Fixed(60.0), gap: 10.0, align: .Center }) { mut v =>
+                            let cover = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x6f54c9u32 + (i * 1701u64).to_u32(), 1.0)), radius: 4.0 })
+                            v.rect("cover", ui.Box { style: cover, w: .Fixed(42.0), h: .Fixed(42.0) })
+                            v.text("label", "Synthetic tile ${i}", detail)
+                        }
+                    }
+                }
+                v.row("shelf", ui.Box { gap: 7.0, h: .Fixed(229.0) }) { mut v =>
+                    for i in 0..6u64 {
+                        let card = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x121417u32, 1.0)), radius: 10.0, border_w: 1.0, border: .Some(ui.Color.from_rgb(0x22262bu32, 1.0)), pad: ui.Insets.all(12.0) })
+                        v.col("card${i}", ui.Box { style: card, w: .Fixed(172.0), h: .Fixed(229.0), gap: 9.0 }) { mut v =>
+                            let art = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x6f54c9u32 + (i * 2701u64).to_u32(), 1.0)), radius: 7.0 })
+                            v.rect("art", ui.Box { style: art, w: .Fixed(148.0), h: .Fixed(148.0) })
+                            v.text("title", "Playlist card ${i}", detail)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn probe_on(mut s: ProbeState, move msg: ProbeMsg, mut _cmds: ui.Cmds<ProbeMsg>) needs { ui.WindowHost } {
+    match msg { .Tick => s.ticks += 1u64 }
+}
+
+pub fn probe_mode() -> str needs { std.sys.Env } {
+    let args = std.os.args()
+    if args.len() > 0u64 { return args[0].clone() }
+    "tick"
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Env.Snapshot, ui.WindowHost } {
+        let runner = ui.app.Runner.open<ui.app.Main, ProbeMsg>()
+        defer runner.close()
+        let state = ProbeState { mode: probe_mode() }
+        while runner.next(mut state, probe_shell, probe_draw, probe_on) { }
+        0u8
+    }
+}
