@@ -1653,6 +1653,7 @@ pub fn main_content(s: AppState, mut v: ui.View<Msg>) {
                 if is_error || s.busy { tiny_button(mut v, zoom, "retry", tt(s.russian, "retry"), false, .Retry) }
             }
         }
+        batch_actions_row(s, mut v)
         match s.page {
             .Home => home_page(s, mut v)
             .Search => search_page(s, mut v)
@@ -1665,6 +1666,23 @@ pub fn main_content(s: AppState, mut v: ui.View<Msg>) {
             .Artist => artist_page(s, mut v)
             .Show => show_page(s, mut v)
         }
+    }
+}
+
+
+pub fn batch_actions_row(s: AppState, mut v: ui.View<Msg>) {
+    let zoom = look_of(s)
+    if s.selected_tracks.len() == 0u64 { return }
+    let row_st = v.style(ui.Style { bg: .Some(panel_black(zoom)), pad: ui.Insets.xy(12.0, 7.0), border_w: 1.0, border: .Some(panel_line(zoom)) })
+    v.row("batch-actions", ui.Box { style: row_st, h: .Fixed(45.0), align: .Center, gap: 7.0 }) { mut v =>
+        let sel_st = font_style(mut v, zoom, 11.0, ui.FACE_SEMIBOLD, text_dim(zoom))
+        v.text("sel-count", if s.russian { "Выбрано: ${s.selected_tracks.len()}" } else { "Selected: ${s.selected_tracks.len()}" }, sel_st)
+        tiny_button(mut v, zoom, "batch-like", tt(s.russian, "like-selected"), false, .BatchLikeSelected)
+        if selected_playlist_editable(s) {
+            tiny_button(mut v, zoom, "batch-pl-add", if s.russian { "+ Плейлист" } else { "+ Playlist" }, false, .BatchPlaylistAddSelected)
+            tiny_button(mut v, zoom, "batch-pl-remove", if s.russian { "− Плейлист" } else { "− Playlist" }, false, .BatchPlaylistRemoveSelected)
+        }
+        tiny_button(mut v, zoom, "batch-clear", tt(s.russian, "clear-selection"), false, .BatchClearSelection)
     }
 }
 
@@ -1684,18 +1702,6 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
         v.row("queue-tabs", ui.Box { gap: 7.0 }) { mut v =>
             tiny_button(mut v, zoom, "queue-tab", tt(s.russian, "queue"), s.queue_tab == 0u64, .SetQueueTab { tab: 0u64 })
             tiny_button(mut v, zoom, "recent-tab", tt(s.russian, "recently-played"), s.queue_tab == 1u64, .SetQueueTab { tab: 1u64 })
-        }
-        if s.selected_tracks.len() > 0u64 {
-            v.row("batch-actions", ui.Box { gap: 7.0 }) { mut v =>
-                tiny_button(mut v, zoom, "batch-like", tt(s.russian, "like-selected"), false, .BatchLikeSelected)
-                if selected_playlist_editable(s) {
-                    tiny_button(mut v, zoom, "batch-pl-add", if s.russian { "+ Плейлист" } else { "+ Playlist" }, false, .BatchPlaylistAddSelected)
-                    tiny_button(mut v, zoom, "batch-pl-remove", if s.russian { "− Плейлист" } else { "− Playlist" }, false, .BatchPlaylistRemoveSelected)
-                }
-                tiny_button(mut v, zoom, "batch-clear", tt(s.russian, "clear-selection"), false, .BatchClearSelection)
-                let sel_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
-                v.text("sel-count", if s.russian { "Выбрано: ${s.selected_tracks.len()}" } else { "Selected: ${s.selected_tracks.len()}" }, sel_st)
-            }
         }
         if s.queue_tab == 0u64 && s.playback.track is .Some(current) {
             let small_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
