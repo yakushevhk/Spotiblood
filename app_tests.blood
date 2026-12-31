@@ -258,3 +258,25 @@ test "current artist and album shortcuts resolve fixture routes" {
         assert album_state.selected_album == "fragments"
     }
 }
+
+test "batch playlist add and remove mutate the selected local playlist once per track" {
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } {
+        let s = default_state(0u64)
+        s.playlists.push(Playlist { id: "local-test", uri: "spotifast:local:test", name: "Batch", owner: "You", owner_id: "demo-owner" })
+        s.offline_playlists.push(OfflinePlaylist { id: "local-test", tracks: [] })
+        s.selected_playlist = "local-test"
+        s.selected_tracks = ["shadows", "tides"]
+        let msg = Msg.BatchPlaylistAddSelected
+        let cmds = ui.Cmds<Msg>.new()
+        on(mut s, move msg, mut cmds)
+        assert offline_playlist_rows(s, "local-test").len() == 2u64
+        let again = Msg.BatchPlaylistAddSelected
+        let cmds2 = ui.Cmds<Msg>.new()
+        on(mut s, move again, mut cmds2)
+        assert offline_playlist_rows(s, "local-test").len() == 2u64
+        let remove = Msg.BatchPlaylistRemoveSelected
+        let cmds3 = ui.Cmds<Msg>.new()
+        on(mut s, move remove, mut cmds3)
+        assert offline_playlist_rows(s, "local-test").len() == 0u64
+    }
+}

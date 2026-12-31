@@ -51,6 +51,8 @@ pub enum Msg {
     ToggleTrackSelected { id: str }
     BatchQueueSelected
     BatchLikeSelected
+    BatchPlaylistAddSelected
+    BatchPlaylistRemoveSelected
     BatchClearSelection
     CycleLibraryTab
     CycleLibrarySort
@@ -1446,6 +1448,10 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
         if s.selected_tracks.len() > 0u64 {
             v.row("batch-actions", ui.Box { gap: 7.0 }) { mut v =>
                 tiny_button(mut v, zoom, "batch-like", tt(s.russian, "like-selected"), false, .BatchLikeSelected)
+                if selected_playlist_editable(s) {
+                    tiny_button(mut v, zoom, "batch-pl-add", if s.russian { "+ Плейлист" } else { "+ Playlist" }, false, .BatchPlaylistAddSelected)
+                    tiny_button(mut v, zoom, "batch-pl-remove", if s.russian { "− Плейлист" } else { "− Playlist" }, false, .BatchPlaylistRemoveSelected)
+                }
                 tiny_button(mut v, zoom, "batch-clear", tt(s.russian, "clear-selection"), false, .BatchClearSelection)
                 let sel_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("sel-count", if s.russian { "Выбрано: ${s.selected_tracks.len()}" } else { "Selected: ${s.selected_tracks.len()}" }, sel_st)
@@ -2377,7 +2383,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             } else if !s.signed_in && selected_playlist_editable(s) {
                 if find_track_any(s, id) is .Some(track) {
                     let playlist_id = s.selected_playlist.clone()
-                    ensure_offline_playlist(mut s, playlist_id.clone())
+                    ensure_offline_playlist(mut s, playlist_id)
                     if offline_playlist_index(s, playlist_id) is .Some(pix) {
                         let duplicate = false
                         for existing in s.offline_playlists[pix].tracks { if existing.id == track.id { duplicate = true } }
@@ -2775,6 +2781,58 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Like { id: id.clone(), liked: true }) }
             }
             s.status = if s.russian { "Отмечено как любимое: ${changed}" } else { "Liked ${changed} selected tracks" }
+        }
+        .BatchPlaylistAddSelected => {
+            let added = 0u64
+            let skipped = 0u64
+            if selected_playlist_editable(s) {
+                let playlist_id = s.selected_playlist.clone()
+                ensure_offline_playlist(mut s, playlist_id)
+                if offline_playlist_index(s, playlist_id) is .Some(pix) {
+                    for id in s.selected_tracks {
+                        if find_track_any(s, id) is .Some(track) {
+                            let duplicate = false
+                            for existing in s.offline_playlists[pix].tracks { if existing.id == track.id { duplicate = true } }
+                            if duplicate {
+                                skipped += 1u64
+                            } else {
+                                s.offline_playlists[pix].tracks.push(track.clone())
+                                added += 1u64
+                                if s.bridge != 0u64 && s.signed_in {
+                                    let uri = track_uri_any(s, track.id)
+                                    if !uri.is_empty() { let _ = push_command(s.bridge, .PlaylistAdd { playlist_id: playlist_id.clone(), uri }) }
+                                }
+                            }
+                        }
+                    }
+                    for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
+                    if added > 0u64 { mark_library_dirty(mut s) }
+                }
+            }
+            s.status = if s.russian { "Добавлено в плейлист: ${added}; пропущено: ${skipped}" } else { "Added ${added} selected tracks to playlist; skipped ${skipped}" }
+        }
+        .BatchPlaylistRemoveSelected => {
+            let removed = 0u64
+            if selected_playlist_editable(s) && offline_playlist_index(s, s.selected_playlist) is .Some(pix) {
+                for id in s.selected_tracks {
+                    let hit = 0u64
+                    let found = false
+                    for i in 0..s.offline_playlists[pix].tracks.len() {
+                        if !found && s.offline_playlists[pix].tracks[i].id == id { hit = i; found = true }
+                    }
+                    if found && try { let _removed = s.offline_playlists[pix].tracks.remove(hit)?; true } catch { _err => false } {
+                        removed += 1u64
+                        if s.bridge != 0u64 && s.signed_in {
+                            let uri = track_uri_any(s, id)
+                            if !uri.is_empty() { let _ = push_command(s.bridge, .PlaylistRemove { playlist_id: s.selected_playlist.clone(), uri }) }
+                        }
+                    }
+                }
+                let playlist_id = s.selected_playlist.clone()
+                for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
+                if removed > 0u64 { mark_library_dirty(mut s) }
+            }
+            s.status = if s.russian { "Удалено из плейлиста: ${removed}" } else { "Removed ${removed} selected tracks from playlist" }
         }
         .BatchClearSelection => {
             s.selected_tracks.clear()
