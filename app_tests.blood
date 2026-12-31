@@ -376,3 +376,19 @@ test "queue tab selection round trips through ui preferences" {
     let decoded = std.json.decode<UiPrefs>(std.json.encode<UiPrefs>(prefs))?
     assert decoded.queue_tab == 1u64
 }
+
+test "sidebar order codec preserves the upstream six navigation destinations" {
+    let items = sidebar_order_decode(0u64)
+    assert items.len() == 6u64
+    assert items[0] == 0u64 && items[1] == 1u64 && items[5] == 5u64
+    assert sidebar_item_page(2u64) is .Library
+}
+
+test "sidebar order moves persist as a bounded permutation code" {
+    let moved = sidebar_order_move(0u64, 1u64, true)
+    let items = sidebar_order_decode(moved)
+    assert items[0] == 1u64 && items[1] == 0u64
+    assert sidebar_order_move(moved, 1u64, true) == moved
+    let prefs = std.json.decode<UiPrefs>(std.json.encode<UiPrefs>(UiPrefs { sidebar_order: moved }))?
+    assert prefs.sidebar_order == moved
+}

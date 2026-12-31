@@ -99,6 +99,7 @@ pub enum Msg {
     ToggleAutostart
     Tick
     WindowChange { info: ui.WindowInfo }
+    SidebarMove { item: u64, up: bool }
     Noop
 }
 
@@ -138,6 +139,7 @@ pub struct UiPrefs {
     pub sidebar_hidden: bool = false
     pub queue_hidden: bool = true
     pub queue_tab: u64 = 0
+    pub sidebar_order: u64 = 0
     pub autoplay: bool = true
     pub gapless: bool = false
     pub normalize_volume: bool = false
@@ -231,6 +233,7 @@ pub struct AppState {
     pub sidebar_hidden: bool = false
     pub queue_hidden: bool = true
     pub queue_tab: u64 = 0
+    pub sidebar_order: u64 = 0
     pub shortcut_help: bool = false
     pub palette_open: bool = false
     pub palette_query: ui.TextField = ui.TextField {}
@@ -392,6 +395,7 @@ pub fn save_ui_prefs(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.
         sidebar_hidden: s.sidebar_hidden
         queue_hidden: s.queue_hidden
         queue_tab: s.queue_tab
+        sidebar_order: s.sidebar_order
         autoplay: s.autoplay
         gapless: s.gapless
         normalize_volume: s.normalize_volume
@@ -411,6 +415,7 @@ pub fn apply_ui_prefs(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
         s.sidebar_hidden = prefs.sidebar_hidden
         s.queue_hidden = prefs.queue_hidden
         s.queue_tab = if prefs.queue_tab <= 1u64 { prefs.queue_tab } else { 0u64 }
+        s.sidebar_order = prefs.sidebar_order
         s.autoplay = prefs.autoplay
         s.gapless = prefs.gapless
         s.normalize_volume = prefs.normalize_volume
@@ -1338,6 +1343,20 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                     tiny_button(mut v, zoom, "shortcuts", tt(s.russian, "shortcut-help"), s.shortcut_help, .ToggleShortcutHelp)
                     tiny_button(mut v, zoom, "palette", tt(s.russian, "command-palette"), s.palette_open, .ToggleCommandPalette)
                 }
+                v.col("sidebar-order", ui.Box { gap: 5.0 }) { mut v =>
+                    let order_head_st = font_style(mut v, zoom, 11.5, ui.FACE_BOLD, text_dim(zoom))
+                    v.text("sidebar-order-head", if s.russian { "Порядок панели" } else { "Sidebar order" }, order_head_st)
+                    for pos in 0u64..6u64 {
+                        let ordered = sidebar_order_decode(s.sidebar_order)
+                        let item = ordered[pos]
+                        v.row("sidebar-order-row${pos}", ui.Box { align: .Center, gap: 7.0 }) { mut v =>
+                            let item_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_main(zoom))
+                            v.text_box("label", sidebar_item_label(item, s.russian), .Fixed(112.0), .Fixed(scaled_height(zoom, 20.0)), item_st)
+                            tiny_button(mut v, zoom, "up", "↑", pos == 0u64, .SidebarMove { item, up: true })
+                            tiny_button(mut v, zoom, "down", "↓", pos == 5u64, .SidebarMove { item, up: false })
+                        }
+                    }
+                }
                 let body_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("zoom-note", tt(s.russian, "font-zoom-currently-scales-newly-composed-interf"), body_st)
             }
@@ -1401,6 +1420,103 @@ pub fn lyrics_page(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn sidebar_order_default() -> u64 {
+    let code = 0u64
+    let place = 1u64
+    for i in 0u64..6u64 {
+        code += i * place
+        place *= 6u64
+    }
+    code
+}
+
+pub fn sidebar_order_encode(items: [u64]) -> u64 {
+    let code = 0u64
+    let place = 1u64
+    for item in items {
+        code += item * place
+        place *= 6u64
+    }
+    code
+}
+
+pub fn sidebar_order_decode(code: u64) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let rest = code
+    for _i in 0u64..6u64 {
+        out.push(rest % 6u64)
+        rest /= 6u64
+    }
+    let seen: Vec<u64> = []
+    for item in out {
+        if item >= 6u64 || seen.contains(item) { return sidebar_order_decode(sidebar_order_default()) }
+        seen.push(item)
+    }
+    out
+}
+
+pub fn sidebar_order_move(code: u64, item: u64, up: bool) -> u64 {
+    let items = sidebar_order_decode(code)
+    let at = 0u64
+    let found = false
+    for i in 0..items.len() {
+        if items[i] == item { at = i; found = true }
+    }
+    if !found { return code }
+    if up && at == 0u64 { return code }
+    if !up && at + 1u64 >= items.len() { return code }
+    let dest = if up { at - 1u64 } else { at + 1u64 }
+    let moving = try { items.remove(at)? } catch { _err => return code }
+    if try { items.insert(dest, move moving)?; true } catch { _err => false } {
+        return sidebar_order_encode(items.view_of())
+    }
+    code
+}
+
+pub fn sidebar_item_label(item: u64, russian: bool) -> str {
+    match item {
+        0u64 => tt(russian, "home"),
+        1u64 => tt(russian, "search"),
+        2u64 => tt(russian, "your-library"),
+        3u64 => tt(russian, "lyrics"),
+        4u64 => tt(russian, "devices"),
+        _ => tt(russian, "settings"),
+    }
+}
+
+pub fn sidebar_item_page(item: u64) -> Page {
+    match item {
+        0u64 => .Home,
+        1u64 => .Search,
+        2u64 => .Library,
+        3u64 => .Lyrics,
+        4u64 => .Devices,
+        _ => .Settings,
+    }
+}
+
+pub fn sidebar_item_active(s: AppState, item: u64) -> bool {
+    match item {
+        0u64 => s.page is .Home,
+        1u64 => s.page is .Search,
+        2u64 => s.page is .Library,
+        3u64 => s.page is .Lyrics,
+        4u64 => s.page is .Devices,
+        _ => s.page is .Settings,
+    }
+}
+
+pub fn sidebar_item_compact_label(item: u64) -> str {
+    match item {
+        0u64 => "H",
+        1u64 => "S",
+        2u64 => "L",
+        3u64 => "R",
+        4u64 => "D",
+        _ => "G",
+    }
+}
+
 pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     let narrow = v.width() < 700.0
@@ -1415,18 +1531,10 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
             }
         }
         v.col("nav", ui.Box { gap: 4.0 }) { mut v =>
-            nav_button(mut v, zoom, "home", if narrow { "H" } else { tt(s.russian, "home") }, s.page is .Home, .Nav { page: .Home })
-            v.describe_label("Home")
-            nav_button(mut v, zoom, "search", if narrow { "S" } else { tt(s.russian, "search") }, s.page is .Search, .Nav { page: .Search })
-            v.describe_label(tt(s.russian, "search"))
-            nav_button(mut v, zoom, "library", if narrow { "L" } else { tt(s.russian, "your-library") }, s.page is .Library, .Nav { page: .Library })
-            v.describe_label("Your Library")
-            nav_button(mut v, zoom, "lyrics", if narrow { "R" } else { tt(s.russian, "lyrics") }, s.page is .Lyrics, .Nav { page: .Lyrics })
-            v.describe_label("Lyrics")
-            nav_button(mut v, zoom, "devices", if narrow { "D" } else { tt(s.russian, "devices") }, s.page is .Devices, .Nav { page: .Devices })
-            v.describe_label("Devices")
-            nav_button(mut v, zoom, "settings", if narrow { "G" } else { tt(s.russian, "settings") }, s.page is .Settings, .Nav { page: .Settings })
-            v.describe_label("Settings")
+            for item in sidebar_order_decode(s.sidebar_order) {
+                nav_button(mut v, zoom, "item${item}", if narrow { sidebar_item_compact_label(item) } else { sidebar_item_label(item, s.russian) }, sidebar_item_active(s, item), .Nav { page: sidebar_item_page(item) })
+                v.describe_label(sidebar_item_label(item, s.russian))
+            }
         }
         if !narrow {
             let head_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
@@ -2369,7 +2477,7 @@ pub fn clamp_volume(x: f32) -> u64 {
 
 pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
     if !(msg is .Tick) && !(msg is .WindowChange) { s.chrome_revision += 1u64 }
-    let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .SetQueueTab || msg is .CycleAccent
+    let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .SetQueueTab || msg is .CycleAccent || msg is .SidebarMove
     match msg {
         .Quit => {
             cmds.quit()
@@ -2862,6 +2970,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .ToggleQueuePanel => {
             s.queue_hidden = !s.queue_hidden
             s.palette_open = false
+        }
+        .SidebarMove { item, up } => {
+            s.sidebar_order = sidebar_order_move(s.sidebar_order, item, up)
         }
         .ToggleSidebar => {
             s.sidebar_hidden = !s.sidebar_hidden
