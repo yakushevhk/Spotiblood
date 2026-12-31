@@ -1834,7 +1834,7 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn palette_field_id() -> ui.Id {
-    ui.key("root").child("command-palette").child("position").child("center").child("card").child("palette-field")
+    ui.key("command-palette").child("position").child("center").child("card").child("palette-field")
 }
 
 pub fn palette_rows(russian: bool) -> Vec<(str, str, u64)> {

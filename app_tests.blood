@@ -343,5 +343,5 @@ test "command palette filtering exposes theme and library actions in stable orde
 }
 
 test "command palette focus id matches its nested mounted field path" {
-    assert palette_field_id() == ui.key("root").child("command-palette").child("position").child("center").child("card").child("palette-field")
+    assert palette_field_id() == ui.key("command-palette").child("position").child("center").child("card").child("palette-field")
 }
