@@ -32,6 +32,7 @@ pub enum Msg {
     CloseTrackMenu
     ToggleSidebar
     ToggleQueuePanel
+    SetQueueTab { tab: u64 }
     ToggleShortcutHelp
     ToggleCommandPalette
     PaletteChange { change: ui.FieldChange }
@@ -127,6 +128,7 @@ pub struct UiPrefs {
     pub accent_choice: u64 = 0
     pub sidebar_hidden: bool = false
     pub queue_hidden: bool = false
+    pub queue_tab: u64 = 0
     pub autoplay: bool = true
     pub gapless: bool = false
     pub normalize_volume: bool = false
@@ -202,6 +204,7 @@ pub struct AppState {
     pub font_zoom: f32 = 1.0
     pub sidebar_hidden: bool = false
     pub queue_hidden: bool = false
+    pub queue_tab: u64 = 0
     pub shortcut_help: bool = false
     pub palette_open: bool = false
     pub palette_query: ui.TextField = ui.TextField {}
@@ -1445,6 +1448,10 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let count_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
             v.text("count", if s.russian { "Треков: ${s.queue.len()}" } else { "${s.queue.len()} tracks" }, count_st)
         }
+        v.row("queue-tabs", ui.Box { gap: 7.0 }) { mut v =>
+            tiny_button(mut v, zoom, "queue-tab", tt(s.russian, "queue"), s.queue_tab == 0u64, .SetQueueTab { tab: 0u64 })
+            tiny_button(mut v, zoom, "recent-tab", tt(s.russian, "recently-played"), s.queue_tab == 1u64, .SetQueueTab { tab: 1u64 })
+        }
         if s.selected_tracks.len() > 0u64 {
             v.row("batch-actions", ui.Box { gap: 7.0 }) { mut v =>
                 tiny_button(mut v, zoom, "batch-like", tt(s.russian, "like-selected"), false, .BatchLikeSelected)
@@ -1457,13 +1464,15 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 v.text("sel-count", if s.russian { "Выбрано: ${s.selected_tracks.len()}" } else { "Selected: ${s.selected_tracks.len()}" }, sel_st)
             }
         }
-        if s.playback.track is .Some(current) {
+        if s.queue_tab == 0u64 && s.playback.track is .Some(current) {
             let small_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
             v.text("now-label", tt(s.russian, "now-playing"), small_st)
             track_row(mut v, zoom, current, 99999u64, s.playback, true, s.covers.view_of())
         }
-        let next_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
-        v.text("next-label", tt(s.russian, "next-up"), next_st)
+        if s.queue_tab == 0u64 {
+            let next_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
+            v.text("next-label", tt(s.russian, "next-up"), next_st)
+        }
         v.scroll("entries", ui.Box.fill()) { mut v =>
             v.col("items", ui.Box { gap: 3.0 }) { mut v =>
                 let current_id = if s.playback.track is .Some(current) { current.id } else { "" }
@@ -1479,7 +1488,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 let last_source = ""
                 for i in 0..s.queue.len() {
                     let ix = (start + i) % s.queue.len()
-                    if s.queue[ix].id != current_id {
+                    if s.queue_tab == 0u64 && s.queue[ix].id != current_id {
                         let source = queue_source_at(s, ix)
                         if source != last_source {
                             let source_st = font_style(mut v, zoom, 10.5, ui.FACE_BOLD, text_dim(zoom))
@@ -1489,16 +1498,20 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                         track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of())
                     }
                 }
-                if s.queue_history.len() > 0u64 {
+                if s.queue_history.len() > 0u64 && (s.queue_tab == 1u64 || s.queue_tab == 0u64) {
                     let hist_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
                     v.text("history-label", tt(s.russian, "recently-played"), hist_st)
                     let shown = 0u64
                     let pos = s.queue_history.len()
-                    while pos > 0u64 && shown < 4u64 {
+                    while pos > 0u64 && shown < (if s.queue_tab == 1u64 { 50u64 } else { 4u64 }) {
                         pos -= 1u64
                         track_row(mut v, zoom, s.queue_history[pos], 20000u64 + pos, s.playback, true, s.covers.view_of())
                         shown += 1u64
                     }
+                }
+                if s.queue_tab == 1u64 && s.queue_history.len() == 0u64 {
+                    let empty_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
+                    v.text("empty-recent", if s.russian { "История пока пуста" } else { "No recently played tracks yet" }, empty_st)
                 }
                 let device_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("device-source", if s.russian { "Устройство: ${s.playback.device_name}" } else { "Device: ${s.playback.device_name}" }, device_st)
@@ -2690,6 +2703,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.track_menu_id = id.clone()
             s.menu_x = x
             s.menu_y = y
+        }
+        .SetQueueTab { tab } => {
+            if tab < 2u64 { s.queue_tab = tab }
         }
         .ToggleQueuePanel => {
             s.queue_hidden = !s.queue_hidden

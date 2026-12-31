@@ -280,3 +280,17 @@ test "batch playlist add and remove mutate the selected local playlist once per 
         assert offline_playlist_rows(s, "local-test").len() == 0u64
     }
 }
+
+test "queue tab state accepts queue and recent indices only" {
+    let s = default_state(0u64)
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } {
+        let recent = Msg.SetQueueTab { tab: 1u64 }
+        on(mut s, move recent, mut cmds)
+        assert s.queue_tab == 1u64
+        let invalid = Msg.SetQueueTab { tab: 9u64 }
+        let cmds2 = ui.Cmds<Msg>.new()
+        on(mut s, move invalid, mut cmds2)
+        assert s.queue_tab == 1u64
+    }
+}
