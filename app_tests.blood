@@ -294,3 +294,10 @@ test "queue tab state accepts queue and recent indices only" {
         assert s.queue_tab == 1u64
     }
 }
+
+test "font zoom scales reserved text box heights" {
+    let look = UiLook { zoom: 1.6, light: false, accent: 0x1ed760 }
+    assert scaled_height(look, 20.0) == 32.0
+    let compact = UiLook { zoom: 0.8, light: false, accent: 0x1ed760 }
+    assert scaled_height(compact, 20.0) == 16.0
+}

@@ -443,6 +443,10 @@ pub fn font_style(mut v: ui.View<Msg>, zoom: UiLook, size: f32, face: u8, color:
     v.style(ui.Style { font: ui.Font.sized(zoomed(size, zoom), face), color: .Some(color) })
 }
 
+pub fn scaled_height(zoom: UiLook, base: f32) -> f32 {
+    base * zoom.zoom
+}
+
 pub fn nav_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, active: bool, move msg: Msg) {
     let bg = if active { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.16) } else { ui.Color.clear() }
     let fg = if active { spotify_green(zoom) } else { text_dim(zoom) }
@@ -508,10 +512,10 @@ pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: 
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
         cover_rect(mut v, "cover", playlist.cover, 136.0, uploaded_cover(covers, playlist.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", playlist.name, .Fill, .Fixed(22.0), title_st)
+        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
         let detail = if playlist.description.is_empty() { "By ${playlist.owner}" } else { playlist.description }
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", detail, .Fill, .Fixed(32.0), muted_st)
+        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
     }
     v.on_click(.PlayPlaylist { id: playlist.id.clone() })
 }
@@ -528,9 +532,9 @@ pub fn album_card(mut v: ui.View<Msg>, zoom: UiLook, album: Album, ix: u64, cove
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
         cover_rect(mut v, "cover", album.cover, 136.0, uploaded_cover(covers, album.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", album.name, .Fill, .Fixed(22.0), title_st)
+        v.text_box("name", album.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", "${album.artists} • ${album.release_date}", .Fill, .Fixed(32.0), muted_st)
+        v.text_box("detail", "${album.artists} • ${album.release_date}", .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
     }
     v.on_click(.SelectAlbum { id: album.id.clone() })
 }
@@ -547,10 +551,10 @@ pub fn artist_card(mut v: ui.View<Msg>, zoom: UiLook, artist: Artist, ix: u64, c
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0, align: .Center }) { mut v =>
         cover_rect(mut v, "cover", artist.cover, 124.0, uploaded_cover(covers, artist.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", artist.name, .Fill, .Fixed(22.0), title_st)
+        v.text_box("name", artist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
         let detail = if artist.genres.is_empty() { "Artist" } else { artist.genres }
-        v.text_box("detail", detail, .Fill, .Fixed(32.0), muted_st)
+        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
     }
     v.on_click(.SelectArtist { id: artist.id.clone() })
 }
@@ -596,9 +600,9 @@ pub fn show_card(mut v: ui.View<Msg>, zoom: UiLook, show: PodcastShow, ix: u64, 
     v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
         cover_rect(mut v, "cover", show.cover, 136.0, uploaded_cover(covers, show.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", show.name, .Fill, .Fixed(22.0), title_st)
+        v.text_box("name", show.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", "${show.publisher} • ${show.episode_count} episodes", .Fill, .Fixed(32.0), muted_st)
+        v.text_box("detail", "${show.publisher} • ${show.episode_count} episodes", .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
     }
     v.on_click(.SelectShow { id: show.id.clone() })
 }
@@ -701,14 +705,14 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
         v.col("label", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
             let name_color = if is_current { spotify_green(zoom) } else { text_main(zoom) }
             let title_st = font_style(mut v, zoom, 13.5, ui.FACE_SEMIBOLD, name_color)
-            v.text_box("name", track.name, .Fill, .Fixed(20.0), title_st)
+            v.text_box("name", track.name, .Fill, .Fixed(scaled_height(zoom, 20.0)), title_st)
             let artist = if track.explicit { "E  ${track.artists}" } else { track.artists }
             let artist_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-            v.text_box("artist", artist, .Fill, .Fixed(18.0), artist_st)
+            v.text_box("artist", artist, .Fill, .Fixed(scaled_height(zoom, 18.0)), artist_st)
         }
         if !dense {
             let album_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-            v.text_box("album", track.album, .Fixed(210.0), .Fixed(20.0), album_st)
+            v.text_box("album", track.album, .Fixed(210.0), .Fixed(scaled_height(zoom, 20.0)), album_st)
         }
         if !dense {
             tiny_button(mut v, zoom, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
@@ -731,7 +735,7 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
             tiny_button(mut v, zoom, "like", liked_label, track.liked, .ToggleLike { id: track.id.clone() })
                 v.describe_label(if track.liked { "Remove from Liked Songs" } else { "Save to Liked Songs" })
             let time_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-            v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(20.0), time_st)
+            v.text_box("duration", format_ms(track.duration_ms), .Fixed(46.0), .Fixed(scaled_height(zoom, 20.0)), time_st)
         }
         tiny_button(mut v, zoom, "select", if selected { "☑" } else { "☐" }, selected, .ToggleTrackSelected { id: track.id.clone() })
         v.describe_label(if selected { "Remove from batch selection" } else { "Select for batch actions" })
@@ -768,9 +772,9 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                     v.spacer("left", .Fixed(x), .Fixed(1.0))
                     v.col("menu", ui.Box { w: .Fixed(310.0), h: .Hug, style: v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 14.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 9.0 }) { mut v =>
                         let title_st = font_style(mut v, zoom, 15.0, ui.FACE_BOLD, text_main(zoom))
-                        v.text_box("title", track.name, .Fill, .Fixed(22.0), title_st)
+                        v.text_box("title", track.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
                         let artist_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                        v.text_box("artist", track.artists, .Fill, .Fixed(18.0), artist_st)
+                        v.text_box("artist", track.artists, .Fill, .Fixed(scaled_height(zoom, 18.0)), artist_st)
                         tiny_button(mut v, zoom, "play", "Play", false, .PlayTrack { id: track.id.clone() })
                         tiny_button(mut v, zoom, "queue", "Add to queue", false, .QueueTrack { id: track.id.clone() })
                         tiny_button(mut v, zoom, "play-next", "Play next", false, .QueuePlayNext { id: track.id.clone() })
@@ -1119,7 +1123,7 @@ pub fn show_page(s: AppState, mut v: ui.View<Msg>) {
                     v.text("name", show.name, title_st)
                     let detail_st = font_style(mut v, zoom, 13.0, ui.FACE_REGULAR, text_dim(zoom))
                     v.text("detail", "${show.publisher} • ${show.episode_count} episodes", detail_st)
-                    if !show.description.is_empty() { v.text_box("description", show.description, .Fixed(620.0), .Fixed(42.0), detail_st) }
+                    if !show.description.is_empty() { v.text_box("description", show.description, .Fixed(620.0), .Fixed(scaled_height(zoom, 42.0)), detail_st) }
                     let saved = show_is_saved(s, show.id)
                     tiny_button(mut v, zoom, "saveshow", if saved { "Saved" } else { "Save" }, saved, .ToggleSaveShow { id: show.id.clone() })
                 }
@@ -1197,7 +1201,7 @@ pub fn devices_page(s: AppState, mut v: ui.View<Msg>) {
                 })
                 v.row_ix(i, ui.Box { style: st, h: .Fixed(62.0), align: .Center, gap: 12.0 }) { mut v =>
                     let icon_st = font_style(mut v, zoom, 20.0, ui.FACE_SEMIBOLD, if active { spotify_green(zoom) } else { text_dim(zoom) })
-                    v.text_box("icon", if device.kind.contains("Computer") { "◉" } else { "◌" }, .Fixed(30.0), .Fixed(28.0), icon_st)
+                    v.text_box("icon", if device.kind.contains("Computer") { "◉" } else { "◌" }, .Fixed(30.0), .Fixed(scaled_height(zoom, 28.0)), icon_st)
                     v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                         let name_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
                         v.text("name", device.name, name_st)
@@ -1225,7 +1229,7 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
             let box_st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 12.0, pad: ui.Insets.all(18.0), border_w: 1.0, border: .Some(panel_line(zoom)) })
             v.col("account", ui.Box { style: box_st, gap: 14.0 }) { mut v =>
                 let guide_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text_box("guide", "1. Create an app in Spotify's developer dashboard. 2. Add redirect URI http://127.0.0.1:8989/login and tick Web API. 3. Paste the 32-character client ID here. Spotify requires Premium for playback.", .Fill, .Fixed(52.0), guide_st)
+                v.text_box("guide", "1. Create an app in Spotify's developer dashboard. 2. Add redirect URI http://127.0.0.1:8989/login and tick Web API. 3. Paste the 32-character client ID here. Spotify requires Premium for playback.", .Fill, .Fixed(scaled_height(zoom, 52.0)), guide_st)
                 v.row("redirect-actions", ui.Box { gap: 10.0 }) { mut v =>
                     tiny_button(mut v, zoom, "copy-redirect", "Copy redirect URI", false, .CopyRedirectUri)
                 }
@@ -1325,7 +1329,7 @@ pub fn lyrics_page(s: AppState, mut v: ui.View<Msg>) {
                     for i in 0..lines.len() {
                         let is_active = active is .Some(ix) && ix == i
                         let line_st = font_style(mut v, zoom, if is_active { 22.0 } else { 18.0 }, if is_active { ui.FACE_BOLD } else { ui.FACE_REGULAR }, if is_active { spotify_green(zoom) } else { text_dim(zoom) })
-                        v.text_box("line${i}", if lines[i].text.is_empty() { " " } else { lines[i].text }, .Fill, .Fixed(if is_active { 34.0 } else { 28.0 }), line_st)
+                        v.text_box("line${i}", if lines[i].text.is_empty() { " " } else { lines[i].text }, .Fill, .Fixed(if is_active { scaled_height(zoom, 34.0) } else { scaled_height(zoom, 28.0) }), line_st)
                     }
                 }
             }
@@ -1559,9 +1563,9 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                     cover_rect(mut v, "cover", track.cover, 42.0, uploaded_cover(s.covers.view_of(), track.cover_url))
                     v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                         let title_st = font_style(mut v, zoom, 13.0, ui.FACE_SEMIBOLD, text_main(zoom))
-                        v.text_box("name", track.name, .Fill, .Fixed(19.0), title_st)
+                        v.text_box("name", track.name, .Fill, .Fixed(scaled_height(zoom, 19.0)), title_st)
                         let artist_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
-                        v.text_box("artist", track.artists, .Fill, .Fixed(17.0), artist_st)
+                        v.text_box("artist", track.artists, .Fill, .Fixed(scaled_height(zoom, 17.0)), artist_st)
                     }
                     tiny_button(mut v, zoom, "like", if track.liked { "♥" } else { "♡" }, track.liked, .ToggleLike { id: track.id.clone() })
                 } else {
@@ -1604,9 +1608,9 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 cover_rect(mut v, "cover", track.cover, 56.0, uploaded_cover(s.covers.view_of(), track.cover_url))
                 v.col("copy", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
                     let title_st = font_style(mut v, zoom, 13.0, ui.FACE_SEMIBOLD, text_main(zoom))
-                    v.text_box("name", track.name, .Fill, .Fixed(19.0), title_st)
+                    v.text_box("name", track.name, .Fill, .Fixed(scaled_height(zoom, 19.0)), title_st)
                     let artist_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text_box("artist", track.artists, .Fill, .Fixed(17.0), artist_st)
+                    v.text_box("artist", track.artists, .Fill, .Fixed(scaled_height(zoom, 17.0)), artist_st)
                 }
                 tiny_button(mut v, zoom, "like", if track.liked { "♥" } else { "♡" }, track.liked, .ToggleLike { id: track.id.clone() })
             } else {
@@ -1634,7 +1638,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
         v.row("right", ui.Box { w: .Fixed(if compact { 158.0 } else { 230.0 }), align: .Center, gap: 8.0 }) { mut v =>
             if !compact {
                 let device_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(20.0), device_st)
+                v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(scaled_height(zoom, 20.0)), device_st)
             }
             tiny_button(mut v, zoom, "vol-down", if s.playback.volume == 0u64 { "M" } else { if compact { "M" } else { tt(s.russian, "mute") } }, s.playback.volume == 0u64, .ToggleMute)
             ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: if compact { 68.0 } else { 92.0 } }, kit_theme(s), |x| .Volume { value: x })
@@ -1663,9 +1667,9 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                 if s.playback.track is .Some(track) {
                     cover_rect(mut v, "mini-cover", track.cover, cover_size, uploaded_cover(s.covers.view_of(), track.cover_url))
                     let title_st = font_style(mut v, zoom, 21.0, ui.FACE_BOLD, text_main(zoom))
-                    v.text_box("mini-title", track.name, .Fill, .Fixed(31.0), title_st)
+                    v.text_box("mini-title", track.name, .Fill, .Fixed(scaled_height(zoom, 31.0)), title_st)
                     let artist_st = font_style(mut v, zoom, 14.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text_box("mini-artist", track.artists, .Fill, .Fixed(23.0), artist_st)
+                    v.text_box("mini-artist", track.artists, .Fill, .Fixed(scaled_height(zoom, 23.0)), artist_st)
                     v.row("mini-actions", ui.Box { align: .Center, gap: 9.0 }) { mut v =>
                         tiny_button(mut v, zoom, "like", if track.liked { "♥ Liked" } else { "♡ Like" }, track.liked, .ToggleLike { id: track.id.clone() })
                         tiny_button(mut v, zoom, "copy", "Copy link", false, .CopyTrackLink { id: track.id.clone() })
@@ -1718,7 +1722,7 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     ui.kit.slider(mut v, "mini-volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: volume_w }, kit_theme(s), |x| .Volume { value: x })
                 }
                 let status_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text_box("mini-status", s.status, .Fill, .Fixed(18.0), status_st)
+                v.text_box("mini-status", s.status, .Fill, .Fixed(scaled_height(zoom, 18.0)), status_st)
             }
             v.space()
         }
