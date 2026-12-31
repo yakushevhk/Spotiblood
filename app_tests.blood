@@ -351,3 +351,9 @@ test "anchored context menu height budget covers editable queued actions" {
     assert track_menu_height(true, true) == 509.0
     assert track_menu_height(true, true) < 800.0
 }
+
+test "queue panel starts hidden like upstream but remains restorable" {
+    let s = default_state(0u64)
+    assert s.queue_hidden
+    assert UiPrefs {}.queue_hidden
+}

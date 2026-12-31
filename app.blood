@@ -136,7 +136,7 @@ pub struct UiPrefs {
     pub font_zoom: f32 = 1.0
     pub accent_choice: u64 = 0
     pub sidebar_hidden: bool = false
-    pub queue_hidden: bool = false
+    pub queue_hidden: bool = true
     pub queue_tab: u64 = 0
     pub autoplay: bool = true
     pub gapless: bool = false
@@ -229,7 +229,7 @@ pub struct AppState {
     pub russian: bool = false
     pub font_zoom: f32 = 1.0
     pub sidebar_hidden: bool = false
-    pub queue_hidden: bool = false
+    pub queue_hidden: bool = true
     pub queue_tab: u64 = 0
     pub shortcut_help: bool = false
     pub palette_open: bool = false
@@ -2133,6 +2133,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
 pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
     let spec = ui.app.WindowSpec.standard(1240.0, 800.0)
     spec.theme = if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
+    spec.motion = if s.window_focused { ui.MotionPref.Full } else { ui.MotionPref.Reduced }
     sh.window_with(ui.app.MAIN, "Spotiblood", spec)
     sh.on_change { w => .WindowChange { info: w } }
     let needs_tick = s.playback.playing || s.signed_in || s.busy
