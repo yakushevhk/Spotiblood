@@ -786,6 +786,8 @@ test "track menu offers removal only for rows belonging to the selected editable
     s.selected_playlist = "commute"
     s.offline_playlists.push(OfflinePlaylist { id: "commute", tracks: [s.tracks[0].clone(), s.tracks[1].clone()] })
     let rows = offline_playlist_rows(s, "commute")
+    assert !track_menu_removes_selected_playlist(s, rows[0].id)
+    s.page = .Playlist
     assert rows.len() == 2u64
     let present = rows[0].id.clone()
     assert track_menu_removes_selected_playlist(s, present)
@@ -802,6 +804,8 @@ test "track menu offers removal only for rows belonging to the selected editable
     for id in missing_targets { if id == track_menu_control_id("playlist") { saw_missing_remove = true } }
     assert !saw_missing_remove
     assert track_menu_height(false, false) + 39.0 == track_menu_height(true, false)
+    s.page = .Album
+    assert !track_menu_removes_selected_playlist(s, present)
 }
 
 test "queue virtual list capacity matches the rows actually present" {
