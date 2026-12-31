@@ -573,17 +573,17 @@ pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: 
         bg: .Some(panel_soft(zoom))
         radius: 13.0
         corners: .Squircle
-        pad: ui.Insets.all(14.0)
+        pad: ui.Insets.all(12.0)
         border_w: 1.0
         border: .Some(panel_line(zoom))
     })
-    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", playlist.cover, 136.0, uploaded_cover(covers, playlist.cover_url))
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
+        cover_rect(mut v, "cover", playlist.cover, 148.0, uploaded_cover(covers, playlist.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
         let detail = if playlist.description.is_empty() { "By ${playlist.owner}" } else { playlist.description }
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
+        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
     }
     v.on_click(.PlayPlaylist { id: playlist.id.clone() })
 }
@@ -593,16 +593,16 @@ pub fn album_card(mut v: ui.View<Msg>, zoom: UiLook, album: Album, ix: u64, cove
         bg: .Some(panel_soft(zoom))
         radius: 13.0
         corners: .Squircle
-        pad: ui.Insets.all(14.0)
+        pad: ui.Insets.all(12.0)
         border_w: 1.0
         border: .Some(panel_line(zoom))
     })
-    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", album.cover, 136.0, uploaded_cover(covers, album.cover_url))
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
+        cover_rect(mut v, "cover", album.cover, 148.0, uploaded_cover(covers, album.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", album.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+        v.text_box("name", album.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", "${album.artists} • ${album.release_date}", .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
+        v.text_box("detail", "${album.artists} • ${album.release_date}", .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
     }
     v.on_click(.SelectAlbum { id: album.id.clone() })
 }
@@ -612,29 +612,29 @@ pub fn artist_card(mut v: ui.View<Msg>, zoom: UiLook, artist: Artist, ix: u64, c
         bg: .Some(panel_soft(zoom))
         radius: 13.0
         corners: .Squircle
-        pad: ui.Insets.all(14.0)
+        pad: ui.Insets.all(12.0)
         border_w: 1.0
         border: .Some(panel_line(zoom))
     })
-    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0, align: .Center }) { mut v =>
-        cover_rect(mut v, "cover", artist.cover, 124.0, uploaded_cover(covers, artist.cover_url))
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0, align: .Center }) { mut v =>
+        cover_rect(mut v, "cover", artist.cover, 148.0, uploaded_cover(covers, artist.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", artist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+        v.text_box("name", artist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
         let detail = if artist.genres.is_empty() { "Artist" } else { artist.genres }
-        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
+        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
     }
     v.on_click(.SelectArtist { id: artist.id.clone() })
 }
 
 pub fn album_card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, albums: [Album], start: u64, end: u64, covers: [UploadedCover]) {
-    v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
+    v.row(key, ui.Box { gap: 7.0, h: .Fixed(229.0) }) { mut v =>
         for i in start..end { album_card(mut v, zoom, albums[i], i, covers) }
     }
 }
 
 pub fn artist_card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, artists: [Artist], start: u64, end: u64, covers: [UploadedCover]) {
-    v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
+    v.row(key, ui.Box { gap: 7.0, h: .Fixed(229.0) }) { mut v =>
         for i in start..end { artist_card(mut v, zoom, artists[i], i, covers) }
     }
 }
@@ -649,7 +649,7 @@ pub fn section_title(mut v: ui.View<Msg>, zoom: UiLook, title: str, detail: str)
 }
 
 pub fn card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, playlists: [Playlist], start: u64, end: u64, covers: [UploadedCover]) {
-    v.row(key, ui.Box { gap: 14.0, h: .Fixed(206.0) }) { mut v =>
+    v.row(key, ui.Box { gap: 7.0, h: .Fixed(229.0) }) { mut v =>
         for i in start..end {
             playlist_card(mut v, zoom, playlists[i], i, covers)
         }
@@ -661,34 +661,38 @@ pub fn show_card(mut v: ui.View<Msg>, zoom: UiLook, show: PodcastShow, ix: u64, 
         bg: .Some(panel_soft(zoom))
         radius: 13.0
         corners: .Squircle
-        pad: ui.Insets.all(14.0)
+        pad: ui.Insets.all(12.0)
         border_w: 1.0
         border: .Some(panel_line(zoom))
     })
-    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(164.0), h: .Fixed(206.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", show.cover, 136.0, uploaded_cover(covers, show.cover_url))
+    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
+        cover_rect(mut v, "cover", show.cover, 148.0, uploaded_cover(covers, show.cover_url))
         let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", show.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+        v.text_box("name", show.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
         let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", "${show.publisher} • ${show.episode_count} episodes", .Fill, .Fixed(scaled_height(zoom, 32.0)), muted_st)
+        v.text_box("detail", "${show.publisher} • ${show.episode_count} episodes", .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
     }
     v.on_click(.SelectShow { id: show.id.clone() })
 }
 
 pub fn show_card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, shows: [PodcastShow], start: u64, end: u64, covers: [UploadedCover]) {
-    v.row(key, ui.Box { w: .Fill, gap: 14.0 }) { mut v =>
+    v.row(key, ui.Box { w: .Fill, gap: 7.0 }) { mut v =>
         for i in start..end { show_card(mut v, zoom, shows[i], i, covers) }
     }
 }
 
 pub fn card_columns(width: f32) -> u64 {
-    let sidebar_w = if width < 700.0 { 62.0 } else { 254.0 }
-    let queue_w = if width >= 1200.0 { 306.0 } else { 0.0 }
-    let available = width - sidebar_w - queue_w - 70.0
-    if available >= 698.0 { return 4u64 }
-    if available >= 520.0 { return 3u64 }
-    if available >= 342.0 { return 2u64 }
-    1u64
+    // Upstream grid_columns: CARD_WIDTH 172 plus CARD_GAP/2 horizontal spacing,
+    // computed from the already-available content width rather than the whole window.
+    let spacing = 7.0
+    let usable = std.f32.max(width, 172.0)
+    std.f32.max(((usable + spacing) / 179.0).floor(), 1.0).to_u64()
+}
+
+pub fn card_area_width(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> f32 {
+    let sidebar_w = if sidebar_hidden { 0.0 } else { if width < 700.0 { 62.0 } else { 254.0 } }
+    let queue_w = if width >= 1200.0 && !queue_hidden { 306.0 } else { 0.0 }
+    width - sidebar_w - queue_w - 70.0
 }
 
 
@@ -718,7 +722,7 @@ pub fn quick_playlist_tile(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist
     v.row_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0), align: .Center, gap: 12.0 }) { mut v =>
         cover_rect(mut v, "cover", playlist.cover, 60.0, uploaded_cover(covers, playlist.cover_url))
         let title_st = font_style(mut v, zoom, 14.5, ui.FACE_BOLD, text_main(zoom))
-        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
     }
     v.on_click(.SelectPlaylist { id: playlist.id.clone() })
 }
@@ -739,8 +743,8 @@ pub fn quick_access_grid(mut v: ui.View<Msg>, zoom: UiLook, playlists: [Playlist
     }
 }
 
-pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, playlists: [Playlist], covers: [UploadedCover]) {
-    let per = card_columns(v.width())
+pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_width: f32, playlists: [Playlist], covers: [UploadedCover]) {
+    let per = card_columns(area_width)
     let start: u64 = 0u64
     while start < playlists.len() {
         let end = std.num.min<u64>(start + per, playlists.len())
@@ -749,8 +753,8 @@ pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, playlist
     }
 }
 
-pub fn album_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, albums: [Album], covers: [UploadedCover]) {
-    let per = card_columns(v.width())
+pub fn album_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_width: f32, albums: [Album], covers: [UploadedCover]) {
+    let per = card_columns(area_width)
     let start: u64 = 0u64
     while start < albums.len() {
         let end = std.num.min<u64>(start + per, albums.len())
@@ -759,8 +763,8 @@ pub fn album_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, albums: [Al
     }
 }
 
-pub fn artist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, artists: [Artist], covers: [UploadedCover]) {
-    let per = card_columns(v.width())
+pub fn artist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_width: f32, artists: [Artist], covers: [UploadedCover]) {
+    let per = card_columns(area_width)
     let start: u64 = 0u64
     while start < artists.len() {
         let end = std.num.min<u64>(start + per, artists.len())
@@ -769,8 +773,8 @@ pub fn artist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, artists: [
     }
 }
 
-pub fn show_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, shows: [PodcastShow], covers: [UploadedCover]) {
-    let per = card_columns(v.width())
+pub fn show_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_width: f32, shows: [PodcastShow], covers: [UploadedCover]) {
+    let per = card_columns(area_width)
     let start: u64 = 0u64
     while start < shows.len() {
         let end = std.num.min<u64>(start + per, shows.len())
@@ -786,7 +790,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
             quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden)
             section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
-            playlist_cards_grid(mut v, zoom, "cards", s.playlists.view_of(), s.covers.view_of())
+            playlist_cards_grid(mut v, zoom, "cards", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of())
             section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
@@ -969,11 +973,11 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if albums.len() > 0u64 {
                 section_title(mut v, zoom, "Albums", "Open an album for its track listing")
-                album_cards_grid(mut v, zoom, "albums", albums.view_of(), s.covers.view_of())
+                album_cards_grid(mut v, zoom, "albums", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), albums.view_of(), s.covers.view_of())
             }
             if artists.len() > 0u64 {
                 section_title(mut v, zoom, "Artists", "Open an artist for top tracks and releases")
-                artist_cards_grid(mut v, zoom, "artists", artists.view_of(), s.covers.view_of())
+                artist_cards_grid(mut v, zoom, "artists", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), artists.view_of(), s.covers.view_of())
             }
             if episodes.len() > 0u64 {
                 section_title(mut v, zoom, "Episodes", "Podcast episodes matching your search")
@@ -983,7 +987,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if shows.len() > 0u64 {
                 section_title(mut v, zoom, "Podcasts", "Open a show for its episodes")
-                show_cards_grid(mut v, zoom, "shows", shows.view_of(), s.covers.view_of())
+                show_cards_grid(mut v, zoom, "shows", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), shows.view_of(), s.covers.view_of())
             }
         }
     }
@@ -1073,7 +1077,7 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
                 let sorted = sorted_playlists(s)
                 if sorted.len() > 0u64 {
                     section_title(mut v, zoom, tt(s.russian, "playlists-2"), tt(s.russian, "pinned-sorted-and-folder-ready-playlist-entries"))
-                    playlist_cards_grid(mut v, zoom, "library-playlists", sorted.view_of(), s.covers.view_of())
+                    playlist_cards_grid(mut v, zoom, "library-playlists", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), sorted.view_of(), s.covers.view_of())
                 }
             }
             if s.library_tab == 0u64 {
@@ -1083,15 +1087,15 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if (s.library_tab == 0u64 || s.library_tab == 2u64) && s.albums.len() > 0u64 {
                 section_title(mut v, zoom, "Albums", "Saved albums in your Spotify library")
-                album_cards_grid(mut v, zoom, "library-albums", s.albums.view_of(), s.covers.view_of())
+                album_cards_grid(mut v, zoom, "library-albums", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.albums.view_of(), s.covers.view_of())
             }
             if (s.library_tab == 0u64 || s.library_tab == 3u64) && s.artists.len() > 0u64 {
                 section_title(mut v, zoom, "Artists", "Artists you follow")
-                artist_cards_grid(mut v, zoom, "library-artists", s.artists.view_of(), s.covers.view_of())
+                artist_cards_grid(mut v, zoom, "library-artists", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.artists.view_of(), s.covers.view_of())
             }
             if (s.library_tab == 0u64 || s.library_tab == 4u64) && s.shows.len() > 0u64 {
                 section_title(mut v, zoom, "Podcasts", "Shows saved in your Spotify library")
-                show_cards_grid(mut v, zoom, "library-shows", s.shows.view_of(), s.covers.view_of())
+                show_cards_grid(mut v, zoom, "library-shows", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.shows.view_of(), s.covers.view_of())
             }
             if s.library_tab == 0u64 && s.local_tracks.len() > 0u64 {
                 section_title(mut v, zoom, "Local files", "Audio files indexed for playback through this computer")
@@ -1208,7 +1212,7 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if s.artist_albums.len() > 0u64 {
                 section_title(mut v, zoom, "Releases", "Albums and singles by this artist")
-                album_cards_grid(mut v, zoom, "releases", s.artist_albums.view_of(), s.covers.view_of())
+                album_cards_grid(mut v, zoom, "releases", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.artist_albums.view_of(), s.covers.view_of())
             }
         }
     }
