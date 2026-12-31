@@ -18,6 +18,7 @@ pub enum Msg {
     SelectShow { id: str }
     PlayAlbum { id: str }
     ToggleLike { id: str }
+    ToggleLikeCurrent
     QueueTrack { id: str }
     QueueRemove { id: str }
     QueueMoveUp { id: str }
@@ -30,6 +31,7 @@ pub enum Msg {
     OpenTrackMenuAt { id: str, x: f32, y: f32 }
     CloseTrackMenu
     ToggleSidebar
+    ToggleQueuePanel
     ToggleShortcutHelp
     ToggleCommandPalette
     PaletteChange { change: ui.FieldChange }
@@ -180,6 +182,7 @@ pub struct AppState {
     pub russian: bool = false
     pub font_zoom: f32 = 1.0
     pub sidebar_hidden: bool = false
+    pub queue_hidden: bool = false
     pub shortcut_help: bool = false
     pub palette_open: bool = false
     pub palette_query: ui.TextField = ui.TextField {}
@@ -1660,9 +1663,10 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
                     let row_st = font_style(mut v, zoom, 12.5, ui.FACE_REGULAR, text_dim(zoom))
                     v.text("s1", "Space — play/pause   Ctrl/⌘+←/→ — previous/next   Ctrl/⌘+↑/↓ — volume", row_st)
                     v.text("s2", "Shift+Ctrl/⌘+←/→ — seek 10 seconds   Alt+←/→ — back/forward", row_st)
-                    v.text("s3", "Ctrl/⌘+L — search   Ctrl/⌘+K — command palette   Ctrl/⌘+B — sidebar", row_st)
-                    v.text("s4", "Ctrl/⌘+M — mini player   Ctrl/⌘+/ or ? — this help   Esc — close overlays", row_st)
-                    v.text("s5", tt(s.russian, "tab-and-shift-tab-traverse-native-focusable-cont"), row_st)
+                    v.text("s3", "Ctrl/⌘+F or / — search   Ctrl/⌘+K — palette   Ctrl/⌘+B — sidebar   Ctrl/⌘+L — library", row_st)
+                    v.text("s4", "M mute   S shuffle   R repeat   Q queue panel   L lyrics   F fullscreen   B like current", row_st)
+                    v.text("s5", "Ctrl/⌘+M — mini player   Ctrl/⌘+, — settings   Ctrl/⌘+/ or ? — this help   Esc — close overlays", row_st)
+                    v.text("s6", tt(s.russian, "tab-and-shift-tab-traverse-native-focusable-cont"), row_st)
                     tiny_button(mut v, zoom, "close", tt(s.russian, "close"), false, .ToggleShortcutHelp)
                 }
                 v.space()
@@ -1806,7 +1810,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                         ui.kit.field(mut v, "search", tt(s.russian, "search"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
                         v.space()
                         if v.width() >= 560.0 {
-                            tiny_button(mut v, zoom, "palette-open", "⌘K", s.palette_open, .ToggleCommandPalette)
+                            tiny_button(mut v, zoom, "palette-open", "Ctrl+K", s.palette_open, .ToggleCommandPalette)
                         }
                         if v.width() >= 640.0 {
                             tiny_button(mut v, zoom, "help", "?", s.shortcut_help, .ToggleShortcutHelp)
@@ -1821,7 +1825,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                     }
                     main_content(s, mut v)
                 }
-                if v.width() >= 1200.0 { queue_panel(s, mut v) }
+                if v.width() >= 1200.0 && !s.queue_hidden { queue_panel(s, mut v) }
             }
             playback_bar(s, mut v)
         }
@@ -1845,8 +1849,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(.Left, ui.Mods { cmd: true, shift: true }, .SeekBack)
     v.key(.Left, ui.Mods { opt: true }, .NavigateBack)
     v.key(.Right, ui.Mods { opt: true }, .NavigateForward)
-    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .FocusSearch)
-    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .Nav { page: .Library })
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMini)
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMini)
     v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods { ctrl: true }, .ToggleSidebar)
@@ -1856,6 +1859,23 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 47u32 }, ui.Mods { ctrl: true }, .ToggleShortcutHelp)
     v.key(ui.KeyIn.Char { ch: 47u32 }, ui.Mods { cmd: true }, .ToggleShortcutHelp)
     v.key(ui.KeyIn.Char { ch: 63u32 }, ui.Mods { shift: true }, .ToggleShortcutHelp)
+    v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { ctrl: true }, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods { cmd: true }, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 104u32 }, ui.Mods { ctrl: true }, .Nav { page: .Home })
+    v.key(ui.KeyIn.Char { ch: 104u32 }, ui.Mods { cmd: true, shift: true }, .Nav { page: .Home })
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true, shift: true }, .Nav { page: .Library })
+    v.key(ui.KeyIn.Char { ch: 44u32 }, ui.Mods { ctrl: true }, .Nav { page: .Settings })
+    v.key(ui.KeyIn.Char { ch: 44u32 }, ui.Mods { cmd: true }, .Nav { page: .Settings })
+    v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { ctrl: true, shift: true }, .ToggleQueuePanel)
+    v.key(ui.KeyIn.Char { ch: 117u32 }, ui.Mods { cmd: true }, .ToggleQueuePanel)
+    v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods {}, .ToggleMute)
+    v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, .ToggleShuffle)
+    v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods {}, .CycleRepeat)
+    v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods {}, .ToggleQueuePanel)
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods {}, .Nav { page: .Lyrics })
+    v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods {}, .ToggleFullscreen)
+    v.key(ui.KeyIn.Char { ch: 47u32 }, ui.Mods {}, .FocusSearch)
+    v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods {}, .ToggleLikeCurrent)
 }
 
 pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
@@ -2447,6 +2467,13 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 s.status = if saved { "Saving show…" } else { "Removing show…" }
             }
         }
+        .ToggleLikeCurrent => {
+            if s.playback.track is .Some(track) {
+                let id = track.id.clone()
+                let liked = toggle_like_everywhere(mut s, id.clone())
+                if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Like { id, liked }) }
+            }
+        }
         .ToggleLike { id } => {
             let liked = toggle_like_everywhere(mut s, id)
             if s.bridge != 0u64 && s.signed_in {
@@ -2546,6 +2573,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.track_menu_id = id.clone()
             s.menu_x = x
             s.menu_y = y
+        }
+        .ToggleQueuePanel => {
+            s.queue_hidden = !s.queue_hidden
         }
         .ToggleSidebar => {
             s.sidebar_hidden = !s.sidebar_hidden
