@@ -537,7 +537,9 @@ pub fn nav_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, activ
     let fg = if active { spotify_green(zoom) } else { text_dim(zoom) }
     let st = v.style(ui.Style {
         bg: .Some(bg)
+        pressed_bg: .Some(ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.22))
         color: .Some(fg)
+        pressed_color: .Some(spotify_green(zoom))
         radius: 8.0
         pad: ui.Insets.xy(12.0, 8.0)
         font: ui.Font.sized(zoomed(13.5, zoom), if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM })
@@ -548,12 +550,15 @@ pub fn nav_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, activ
 pub fn tiny_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, active: bool, move msg: Msg) {
     let st = v.style(ui.Style {
         bg: .Some(if active { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.22) } else { panel_soft(zoom) })
+        pressed_bg: .Some(ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.30))
         color: .Some(if active { spotify_green(zoom) } else { text_main(zoom) })
+        pressed_color: .Some(spotify_green(zoom))
         radius: 15.0
         pad: ui.Insets.xy(9.0, 4.0)
         font: ui.Font.aligned(zoomed(12.0, zoom), ui.FACE_SEMIBOLD, .Center)
         border_w: 1.0
         border: .Some(if active { spotify_green(zoom).with_alpha(0.35) } else { panel_line(zoom) })
+        pressed_border: .Some(spotify_green(zoom).with_alpha(0.85))
     })
     v.button_box(key, label, .Hug, .Fixed(30.0), st, move msg)
 }
@@ -561,6 +566,7 @@ pub fn tiny_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, acti
 pub fn primary_button(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, move msg: Msg) {
     let st = v.style(ui.Style {
         bg: .Some(spotify_green(zoom))
+        pressed_bg: .Some(spotify_green(zoom).with_alpha(0.78))
         color: .Some(ui.Color.from_rgb(0x061008u32, 1.0))
         radius: 18.0
         pad: ui.Insets.xy(18.0, 8.0)
