@@ -373,7 +373,7 @@ test "command palette focus id matches its nested mounted field path" {
 
 test "anchored context menu height budget covers editable queued actions" {
     assert track_menu_height(false, false) == 392.0
-    assert track_menu_height(true, true) == 509.0
+    assert track_menu_height(true, true) == 548.0
     assert track_menu_height(true, true) < 800.0
 }
 
@@ -472,4 +472,16 @@ test "library store JSON preserves offline saved-state exclusions" {
     assert decoded.unsaved_album_ids[0] == "crush"
     assert decoded.unfollowed_artist_ids[0] == "floating"
     assert decoded.unsaved_show_ids[0] == "show-tech"
+}
+
+
+test "track count label uses singular only for one item" {
+    assert track_count_label(0u64) == "0 tracks"
+    assert track_count_label(1u64) == "1 track"
+    assert track_count_label(2u64) == "2 tracks"
+}
+
+test "queued track menu reserves vertical space for untruncated move and remove rows" {
+    assert track_menu_height(false, true) == track_menu_height(false, false) + 117.0
+    assert track_menu_height(true, true) == track_menu_height(false, false) + 156.0
 }

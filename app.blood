@@ -980,7 +980,7 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
 }
 
 pub fn track_menu_height(editable: bool, queued: bool) -> f32 {
-    392.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 78.0 } else { 0.0 })
+    392.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 117.0 } else { 0.0 })
 }
 
 pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
@@ -1015,10 +1015,8 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                             tiny_button(mut v, zoom, "playlist", "Add to selected playlist", false, .PlaylistAdd { id: track.id.clone() })
                         }
                         if queued {
-                            v.row("queue-move-actions", ui.Box { gap: 8.0 }) { mut v =>
-                                tiny_button(mut v, zoom, "qup", "Move up in queue", false, .QueueMoveUp { id: track.id.clone() })
-                                tiny_button(mut v, zoom, "qdown", "Move down in queue", false, .QueueMoveDown { id: track.id.clone() })
-                            }
+                            tiny_button(mut v, zoom, "qup", "Move up in queue", false, .QueueMoveUp { id: track.id.clone() })
+                            tiny_button(mut v, zoom, "qdown", "Move down in queue", false, .QueueMoveDown { id: track.id.clone() })
                             tiny_button(mut v, zoom, "qremove", "Remove from queue", false, .QueueRemove { id: track.id.clone() })
                         }
                         tiny_button(mut v, zoom, "copy-title", "Copy title", false, .CopyTrackTitle { id: track.id.clone() })
@@ -1263,7 +1261,7 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
                     let title_st = font_style(mut v, zoom, 34.0, ui.FACE_BOLD, text_main(zoom))
                     v.text("name", album.name, title_st)
                     let detail_st = font_style(mut v, zoom, 13.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text("detail", "${album.artists} • ${album.release_date} • ${album.track_count} tracks", detail_st)
+                    v.text("detail", "${album.artists} • ${album.release_date} • ${track_count_label(album.track_count)}", detail_st)
                     v.row("actions", ui.Box { gap: 10.0 }) { mut v =>
                         primary_button(mut v, zoom, "playalbum", "Play album", .PlayAlbum { id: album.id.clone() })
                         let saved = album_is_saved(s, album.id)
@@ -1396,7 +1394,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                     v.text("name", playlist.name, title_st)
                     let detail_st = font_style(mut v, zoom, 13.0, ui.FACE_REGULAR, text_dim(zoom))
                     v.text("detail", if playlist.description.is_empty() { "Curated for focused listening" } else { playlist.description }, detail_st)
-                    v.text("meta", "${playlist.owner} • ${playlist.track_count} tracks", detail_st)
+                    v.text("meta", "${playlist.owner} • ${track_count_label(playlist.track_count)}", detail_st)
                     primary_button(mut v, zoom, "playall", "Play playlist", .PlayPlaylist { id: playlist.id.clone() })
                 }
             }
@@ -1683,6 +1681,11 @@ pub fn sidebar_item_compact_label(item: u64) -> str {
     }
 }
 
+pub fn track_count_label(count: u64) -> str {
+    if count == 1u64 { return "1 track" }
+    "${count} tracks"
+}
+
 pub fn sidebar_playlist_row(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: u64, active: bool, pinned: bool, indented: bool, covers: [UploadedCover]) {
     let row_st = v.style(ui.Style {
         bg: if active { .Some(panel_soft(zoom)) } else { .None }
@@ -1827,7 +1830,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             if s.selected_tracks.len() > 0u64 { tiny_button(mut v, zoom, "batch-queue", if s.russian { "+ Выбранное" } else { "+ Selected" }, false, .BatchQueueSelected) }
             if s.queue.len() > 0u64 { tiny_button(mut v, zoom, "clear", tt(s.russian, "clear"), false, .QueueClear) }
             let count_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-            v.text("count", if s.russian { "Треков: ${s.queue.len()}" } else { "${s.queue.len()} tracks" }, count_st)
+            v.text("count", if s.russian { "Треков: ${s.queue.len()}" } else { track_count_label(s.queue.len()) }, count_st)
         }
         v.row("queue-tabs", ui.Box { gap: 7.0 }) { mut v =>
             tiny_button(mut v, zoom, "queue-tab", tt(s.russian, "queue"), s.queue_tab == 0u64, .SetQueueTab { tab: 0u64 })
