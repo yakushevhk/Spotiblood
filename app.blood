@@ -81,6 +81,9 @@ pub enum Msg {
     SeekBack
     SeekForward
     FocusSearch
+    Quit
+    OpenCurrentArtist
+    OpenCurrentAlbum
     NavigateBack
     NavigateForward
     ToggleMute
@@ -1843,6 +1846,43 @@ pub fn search_field_id() -> ui.Id {
     ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
 }
 
+pub fn open_current_artist(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
+    if s.playback.track is .Some(track) {
+        let first_artist = if (track.artists.find(",") ?? 18446744073709551615u64) < track.artists.len() { track.artists[..(track.artists.find(",") ?? 0u64)].trim().clone() } else { track.artists.clone() }
+        for artist in s.artists {
+            if artist.name == first_artist || track.artists.contains(artist.name) {
+                let loc = location_with_page(s, .Artist)
+                loc.artist = artist.id.clone()
+                navigate_to(mut s, loc)
+                return
+            }
+        }
+        s.status = "No artist route matches the current fixture track"
+    }
+}
+
+pub fn open_current_album(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
+    if s.playback.track is .Some(track) {
+        for album in s.albums {
+            if album.name == track.album {
+                let loc = location_with_page(s, .Album)
+                loc.album = album.id.clone()
+                navigate_to(mut s, loc)
+                return
+            }
+        }
+        for show in s.shows {
+            if show.name == track.album {
+                let loc = location_with_page(s, .Show)
+                loc.show = show.id.clone()
+                navigate_to(mut s, loc)
+                return
+            }
+        }
+        s.status = "No album or show route matches the current fixture track"
+    }
+}
+
 pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     let root_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)) })
@@ -1929,6 +1969,14 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 102u32 }, ui.Mods {}, .ToggleFullscreen)
     v.key(ui.KeyIn.Char { ch: 47u32 }, ui.Mods {}, .FocusSearch)
     v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods {}, .ToggleLikeCurrent)
+    v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { ctrl: true }, .Quit)
+    v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
+    v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods { ctrl: true }, .Quit)
+    v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods { cmd: true }, .Quit)
+    v.key(ui.KeyIn.Char { ch: 97u32 }, ui.Mods { ctrl: true, shift: true }, .OpenCurrentArtist)
+    v.key(ui.KeyIn.Char { ch: 97u32 }, ui.Mods { cmd: true, shift: true }, .OpenCurrentArtist)
+    v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods { ctrl: true, shift: true }, .OpenCurrentAlbum)
+    v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods { cmd: true, shift: true }, .OpenCurrentAlbum)
 }
 
 pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
@@ -2164,6 +2212,15 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
     if !(msg is .Tick) && !(msg is .WindowChange) { s.chrome_revision += 1u64 }
     let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .CycleAccent
     match msg {
+        .Quit => {
+            cmds.quit()
+        }
+        .OpenCurrentArtist => {
+            open_current_artist(mut s)
+        }
+        .OpenCurrentAlbum => {
+            open_current_album(mut s)
+        }
         .Nav { page } => {
             s.palette_open = false
             if page is .Playlist && s.selected_playlist.is_empty() && s.playlists.len() > 0u64 {

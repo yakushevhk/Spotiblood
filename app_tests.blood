@@ -245,3 +245,16 @@ test "ui prefs JSON preserves appearance playback and panel choices" {
     assert decoded.accent_choice == 2u64
     assert !decoded.autoplay && decoded.gapless && decoded.normalize_volume && !decoded.visualizer_enabled
 }
+
+test "current artist and album shortcuts resolve fixture routes" {
+    provide { std.sys.Env.Snapshot, std.sys.SystemFs } {
+        let artist_state = default_state(0u64)
+        open_current_artist(mut artist_state)
+        assert artist_state.page is .Artist
+        assert artist_state.selected_artist == "bonobo"
+        let album_state = default_state(0u64)
+        open_current_album(mut album_state)
+        assert album_state.page is .Album
+        assert album_state.selected_album == "fragments"
+    }
+}
