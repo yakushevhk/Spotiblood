@@ -2005,10 +2005,90 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
-pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
+pub fn fullscreen_player(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
-    let content_w = std.f32.clamp(v.width() - 44.0, 220.0, if s.fullscreen { 920.0 } else { 520.0 })
-    let cover_size = std.f32.clamp(content_w - 90.0, 140.0, if s.fullscreen { 320.0 } else { 230.0 })
+    let root_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)), pad: ui.Insets.xy(24.0, 18.0) })
+    v.col("fullscreen-root", ui.Box { style: root_st, w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+        v.row("head", ui.Box { w: .Fill, h: .Fixed(32.0), align: .Center }) { mut v =>
+            let brand_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, spotify_green(zoom))
+            v.text("brand", "Spotiblood fullscreen", brand_st)
+            v.space()
+            tiny_button(mut v, zoom, "exit", tt(s.russian, "exit-fullscreen"), false, .ToggleFullscreen)
+        }
+        v.row("body", ui.Box { w: .Fill, h: .Fill, gap: 38.0 }) { mut v =>
+            v.col("now-playing", ui.Box { w: .Fixed(350.0), h: .Fill, gap: 13.0 }) { mut v =>
+                if s.playback.track is .Some(track) {
+                    cover_rect(mut v, "cover", track.cover, 322.0, uploaded_cover(s.covers.view_of(), track.cover_url))
+                    let title_st = font_style(mut v, zoom, 22.0, ui.FACE_BOLD, text_main(zoom))
+                    v.text_box("title", track.name, .Fill, .Fixed(scaled_height(zoom, 32.0)), title_st)
+                    let artist_st = font_style(mut v, zoom, 14.0, ui.FACE_REGULAR, text_dim(zoom))
+                    v.text_box("artist", track.artists, .Fill, .Fixed(scaled_height(zoom, 23.0)), artist_st)
+                    v.row("actions", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                        tiny_button(mut v, zoom, "like", if track.liked { "♥ Liked" } else { "♡ Like" }, track.liked, .ToggleLike { id: track.id.clone() })
+                        tiny_button(mut v, zoom, "copy", "Copy link", false, .CopyTrackLink { id: track.id.clone() })
+                        tiny_button(mut v, zoom, "queue", "+ Queue", false, .QueueTrack { id: track.id.clone() })
+                    }
+                } else {
+                    let empty_st = font_style(mut v, zoom, 15.0, ui.FACE_REGULAR, text_dim(zoom))
+                    v.text("empty", tt(s.russian, "nothing-playing"), empty_st)
+                }
+            }
+            v.col("lyrics-pane", ui.Box { w: .Fill, h: .Fill, gap: 11.0 }) { mut v =>
+                let head_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, text_dim(zoom))
+                v.text("lyrics-head", tt(s.russian, "synthetic-lyrics-placeholder"), head_st)
+                v.scroll("lyrics-scroll", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                    v.col("lines", ui.Box { w: .Fill, gap: 12.0 }) { mut v =>
+                        let lines = lyrics_lines(s.lyrics)
+                        if lines.len() == 0u64 {
+                            let line_st = font_style(mut v, zoom, 22.0, ui.FACE_REGULAR, text_dim(zoom))
+                            v.text("placeholder-1", tt(s.russian, "synthetic-placeholder-line-one"), line_st)
+                            v.text("placeholder-2", tt(s.russian, "synthetic-placeholder-line-two"), line_st)
+                        } else {
+                            let active = active_lyric_index(lines.view_of(), s.playback.progress_ms)
+                            for i in 0..lines.len() {
+                                let is_active = active is .Some(ix) && ix == i
+                                let line_st = font_style(mut v, zoom, if is_active { 25.0 } else { 20.0 }, if is_active { ui.FACE_BOLD } else { ui.FACE_REGULAR }, if is_active { spotify_green(zoom) } else { text_dim(zoom) })
+                                v.text_box("line${i}", if lines[i].text.is_empty() { " " } else { lines[i].text }, .Fill, .Fixed(if is_active { scaled_height(zoom, 36.0) } else { scaled_height(zoom, 30.0) }), line_st)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        v.col("transport", ui.Box { w: .Fill, h: .Fixed(112.0), gap: 7.0, align: .Center }) { mut v =>
+            v.row("buttons", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
+                v.space()
+                tiny_button(mut v, zoom, "shuffle", tt(s.russian, "shuffle"), s.playback.shuffle, .ToggleShuffle)
+                tiny_button(mut v, zoom, "prev", tt(s.russian, "prev"), false, .Previous)
+                primary_button(mut v, zoom, "playpause", if s.playback.playing { tt(s.russian, "pause") } else { tt(s.russian, "play") }, .PlayPause)
+                tiny_button(mut v, zoom, "next", tt(s.russian, "next"), false, .Next)
+                tiny_button(mut v, zoom, "repeat", match s.playback.repeat { .Off => tt(s.russian, "repeat"), .All => "All", .One => "One" }, !(s.playback.repeat is .Off), .CycleRepeat)
+                v.space()
+            }
+            v.row("progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
+                v.space()
+                let time_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
+                v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
+                let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
+                ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: 460.0 }, kit_theme(s), |x| .Seek { value: x })
+                v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
+                v.space()
+            }
+            v.row("volume", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
+                v.space()
+                tiny_button(mut v, zoom, "mute", if s.playback.volume == 0u64 { tt(s.russian, "muted") } else { tt(s.russian, "mute") }, s.playback.volume == 0u64, .ToggleMute)
+                ui.kit.slider(mut v, "volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: 180.0 }, kit_theme(s), |x| .Volume { value: x })
+                v.space()
+            }
+        }
+    }
+}
+
+pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
+    if s.fullscreen { fullscreen_player(s, mut v); return }
+    let zoom = look_of(s)
+    let content_w = std.f32.clamp(v.width() - 44.0, 220.0, 520.0)
+    let cover_size = std.f32.clamp(content_w - 90.0, 140.0, 230.0)
     let seek_w = std.f32.clamp(content_w - 100.0, 120.0, 360.0)
     let volume_w = std.f32.clamp(content_w - 150.0, 90.0, 220.0)
     let root_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)), pad: ui.Insets.xy(22.0, 20.0) })
@@ -2036,25 +2116,6 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                 } else {
                     let empty_st = font_style(mut v, zoom, 15.0, ui.FACE_REGULAR, text_dim(zoom))
                     v.text("mini-empty", tt(s.russian, "nothing-playing"), empty_st)
-                }
-                if s.fullscreen {
-                    let lines = lyrics_lines(s.lyrics)
-                    v.col("fullscreen-lyrics", ui.Box { w: .Fill, gap: 7.0, align: .Center }) { mut v =>
-                        let head_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, text_dim(zoom))
-                        v.text("lyrics-head", tt(s.russian, "synthetic-lyrics-placeholder"), head_st)
-                        if lines.len() == 0u64 {
-                            let line_st = font_style(mut v, zoom, 17.0, ui.FACE_REGULAR, text_dim(zoom))
-                            v.text("placeholder-1", tt(s.russian, "synthetic-placeholder-line-one"), line_st)
-                            v.text("placeholder-2", tt(s.russian, "synthetic-placeholder-line-two"), line_st)
-                        } else {
-                            let active = active_lyric_index(lines.view_of(), s.playback.progress_ms)
-                            for i in 0..std.num.min<u64>(6u64, lines.len()) {
-                                let is_active = active is .Some(ix) && ix == i
-                                let line_st = font_style(mut v, zoom, if is_active { 21.0 } else { 17.0 }, if is_active { ui.FACE_BOLD } else { ui.FACE_REGULAR }, if is_active { spotify_green(zoom) } else { text_dim(zoom) })
-                                v.text("line${i}", lines[i].text, line_st)
-                            }
-                        }
-                    }
                 }
                 v.row("mini-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                     let tiny = content_w < 400.0
