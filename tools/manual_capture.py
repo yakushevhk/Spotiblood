@@ -42,11 +42,32 @@ def move(wid,x,y):
     run(['xdotool','mousemove',str(gx+x),str(gy+y)]);time.sleep(.35)
 def click(wid,x,y,button=1,extra=None):
     gx,gy,w,h=geom(wid)
-    args=['xdotool','mousemove',str(gx+x),str(gy+y)]
-    if extra:args += ['keydown',extra]
-    args += ['click',str(button)]
-    if extra:args += ['keyup',extra]
-    run(args);time.sleep(.58)
+    run(['xdotool','mousemove',str(gx+x),str(gy+y)])
+    if extra:
+        # XTest modifier state can race a click issued in the same xdotool command;
+        # a short settle is required for reliable Shift/Ctrl-click evidence.
+        run(['xdotool','keydown',extra]);time.sleep(.12)
+    run(['xdotool','click',str(button)])
+    if extra:
+        time.sleep(.06);run(['xdotool','keyup',extra])
+    time.sleep(.58)
+def double_click(wid,x,y):
+    gx,gy,w,h=geom(wid)
+    run(['xdotool','mousemove',str(gx+x),str(gy+y),'click','1','click','1']);time.sleep(.55)
+def drag(wid,x,y,x2,y2,steps=7):
+    gx,gy,w,h=geom(wid)
+    run(['xdotool','mousemove',str(gx+x),str(gy+y),'mousedown','1'])
+    time.sleep(.08)
+    for step in range(1,steps+1):
+        xx=x+(x2-x)*step/steps; yy=y+(y2-y)*step/steps
+        run(['xdotool','mousemove',str(gx+int(xx)),str(gy+int(yy))]);time.sleep(.035)
+    run(['xdotool','mouseup','1']);time.sleep(.6)
+def shift_wheel(wid,x,y,button=5,count=1):
+    gx,gy,w,h=geom(wid)
+    args=['xdotool','mousemove',str(gx+x),str(gy+y),'keydown','Shift_L']
+    for _ in range(count):args += ['click',str(button)]
+    args += ['keyup','Shift_L']
+    run(args);time.sleep(.55)
 def resize(wid,width,height=800):run(['wmctrl','-i','-r',str(wid),'-e',f'0,80,70,{width},{height}']);time.sleep(.32)
 def blank_capture(path):
     try:
@@ -129,6 +150,12 @@ def main():
         move(wid,360,570)
         evidence=shot(wid,'home-card-hover-play')
         record('reveal shelf card hover playback control','mouse hover first fixed-width shelf card',evidence)
+        shift_wheel(wid,700,570,button=5,count=2)
+        evidence=shot(wid,'home-shelf-shift-wheel-scrolled')
+        record('scroll Home shelf horizontally with Shift+wheel','Shift+wheel-down twice over card shelf',evidence)
+        drag(wid,700,570,820,570)
+        evidence=shot(wid,'home-shelf-native-drag')
+        record('drag Home shelf horizontally on a card surface','press card shelf then drag pointer right before release',evidence)
         click(wid,1237,619)
         evidence=shot(wid,'home-shelf-page-two')
         record('page Home card shelf right','mouse click circular shelf right arrow',evidence)
@@ -204,6 +231,9 @@ def main():
                         ev=shot(wid,action.replace(' ','-'))
                     record(action,'mouse click inside real mini player control surface',ev)
             if name == 'queue panel show':
+                drag(wid,1120,326,1120,270)
+                evidence=shot(wid,'queue-row-native-drag-reordered')
+                record('drag queue row upward with custom pointer gesture','press second visible queue row, drag to first row position, release',evidence)
                 for ix,y in enumerate((270,326,381,436,491,546,601,656),1):
                     click(wid,1233,y)
                     ev=shot(wid,f'queue-row-{ix}-play')
@@ -328,6 +358,12 @@ def main():
         click(wid,100,637)
         time.sleep(.5)
         # Editable playlist row controls: reorder in both directions, then remove one row.
+        drag(wid,700,607,700,545)
+        evidence=shot(wid,'playlist-row-native-drag-up')
+        record('drag editable playlist row upward with custom pointer gesture','press second editable playlist row, drag to first row position, release',evidence)
+        drag(wid,700,545,700,607)
+        evidence=shot(wid,'playlist-row-native-drag-restored')
+        record('drag editable playlist row back down with custom pointer gesture','press first editable playlist row, drag to second row position, release',evidence)
         click(wid,909,607)
         evidence=shot(wid,'playlist-move-second-up')
         record('move second playlist row up','click up arrow on second editable playlist row',evidence)
@@ -396,25 +432,43 @@ def main():
         key(wid,'q')
         # Pointer interactions on a track row: row positions are approximate but deterministic at 1280x800 fixture layout.
         key(wid,'ctrl+shift+b')
-        click(wid,640,430,button=3)
+        click(wid,700,345)
+        evidence=shot(wid,'row-plain-click-selected')
+        record('plain-select first album row through custom row pointer state machine','left click first visible album row body',evidence)
+        click(wid,700,453,extra='ctrl')
+        evidence=shot(wid,'row-ctrl-toggle-second-row')
+        record('Ctrl-toggle second album row selection','Ctrl+left click second visible album row body',evidence)
+        click(wid,700,453,extra='ctrl')
+        evidence=shot(wid,'row-ctrl-toggle-cleared')
+        record('clear Ctrl-toggled second row selection','Ctrl+left click second row again',evidence)
+        click(wid,700,398)
+        evidence=shot(wid,'row-plain-anchor-restored')
+        record('restore first row as plain range anchor','left click first visible album row body again after the batch bar shifts row geometry',evidence)
+        click(wid,700,453,extra='Shift_L')
+        evidence=shot(wid,'row-shift-range-selected')
+        record('extend selection with Shift range','Shift+left click second row after plain anchor selection',evidence)
+        double_click(wid,700,398)
+        evidence=shot(wid,'row-double-click-played')
+        record('play first album row with double click','two rapid left clicks on first visible album row body',evidence)
+        click(wid,640,398,button=3)
         evidence=shot(wid,'anchored-track-context-menu')
         record('open anchored track context menu','right click first visible track row',evidence)
         click(wid,704,526)
         evidence=shot(wid,'context-play-next-activated')
         record('activate Play next from anchored context menu','mouse click Play next menu action',evidence)
         for menu_action,y in [('copy-title',644),('copy-artists',682),('copy-link',720)]:
-            click(wid,640,430,button=3)
+            click(wid,640,398,button=3)
             click(wid,704,y)
             evidence=text_evidence(f'clipboard-track-{menu_action}',clipboard_text())
             record(f'context menu {menu_action.replace("-"," ")}','right click row then click menu action; verify xclip clipboard',evidence)
-        click(wid,985,345)
-        evidence=text_evidence('clipboard-track-row-copy-link',clipboard_text())
-        record('copy track link from direct row icon','click track-row copy-link icon; verify xclip clipboard',evidence)
+        click(wid,1227,398)
+        evidence=shot(wid,'row-direct-menu-opened')
+        record('open track menu from direct row ellipsis icon','hover first row trailing controls then click ellipsis menu icon',evidence)
         key(wid,'Escape')
-        click(wid,1129,345)
+        click(wid,1186,345)
         evidence=shot(wid,'multiselect-first-row')
-        record('toggle multiselect on first row','click first visible row batch-selection checkbox',evidence)
-        click(wid,1129,453)
+        record('toggle multiselect on first row','click first visible row batch-selection checkbox before the batch bar shifts row geometry',evidence)
+        click(wid,1186,453)
         evidence=shot(wid,'multiselect-second-row')
         record('extend multiselect to second row after batch bar appears','click second visible row batch-selection checkbox',evidence)
         click(wid,390,121)

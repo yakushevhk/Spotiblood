@@ -39,7 +39,12 @@ def measure(count):
     time.sleep(.3)
     gx,gy,w,h=geom(wid);x=gx+w-90;y=gy+h//2
     pm.sh(f'xdotool mousemove {x} {y}')
-    start=pm.stat(p.pid);t0=time.perf_counter()
+    # Warm text/layout caches first, then measure a second identical batch. Comparing
+    # the post-warmup batch prevents one-time cache allocation from masquerading as a leak.
+    for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
+    time.sleep(1.0)
+    warmup_end=pm.stat(p.pid)
+    start=warmup_end;t0=time.perf_counter()
     # 120 alternating wheel clicks exercise both directions through the on_input -> QueueScroll -> VList path.
     for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
     time.sleep(1.0)
@@ -48,7 +53,7 @@ def measure(count):
     pm.sh(f'import -window {wid} {shot}')
     alive=p.poll() is None
     hz=int(os.sysconf('SC_CLK_TCK'))
-    result={'rows':count,'launch_ms':launch_ms,'window':bool(wid),'process_alive':alive,'wall_s':wall,'cpu_seconds':((end or {}).get('cpu_ticks',0)-(start or {}).get('cpu_ticks',0))/hz,'start':start,'end':end,'screenshot':str(shot.relative_to(root)),'note':'120 real X11 wheel events against the virtualized >=1000-row queue path; synthetic duplicate metadata only'}
+    result={'rows':count,'launch_ms':launch_ms,'window':bool(wid),'process_alive':alive,'wall_s':wall,'cpu_seconds':((end or {}).get('cpu_ticks',0)-(start or {}).get('cpu_ticks',0))/hz,'warmup_end':warmup_end,'start':start,'end':end,'screenshot':str(shot.relative_to(root)),'note':'240 real X11 wheel events total: 120 cache-warming events plus 120 measured post-warmup events against the virtualized >=1000-row queue path; synthetic duplicate metadata only'}
     pm.stop(p)
     return result
 

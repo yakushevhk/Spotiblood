@@ -1,0 +1,61 @@
+{
+  "started_unix": 1798713868.821104,
+  "results": [
+    {
+      "rows": 10000,
+      "launch_ms": 31.910052995954175,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 13.593669112000498,
+      "cpu_seconds": 25.32,
+      "warmup_end": {
+        "cpu_ticks": 2616,
+        "rss_kib": 167416,
+        "pss_kib": 110076,
+        "threads": 14
+      },
+      "start": {
+        "cpu_ticks": 2616,
+        "rss_kib": 167416,
+        "pss_kib": 110076,
+        "threads": 14
+      },
+      "end": {
+        "cpu_ticks": 5148,
+        "rss_kib": 167416,
+        "pss_kib": 110076,
+        "threads": 14
+      },
+      "screenshot": "docs/raw/large-queue-10000.png",
+      "note": "240 real X11 wheel events total: 120 cache-warming events plus 120 measured post-warmup events against the virtualized >=1000-row queue path; synthetic duplicate metadata only"
+    },
+    {
+      "rows": 50000,
+      "launch_ms": 80.9820970025612,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 13.54750019099447,
+      "cpu_seconds": 24.84,
+      "warmup_end": {
+        "cpu_ticks": 2617,
+        "rss_kib": 175168,
+        "pss_kib": 117661,
+        "threads": 14
+      },
+      "start": {
+        "cpu_ticks": 2617,
+        "rss_kib": 175168,
+        "pss_kib": 117661,
+        "threads": 14
+      },
+      "end": {
+        "cpu_ticks": 5101,
+        "rss_kib": 175168,
+        "pss_kib": 117661,
+        "threads": 14
+      },
+      "screenshot": "docs/raw/large-queue-50000.png",
+      "note": "240 real X11 wheel events total: 120 cache-warming events plus 120 measured post-warmup events against the virtualized >=1000-row queue path; synthetic duplicate metadata only"
+    }
+  ]
+}

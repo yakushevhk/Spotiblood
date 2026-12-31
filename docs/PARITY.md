@@ -1,10 +1,39 @@
 # Spotifast ↔ Spotiblood parity matrix
 
-Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License (exact text in `UPSTREAM-SPOTIFAST-LICENSE`). BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
+Audit/implementation basis: Spotiblood parity/render round started at owner-pinned `98be8f16eb0977f689b8bbad723973c7247c6602` (implementation `7881827cae4cd662bad5496383cfa147410c154c`); upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License (exact text in `UPSTREAM-SPOTIFAST-LICENSE`). BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
 
-The candidate SHA column names the latest app implementation commit (`7881827cae4cd662bad5496383cfa147410c154c`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
+The candidate SHA column names the latest app implementation commit (`df6b18aa7f7f3e4c37ff15d4980b019a1303e09e`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
 
 This document is intentionally not a claim of 100% parity. It separates what is genuinely implemented, what is fixture-only, what is partial, and what remains blocked.
+
+
+### Exact status counts in the 127-row matrix
+
+| Status | Rows |
+|---|---:|
+| BLOCKED | 3 |
+| BLOCKED/missing | 1 |
+| BLOCKED/not applicable | 1 |
+| implemented | 22 |
+| implemented OFFLINE/fixture | 11 |
+| implemented platform-shell | 1 |
+| implemented/untested-live | 1 |
+| missing | 9 |
+| missing/BLOCKED | 13 |
+| missing/not applicable | 1 |
+| partial | 26 |
+| partial OFFLINE/fixture | 18 |
+| partial implemented | 3 |
+| partial implemented/untested-live | 1 |
+| partial mismatch | 1 |
+| partial missing | 5 |
+| partial platform-shell | 1 |
+| partial synthetic | 3 |
+| partial synthetic OFFLINE/fixture | 2 |
+| partial/BLOCKED | 1 |
+| partial/BLOCKED validation | 1 |
+| partial/untested-live | 2 |
+| **total** | 127 |
 
 ## Status vocabulary
 
@@ -40,23 +69,23 @@ This document is intentionally not a claim of 100% parity. It separates what is 
 
 ## Visual comparison method and unavoidable platform differences
 
-The final manual harness captures the same deterministic Spotiblood fixture at 320/768/1280/1440/1920 in dark and light themes and builds `docs/manual-close/responsive-theme-montage.png`. `tools/build_upstream_comparison.py` additionally compares the 1280 Home dark/light captures and playlist capture with upstream's fixed-size public documentation screenshots, producing `docs/manual-close/upstream-comparison-montage.png` and `upstream-comparison.json`.
+The final manual harness captures the same deterministic Spotiblood fixture at 320/768/1280/1440/1920 in dark and light themes and builds `docs/manual-close/responsive-theme-montage.png`. `tools/build_upstream_comparison.py` now records why upstream screenshot assets are not redistributed or ingested in this round: their fixed-size public captures include real musical artwork/lyrics imagery that falls outside the owner-approved synthetic-content boundary. The comparison artifact is `upstream-comparison.json`, while genuine native Spotiblood captures remain available at every requested width/theme in `responsive-theme-montage.png`.
 
-This is deliberately not represented as exact runtime pairing. Upstream cannot be built in this environment because its unconditional Linux PipeWire development dependency is absent, and upstream publishes fixed 1280x800/1440x900 captures rather than deterministic captures at every requested width. Therefore upstream comparison at 320/768/1440/1920 is unavailable, not hidden. The coarse whole-image RMSE values are evidence of difference magnitude only: upstream screenshots contain different real metadata, artwork, fonts, platform widgets and signed-in state, so RMSE is not a layout correctness score.
+This is deliberately not represented as exact runtime pairing. Upstream cannot be built in this environment because its unconditional Linux PipeWire development dependency is absent, and upstream publishes fixed 1280x800/1440x900 captures rather than deterministic captures at every requested width. Therefore upstream runtime comparison at every width is unavailable, not hidden. Previous coarse whole-image RMSE use of fixed public upstream screenshot assets is retired because those assets contain real musical artwork/lyrics imagery outside the stricter synthetic-content boundary; no upstream protected pixels are embedded in the current evidence artifact.
 
-Structurally closed items visible in the final captures include leading circular history controls, bounded centered search, horizontal quick-access tiles with hover playback, a paged upstream-style fixed-width card shelf with hover playback, dark/light panel inversion, responsive compact rail and object routes. Remaining unavoidable or still-partial differences include real cover art versus deterministic placeholders, upstream personalized ordering/context, real signed-in/device indicators, exact typeface and font rasterization, native window controls, hover/transition animation timing, circular artist artwork, upstream hover-only pin chrome and exact sidebar iconography, drag/drop, and platform-specific shell behavior. Linux X11/lavapipe evidence is never labeled BloodKit/Metal.
+Structurally closed items visible in the final captures include leading circular history controls, bounded centered search, horizontal quick-access tiles with hover playback, a paged upstream-style fixed-width card shelf with hover playback, dark/light panel inversion, responsive compact rail and object routes. Remaining unavoidable or still-partial differences include real cover art versus deterministic placeholders, upstream personalized ordering/context, real signed-in/device indicators, exact typeface and font rasterization, native window controls, hover/transition animation timing, circular artist artwork, upstream hover-only pin chrome and exact sidebar iconography, cross-view object payload drag/drop, and platform-specific shell behavior. Linux X11/lavapipe evidence is never labeled BloodKit/Metal.
 
 ### Dimension-by-dimension visual/interaction comparison
 
 | Dimension | Closest current match | Remaining difference |
 |---|---|---|
 | hierarchy | three-pane shell, quick access, one-row card shelf, dense library rows, bottom player | upstream integrates Library filters directly into the left panel and has more personalized shelves; Spotiblood keeps additional sidebar destinations |
-| geometry | 1240x800 default, quick tiles 60pt, cards 172px wide/148px art/7px gap, shelf arrows 32px | upstream smooth horizontal shelf shows partial overflow cards; Spotiblood uses discrete pages and conservative width estimation |
+| geometry | 1240x800 default, quick tiles 60pt, cards 172px wide/148px art/7px gap, shelf arrows 32px | upstream smooth horizontal shelf behavior is closely matched offline: continuous drag/Shift-wheel paging, partial overflow at both edges, exact 172/148/7 geometry and hover arrows; pinned Linux Blood drops horizontal wheel buttons 6/7 before app dispatch, and upstream kinetic glide/touchpad pixel-perfect animation remains host-dependent |
 | typography | bold section titles, semibold card titles, smaller dim metadata, shared zoom scaling | different font shaping/fallback, ellipsis behavior, emoji/bidi coverage and rasterization |
 | spacing | quick grid 10px gaps, card rows 7px gaps, shelf/card padding modeled from upstream constants | row heights and sidebar spacing are approximate where Blood box layout differs from egui painters |
 | icons | circular playback controls and navigation controls are wired | upstream vector icon set, device/settings/topbar icons and exact glyph geometry are incomplete |
 | app chrome | leading back/forward, centered bounded search, command/help controls, native Linux window | upstream signed-in device/status pill, user avatar/menu and richer top-right action chrome are absent in demo mode |
-| scrolling | vertical page scroll and large-queue virtualization work; horizontal card shelf pages through arrows | no smooth horizontal drag/trackpad shelf scrolling in pinned Blood UI; PageUp/Home outside virtualized queue is toolkit-limited |
+| scrolling | vertical page scroll, large-queue virtualization and continuous horizontal shelf scrolling work through drag and Shift+wheel; horizontal-dx handling exists for hosts that deliver it; PageUp/Home outside virtualized queue is toolkit-limited | upstream kinetic glide and pixel-perfect touchpad animation are not reproduced; continuous drag/Shift-wheel scrolling works in pinned Blood UI, while horizontal X11 wheel buttons 6/7 are dropped by the host before app dispatch; PageUp/Home outside virtualized queue is toolkit-limited |
 | focus | Tab/Shift+Tab traversal and Enter activation are wired and visibly captured through explicit focus paint states | upstream-equivalent focus-ring shape, complete dialog trapping and AT-SPI/screenreader validation remain absent |
 | tooltips/accessibility | many controls expose `describe_label` names | visual tooltip timing/positioning and platform accessibility-tree parity remain partial |
 | keyboard | upstream-style playback/navigation/action shortcuts listed below are wired | MilkDrop/Winamp/OS media keys, mouse extra buttons and some close-window semantics remain absent |
@@ -89,7 +118,7 @@ Structurally closed items visible in the final captures include leading circular
 
 | Upstream surface | Status | Remaining gap |
 |---|---|---|
-| Home quick access/shelves/cards | **partial OFFLINE/fixture** | horizontal quick-access tiles mirror upstream geometry, populate the upstream eight-tile fixture invariant and open their target; Home cards now form a one-row paged shelf using upstream fixed-card dimensions/spacing and available-width capacity math; card bodies open objects and hover reveals playback. Real smooth horizontal drag/trackpad scrolling, recent-context tile selection, pause-state-aware playback, personalized recommendations and Made-for-you backend remain absent. |
+| Home quick access/shelves/cards | **partial OFFLINE/fixture** | horizontal quick-access tiles mirror upstream geometry, populate the upstream eight-tile fixture invariant and open their target; Home cards now form a one-row paged shelf using upstream fixed-card dimensions/spacing and available-width capacity math; card bodies open objects and hover reveals playback. Continuous horizontal drag, Shift-wheel scrolling and app-level horizontal-dx handling, partial overflow, exact fixed-card geometry and hover paging arrows are implemented offline; the pinned Linux X11 host currently emits vertical wheel buttons 4/5 only, so native sideways wheel buttons 6/7 cannot reach app code there. Kinetic glide/trackpad pixel-perfect animation, recent-context tile selection, pause-state-aware playback, personalized recommendations and Made-for-you backend remain absent. |
 | Search categories | **partial OFFLINE/fixture** | fixture/live typed search exist, but upstream richer result ranking/actions absent. |
 | Library tabs/sorting/pinning/folders | **partial implemented** | tabs/sorting/pins/collapsible slash-name folders are wired; upstream full drag-created nested folder graph and sync are absent. |
 | Album/artist/playlist/show routes | **partial OFFLINE/fixture** | routes exist; live endpoint coverage and upstream detail density are incomplete. |
@@ -157,7 +186,7 @@ Still missing or partial: PageUp/PageDown/Home/End semantics outside the virtual
 
 ## Visual comparison honesty
 
-Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The parity-close rerun additionally provides 202 native X11 workflow actions/captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. `upstream-spotifast-home.png` and the upstream website screenshot assets are public upstream references; `manual-close/upstream-comparison-montage.png` compares them honestly with our captures but is **not** a same-fixture live paired runtime capture.
+Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The current parity-close rerun provides 213 native X11 workflow actions/captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. Previously retained upstream screenshot/montage files have been withdrawn from the current tree because they redistribute real musical artwork/lyrics imagery outside the stricter synthetic-content boundary; `manual-close/upstream-comparison.json` now records source-level geometry anchors and the exact runtime blocker without embedding protected pixels.
 
 A true paired upstream-native runtime montage is **BLOCKED** on this host: the pinned upstream crate requires system `libpipewire-0.3` development files even for a local build. The dependency is an unconditional Linux target dependency for upstream's owned Soloist EQ/visualizer PipeWire bridge, not a Cargo feature that can be disabled while keeping an equivalent upstream build, no upstream binary is provisioned, and installing system packages requires explicit owner approval. No fake pairing is substituted. Unavoidable differences even after a build becomes possible include font shaping/fallback, GPU/API rasterization, native window chrome, scroll physics, emoji support, platform key modifier mapping and accessibility bridges.
 
@@ -179,4 +208,6 @@ Very large queues use Blood's Fenwick-backed `ui.VList` once they reach 1000 row
 
 ## Test/verification boundary
 
-Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 92/92 tests passing, release binary builds. `python3 tools/validate_evidence.py` reports zero missing matrix evidence paths, exactly 202 manual action rows and zero capture failures. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
+Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 105/105 tests passing, release binary builds. `python3 tools/validate_evidence.py` reports zero missing matrix evidence paths, exactly 213 manual action rows, zero capture failures and exact clipboard contents for the copy-title/copy-artists/copy-link workflows. The final capture pass was personally inspected for continuous shelf overflow/drag, queue row reorder, editable playlist row restore, Ctrl/Shift/double-click row behavior, direct row menu opening, multiselect batch state and responsive dark/light widths. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
+
+Phase B performance verdicts are exact rather than aspirational: active visible 30-minute playback CPU is 528.60 CPU-s (PASS against the 583.6 CPU-s owner threshold; 23.0% below the owner-referenced 686.57 CPU-s run and 18.2% below the feature-equivalent pre-overdraw-fix 646.17 CPU-s run), paused idle CPU is 1.03 CPU-s (PASS), 1000-key CPU is 60.57 CPU-s (PASS), while warm RSS is 163388 KiB and therefore remains FAIL/attributed rather than hidden. Full raw evidence and memory-map attribution are in `PERFORMANCE.md`.

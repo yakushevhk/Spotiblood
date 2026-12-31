@@ -1,203 +1,203 @@
 {
-  "started_unix": 1798698104.176398,
+  "started_unix": 1798711970.173793,
   "sample_seconds": 10,
   "clock_ticks_per_second": 100,
-  "active_pid": 145381,
-  "idle_pid": 145363,
+  "active_pid": 169489,
+  "idle_pid": 169471,
   "rows": [
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145381,
+      "pid": 169489,
+      "tid": 169489,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.03
+    },
+    {
+      "process": "active",
+      "pid": 169489,
+      "tid": 169490,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.02
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145382,
+      "pid": 169489,
+      "tid": 169491,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.01
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145383,
-      "comm": "spotiblood-rele",
-      "cpu_seconds_in_10s": 0.0
-    },
-    {
-      "process": "active",
-      "pid": 145381,
-      "tid": 145384,
+      "pid": 169489,
+      "tid": 169492,
       "comm": "llvmpipe-0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145385,
+      "pid": 169489,
+      "tid": 169493,
       "comm": "llvmpipe-1",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145386,
+      "pid": 169489,
+      "tid": 169494,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145387,
+      "pid": 169489,
+      "tid": 169495,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145388,
+      "pid": 169489,
+      "tid": 169496,
       "comm": "spotibl:disk$0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145389,
+      "pid": 169489,
+      "tid": 169497,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.01
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145390,
+      "pid": 169489,
+      "tid": 169498,
       "comm": "llvmpipe-0",
-      "cpu_seconds_in_10s": 1.9
+      "cpu_seconds_in_10s": 1.51
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145391,
+      "pid": 169489,
+      "tid": 169499,
       "comm": "llvmpipe-1",
-      "cpu_seconds_in_10s": 1.9
+      "cpu_seconds_in_10s": 1.53
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145392,
+      "pid": 169489,
+      "tid": 169500,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145393,
+      "pid": 169489,
+      "tid": 169501,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "active",
-      "pid": 145381,
-      "tid": 145394,
+      "pid": 169489,
+      "tid": 169502,
       "comm": "spotibl:disk$0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145363,
+      "pid": 169471,
+      "tid": 169471,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145364,
+      "pid": 169471,
+      "tid": 169472,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145365,
+      "pid": 169471,
+      "tid": 169473,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145366,
+      "pid": 169471,
+      "tid": 169474,
       "comm": "llvmpipe-0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145367,
+      "pid": 169471,
+      "tid": 169475,
       "comm": "llvmpipe-1",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145368,
+      "pid": 169471,
+      "tid": 169476,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145369,
+      "pid": 169471,
+      "tid": 169477,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145370,
+      "pid": 169471,
+      "tid": 169478,
       "comm": "spotibl:disk$0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145371,
+      "pid": 169471,
+      "tid": 169479,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145372,
+      "pid": 169471,
+      "tid": 169480,
       "comm": "llvmpipe-0",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145373,
+      "pid": 169471,
+      "tid": 169481,
       "comm": "llvmpipe-1",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145374,
+      "pid": 169471,
+      "tid": 169482,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145375,
+      "pid": 169471,
+      "tid": 169483,
       "comm": "spotiblood-rele",
       "cpu_seconds_in_10s": 0.0
     },
     {
       "process": "idle",
-      "pid": 145363,
-      "tid": 145376,
+      "pid": 169471,
+      "tid": 169484,
       "comm": "spotibl:disk$0",
       "cpu_seconds_in_10s": 0.0
     }

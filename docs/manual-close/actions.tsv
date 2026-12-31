@@ -26,6 +26,8 @@ open sidebar playlist morning-commute	mouse click dense playlist collection row	
 reveal quick-access tile hover playback control	mouse hover first horizontal quick tile	native-x11-captured	shots/home-quick-tile-hover-play.png
 open Late night focus Home quick-access tile	mouse click on the third horizontal quick tile matching the upstream public playlist reference	native-x11-captured	shots/home-quick-tile-open-playlist.png
 reveal shelf card hover playback control	mouse hover first fixed-width shelf card	native-x11-captured	shots/home-card-hover-play.png
+scroll Home shelf horizontally with Shift+wheel	Shift+wheel-down twice over card shelf	native-x11-captured	shots/home-shelf-shift-wheel-scrolled.png
+drag Home shelf horizontally on a card surface	press card shelf then drag pointer right before release	native-x11-captured	shots/home-shelf-native-drag.png
 page Home card shelf right	mouse click circular shelf right arrow	native-x11-captured	shots/home-shelf-page-two.png
 page Home card shelf left	mouse click circular shelf left arrow	native-x11-captured	shots/home-shelf-page-one-restored.png
 open playlist from shelf card body	mouse click first shelf card outside hover play control	native-x11-captured	shots/home-card-open-playlist.png
@@ -81,6 +83,7 @@ shuffle toggle	s	native-x11-captured	shots/shuffle-toggle.png
 repeat cycle	r	native-x11-captured	shots/repeat-cycle.png
 lyrics route	l	native-x11-captured	shots/lyrics-route.png
 queue panel show	q	native-x11-captured	shots/queue-panel-show.png
+drag queue row upward with custom pointer gesture	press second visible queue row, drag to first row position, release	native-x11-captured	shots/queue-row-native-drag-reordered.png
 play queue row 1	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-1-play.png
 play queue row 2	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-2-play.png
 play queue row 3	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-3-play.png
@@ -153,6 +156,8 @@ clear selection after batch playlist add	click Clear selection in batch action b
 open mutated local playlist from sidebar folder	mouse click local playlist sidebar row	native-x11-captured	shots/playlist-after-batch-add.png
 collapse sidebar playlist folder	mouse click Parity folder header	native-x11-captured	shots/sidebar-folder-collapsed.png
 expand sidebar playlist folder	mouse click collapsed Parity folder header	native-x11-captured	shots/sidebar-folder-expanded.png
+drag editable playlist row upward with custom pointer gesture	press second editable playlist row, drag to first row position, release	native-x11-captured	shots/playlist-row-native-drag-up.png
+drag editable playlist row back down with custom pointer gesture	press first editable playlist row, drag to second row position, release	native-x11-captured	shots/playlist-row-native-drag-restored.png
 move second playlist row up	click up arrow on second editable playlist row	native-x11-captured	shots/playlist-move-second-up.png
 move first playlist row down	click down arrow on first editable playlist row	native-x11-captured	shots/playlist-move-first-down.png
 remove second playlist row	click remove control on second editable playlist row	native-x11-captured	shots/playlist-remove-second-row.png
@@ -170,13 +175,19 @@ activate disconnect control in demo state	click Disconnect without a live accoun
 open Recent queue history tab	mouse click Recent in queue panel	native-x11-captured	shots/queue-recent-tab.png
 restore Queue tab	mouse click Queue in queue panel	native-x11-captured	shots/queue-tab-restored.png
 clear local queue through queue panel	mouse click Clear in queue panel	native-x11-captured	shots/queue-clear-clicked.png
+plain-select first album row through custom row pointer state machine	left click first visible album row body	native-x11-captured	shots/row-plain-click-selected.png
+Ctrl-toggle second album row selection	Ctrl+left click second visible album row body	native-x11-captured	shots/row-ctrl-toggle-second-row.png
+clear Ctrl-toggled second row selection	Ctrl+left click second row again	native-x11-captured	shots/row-ctrl-toggle-cleared.png
+restore first row as plain range anchor	left click first visible album row body again after the batch bar shifts row geometry	native-x11-captured	shots/row-plain-anchor-restored.png
+extend selection with Shift range	Shift+left click second row after plain anchor selection	native-x11-captured	shots/row-shift-range-selected.png
+play first album row with double click	two rapid left clicks on first visible album row body	native-x11-captured	shots/row-double-click-played.png
 open anchored track context menu	right click first visible track row	native-x11-captured	shots/anchored-track-context-menu.png
 activate Play next from anchored context menu	mouse click Play next menu action	native-x11-captured	shots/context-play-next-activated.png
 context menu copy title	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-title.txt
 context menu copy artists	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-artists.txt
 context menu copy link	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-link.txt
-copy track link from direct row icon	click track-row copy-link icon; verify xclip clipboard	native-x11-captured	logs/clipboard-track-row-copy-link.txt
-toggle multiselect on first row	click first visible row batch-selection checkbox	native-x11-captured	shots/multiselect-first-row.png
+open track menu from direct row ellipsis icon	hover first row trailing controls then click ellipsis menu icon	native-x11-captured	shots/row-direct-menu-opened.png
+toggle multiselect on first row	click first visible row batch-selection checkbox before the batch bar shifts row geometry	native-x11-captured	shots/multiselect-first-row.png
 extend multiselect to second row after batch bar appears	click second visible row batch-selection checkbox	native-x11-captured	shots/multiselect-second-row.png
 apply like to selected rows	click Like selected in batch action bar	native-x11-captured	shots/batch-like-selected.png
 clear batch selection	click Clear selection in batch action bar	native-x11-captured	shots/batch-clear-selection.png

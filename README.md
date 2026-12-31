@@ -193,16 +193,16 @@ python3 tools/build_upstream_comparison.py docs/manual-close /path/to/spotifast
 python3 tools/validate_evidence.py
 ```
 
-Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 92/92 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
+Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 105/105 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
 
 ## Audit evidence
 
 - [docs/PARITY.md](docs/PARITY.md) — feature-by-feature upstream matrix and honest missing/partial/BLOCKED status
 - [docs/source-anchor-matrix.tsv](docs/source-anchor-matrix.tsv) — 127 exact upstream-source anchors mapped to candidate implementation/tests/evidence/SHAs
 - [docs/manual-actions.tsv](docs/manual-actions.tsv) — 166 personally executed named native-app action rows from the prior audit round
-- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 202 newly captured parity-close native X11 workflow actions; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; [docs/manual-close/upstream-comparison-montage.png](docs/manual-close/upstream-comparison-montage.png) honestly compares available upstream public screenshots without claiming runtime pairing
+- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 213 newly captured parity-close native X11 workflow actions; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; upstream runtime/screenshot pairing remains blocked and protected upstream artwork/lyrics screenshot pixels are intentionally not redistributed
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — raw performance evidence and caveats
-- [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, plus the upstream comparison screenshot
+- [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, using synthetic fixture artwork only
 
 ## Troubleshooting
 
@@ -218,8 +218,8 @@ Current parity-close gate: `blood check` passes, `blood lint .` reports zero fin
 
 ## Current boundaries
 
-Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. Missing or partial areas include Soloist, real-time audio EQ/analysis of real music, MilkDrop/projectM, Winamp skins, tray, MPRIS/media keys, OS keyring, mouse drag/drop, full upstream gettext locale coverage, system accent/theme integration, Cast/Sonos validation, pre-save countdowns, package repositories/updater, Windows and macOS BloodKit. Theme switching, EN/RU localization, command palette, sidebar ordering, multiselect/batch operations, persistent local queue state and large-queue virtualization now exist in bounded form. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
+Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. Missing or partial areas include Soloist, real-time audio EQ/analysis of real music, MilkDrop/projectM, Winamp skins, tray, MPRIS/media keys, OS keyring, cross-view object payload drag/drop, full upstream gettext locale coverage, system accent/theme integration, Cast/Sonos validation, pre-save countdowns, package repositories/updater, Windows and macOS BloodKit. Theme switching, EN/RU localization, command palette, sidebar ordering, multiselect/batch operations, persistent local queue state and large-queue virtualization now exist in bounded form. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Upstream Spotifast is also MIT-licensed; its exact audited revision and copyright are recorded in [docs/REVISIONS.md](docs/REVISIONS.md), and the pinned upstream license text is retained at [docs/UPSTREAM-SPOTIFAST-LICENSE](docs/UPSTREAM-SPOTIFAST-LICENSE) for the upstream public screenshot/reference material.
+MIT. See [LICENSE](LICENSE). Upstream Spotifast is also MIT-licensed; its exact audited revision and copyright are recorded in [docs/REVISIONS.md](docs/REVISIONS.md), and the pinned upstream license text is retained at [docs/UPSTREAM-SPOTIFAST-LICENSE](docs/UPSTREAM-SPOTIFAST-LICENSE) for the audited upstream source material.

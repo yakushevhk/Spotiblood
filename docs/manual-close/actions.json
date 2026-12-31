@@ -162,6 +162,18 @@
     "evidence": "shots/home-card-hover-play.png"
   },
   {
+    "action": "scroll Home shelf horizontally with Shift+wheel",
+    "input": "Shift+wheel-down twice over card shelf",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-shelf-shift-wheel-scrolled.png"
+  },
+  {
+    "action": "drag Home shelf horizontally on a card surface",
+    "input": "press card shelf then drag pointer right before release",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-shelf-native-drag.png"
+  },
+  {
     "action": "page Home card shelf right",
     "input": "mouse click circular shelf right arrow",
     "result": "native-x11-captured",
@@ -490,6 +502,12 @@
     "input": "q",
     "result": "native-x11-captured",
     "evidence": "shots/queue-panel-show.png"
+  },
+  {
+    "action": "drag queue row upward with custom pointer gesture",
+    "input": "press second visible queue row, drag to first row position, release",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-native-drag-reordered.png"
   },
   {
     "action": "play queue row 1",
@@ -924,6 +942,18 @@
     "evidence": "shots/sidebar-folder-expanded.png"
   },
   {
+    "action": "drag editable playlist row upward with custom pointer gesture",
+    "input": "press second editable playlist row, drag to first row position, release",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-row-native-drag-up.png"
+  },
+  {
+    "action": "drag editable playlist row back down with custom pointer gesture",
+    "input": "press first editable playlist row, drag to second row position, release",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-row-native-drag-restored.png"
+  },
+  {
     "action": "move second playlist row up",
     "input": "click up arrow on second editable playlist row",
     "result": "native-x11-captured",
@@ -1026,6 +1056,42 @@
     "evidence": "shots/queue-clear-clicked.png"
   },
   {
+    "action": "plain-select first album row through custom row pointer state machine",
+    "input": "left click first visible album row body",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-plain-click-selected.png"
+  },
+  {
+    "action": "Ctrl-toggle second album row selection",
+    "input": "Ctrl+left click second visible album row body",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-ctrl-toggle-second-row.png"
+  },
+  {
+    "action": "clear Ctrl-toggled second row selection",
+    "input": "Ctrl+left click second row again",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-ctrl-toggle-cleared.png"
+  },
+  {
+    "action": "restore first row as plain range anchor",
+    "input": "left click first visible album row body again after the batch bar shifts row geometry",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-plain-anchor-restored.png"
+  },
+  {
+    "action": "extend selection with Shift range",
+    "input": "Shift+left click second row after plain anchor selection",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-shift-range-selected.png"
+  },
+  {
+    "action": "play first album row with double click",
+    "input": "two rapid left clicks on first visible album row body",
+    "result": "native-x11-captured",
+    "evidence": "shots/row-double-click-played.png"
+  },
+  {
     "action": "open anchored track context menu",
     "input": "right click first visible track row",
     "result": "native-x11-captured",
@@ -1056,14 +1122,14 @@
     "evidence": "logs/clipboard-track-copy-link.txt"
   },
   {
-    "action": "copy track link from direct row icon",
-    "input": "click track-row copy-link icon; verify xclip clipboard",
+    "action": "open track menu from direct row ellipsis icon",
+    "input": "hover first row trailing controls then click ellipsis menu icon",
     "result": "native-x11-captured",
-    "evidence": "logs/clipboard-track-row-copy-link.txt"
+    "evidence": "shots/row-direct-menu-opened.png"
   },
   {
     "action": "toggle multiselect on first row",
-    "input": "click first visible row batch-selection checkbox",
+    "input": "click first visible row batch-selection checkbox before the batch bar shifts row geometry",
     "result": "native-x11-captured",
     "evidence": "shots/multiselect-first-row.png"
   },

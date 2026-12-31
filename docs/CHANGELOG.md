@@ -1,5 +1,42 @@
 # Changelog
 
+## Parity/render continuation — 2026-12-31
+
+This series began from owner-pinned `98be8f16eb0977f689b8bbad723973c7247c6602` and prioritized physically closing high-value offline interaction gaps plus isolating active redraw cost, rather than writing another inventory.
+
+### Added
+
+- Continuous upstream-style horizontal Home shelf scrolling with a clamped pixel offset, partial right-edge overflow, visible-range realization, Shift+vertical-wheel horizontal scrolling and hover-driven circular paging arrows.
+- Native pointer-drag scrolling for the Home shelf, including drags started on card surfaces without accidentally opening the card.
+- Upstream-source card geometry closer to the pinned implementation: fixed 172px card width, 148px square artwork, 7px horizontal spacing, transparent card shells painted only on hover, 6px non-artist cover radius and circular artist artwork.
+- A custom track-row pointer state machine distinguishing plain selection, exact Ctrl/Cmd toggles, Shift range extension, double-click playback, right-click menu anchoring and editable row drag reorder.
+- Native workflow capture coverage for shelf Shift+wheel/drag, queue row drag, editable playlist row drag in both directions, plain/Ctrl/Shift/double-click row selection and playback.
+- A standalone `render_probe.blood` public-Blood renderer-floor fixture with blank/static/timer/text/card/scroll/clip/radius modes and a three-repetition median measurement harness; it uses no protected content and does not patch the global Blood library.
+- Exact status counts for all 127 rows in the source-anchor matrix.
+
+### Fixed
+
+- Moved the opaque application background from the full-window root row to the main column so the pinned Linux software renderer no longer rasterizes the center background beneath the already opaque 254px sidebar. Native capture inspection showed the same visible structure while removing hidden overdraw.
+- Large-queue measurements now warm text/layout caches with 120 wheel events before measuring a second identical 120-event batch; post-warmup RSS growth is measured separately instead of one-time cache allocation masquerading as a leak.
+- The upstream comparison generator no longer opens, copies, montages or pixel-diffs upstream screenshot assets because those assets can contain real musical artwork/lyrics imagery outside the stricter synthetic-content boundary. Existing upstream screenshot-derived artifacts were withdrawn; source-level MIT constants and native Spotiblood fixture evidence remain.
+- Responsive queue/topbar behavior was corrected earlier in this round: the queue panel is limited to windows at least 1200px wide, the effective centered content width is used for row density, and bounded upstream-style navigation/search geometry remains visible at narrow widths.
+- Native evidence capture was hardened after personal inspection exposed harness mistakes rather than app behavior: modifier clicks now settle XTest state before dispatch, row coordinates account for the batch action bar appearing/disappearing, direct ellipsis/checkbox coordinates match the actual trailing controls, and clipboard evidence is semantically validated instead of merely checking that a file exists.
+
+### Measured performance result
+
+- Exact same-feature pre/post hidden-overdraw strict comparison (`perf-1798709170.json` to `perf-1798711611.json`): 1000-key process CPU fell from 63.61 to 60.57 CPU-s; startup median stayed 23.14→22.95 ms; input-capture proxy stayed 127.18→126.36 ms; warm RSS fell only 163584→163388 KiB.
+- Exact feature-equivalent 30-minute pre/post hidden-overdraw soak (`perf-soak-1798709332.json` to `perf-soak-1798711674.json`): active visible playback CPU fell from 646.17 to 528.60 CPU-s (18.2% lower), while paused idle fell from 1.20 to 1.03 CPU-s. Versus the owner-referenced prior-final 686.57 CPU-s soak, active CPU is 23.0% lower. Both final processes survived all 60 samples; active RSS rose 972 KiB then plateaued at 164480 KiB for the final 21 samples, and idle RSS was flat.
+- Owner Phase B verdicts: active 30-minute CPU PASS (528.60 <= 583.6), paused idle PASS (1.03 <= 1.12), 1000-key CPU PASS (60.57 <= 60.92), warm RSS FAIL/attributed (163388 > 162604 KiB). The dominating RSS regions are shared Mesa/libLLVM/font/runtime mappings rather than demonstrated per-action growth; exact memory maps are in `docs/PERFORMANCE.md`.
+- Minimal probe medians show the renderer floor directly: static window 0.00 CPU-s/10s versus one-second timer redraw modes about 1.75–1.90 CPU-s/10s even for blank/text/card content, rising to about 2.9–3.4 CPU-s/10s for scroll/clip/radius-heavy scenes. This supports full-frame Mesa llvmpipe rasterization, not app model work, as the residual active cost.
+
+### Still bounded or missing
+
+- macOS BloodKit/Metal remains BLOCKED; Linux X11 evidence is never BloodKit evidence.
+- Exact upstream runtime comparison remains BLOCKED by absent system `libpipewire-0.3` development files plus the owner approval gate for system packages; no fake pairing is claimed.
+- Native horizontal wheel buttons 6/7 are dropped by the pinned Blood X11 backend before application dispatch, so physical sideways-wheel scrolling remains a host limitation. Shift+wheel and pointer drag are implemented and captured.
+- Blood still exposes no damage/dirty-region submission API on the pinned Linux renderer, so every one-second active progress/visualizer update pays a full-window software raster even though redundant hidden overdraw was removed. Renderer-level damage tracking remains upstream Blood work, isolated by `render_probe.blood` rather than patched globally from this repository.
+- Real Spotify OAuth/account/Premium playback/protected media, MPRIS/tray/keyring, true macOS runtime validation, lateral submenu cascades and rigorous dialog focus trapping remain absent or partial with exact status rows in `docs/PARITY.md`.
+
 ## Parity-close implementation round — 2026-12-31
 
 This series began from owner-requested baseline `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e` and prioritized closing portable interaction gaps rather than only expanding the audit.
