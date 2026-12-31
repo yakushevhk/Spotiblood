@@ -58,6 +58,25 @@ pub fn tt(russian: bool, key: str) -> str {
     if key == "open-lyrics" { return if russian { "Открыть текст" } else { "Open Lyrics" } }
     if key == "open-settings" { return if russian { "Открыть настройки" } else { "Open Settings" } }
     if key == "open-shortcut-help" { return if russian { "Открыть сочетания клавиш" } else { "Open shortcut help" } }
+    if key == "add-to-playlist" { return if russian { "Добавить в плейлист" } else { "Add to playlist" } }
+    if key == "add-to-queue" { return if russian { "Добавить в очередь" } else { "Add to queue" } }
+    if key == "copy-artists" { return if russian { "Копировать исполнителей" } else { "Copy artists" } }
+    if key == "copy-details" { return if russian { "Копировать данные" } else { "Copy details" } }
+    if key == "copy-spotify-link" { return if russian { "Копировать ссылку Spotify" } else { "Copy Spotify link" } }
+    if key == "copy-title" { return if russian { "Копировать название" } else { "Copy title" } }
+    if key == "filter-playlists" { return if russian { "Фильтр плейлистов" } else { "Filter playlists" } }
+    if key == "move-down-in-queue" { return if russian { "Ниже в очереди" } else { "Move down in queue" } }
+    if key == "move-up-in-queue" { return if russian { "Выше в очереди" } else { "Move up in queue" } }
+    if key == "new-playlist" { return if russian { "Новый плейлист" } else { "New playlist" } }
+    if key == "no-editable-playlists-found" { return if russian { "Нет доступных плейлистов" } else { "No editable playlists found" } }
+    if key == "remove-from-liked-songs" { return if russian { "Удалить из любимых" } else { "Remove from Liked Songs" } }
+    if key == "remove-from-queue" { return if russian { "Удалить из очереди" } else { "Remove from queue" } }
+    if key == "remove-from-selection" { return if russian { "Убрать из выбора" } else { "Remove from selection" } }
+    if key == "save-queue-as-playlist" { return if russian { "Сохранить очередь как плейлист" } else { "Save queue as playlist" } }
+    if key == "save-to-liked-songs" { return if russian { "Сохранить в любимых" } else { "Save to Liked Songs" } }
+    if key == "select-for-batch-actions" { return if russian { "Выбрать для групповых действий" } else { "Select for batch actions" } }
+    if key == "new-releases" { return if russian { "Новые релизы" } else { "New releases" } }
+    if key == "top-artists" { return if russian { "Лучшие исполнители" } else { "Top artists" } }
     if key == "playlists" { return if russian { "ПЛЕЙЛИСТЫ" } else { "PLAYLISTS" } }
     if key == "pause" { return if russian { "Пауза" } else { "Pause" } }
     if key == "pinned-sorted-and-folder-ready-playlist-entries" { return if russian { "Закреплённые и отсортированные плейлисты" } else { "Pinned, sorted and folder-ready playlist entries" } }
