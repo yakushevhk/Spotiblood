@@ -222,3 +222,17 @@ test "central locale catalog distinguishes English Russian and unknown keys" {
     assert locale_name(true) == "Русский"
     assert UPSTREAM_LOCALE_COUNT >= 19u64
 }
+
+test "playlist folder helpers split slash names without touching plain names" {
+    assert playlist_folder("Metal/Gym") == "Metal"
+    assert playlist_leaf_name("Metal/Gym") == "Gym"
+    assert playlist_folder("Gym") == ""
+    assert playlist_leaf_name("Gym") == "Gym"
+}
+
+test "folder collapse state round trips through the library store shape" {
+    let store = LibraryStore { collapsed_playlist_folders: ["Metal"] }
+    let decoded = std.json.decode<LibraryStore>(std.json.encode<LibraryStore>(store))?
+    assert decoded.collapsed_playlist_folders.len() == 1u64
+    assert decoded.collapsed_playlist_folders[0] == "Metal"
+}

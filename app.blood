@@ -54,6 +54,7 @@ pub enum Msg {
     CycleLibrarySort
     SetLibraryTab { tab: u64 }
     TogglePlaylistPinned { id: str }
+    TogglePlaylistFolder { name: str }
     Retry
     PlaylistNameChange { change: ui.FieldChange }
     PlaylistEditNameChange { change: ui.FieldChange }
@@ -108,6 +109,7 @@ pub struct LibraryStore {
     pub playlists: Vec<Playlist> = []
     pub offline_playlists: Vec<OfflinePlaylist> = []
     pub pinned_playlists: Vec<str> = []
+    pub collapsed_playlist_folders: Vec<str> = []
 }
 
 pub struct Location {
@@ -192,6 +194,7 @@ pub struct AppState {
     pub library_tab: u64 = 0
     pub library_sort: u64 = 0
     pub pinned_playlists: Vec<str> = []
+    pub collapsed_playlist_folders: Vec<str> = []
     pub menu_x: f32 = 0.0
     pub menu_y: f32 = 0.0
     pub window_focused: bool = true
@@ -329,7 +332,7 @@ pub fn library_store_path() -> str needs { std.sys.Env } {
 pub fn save_library_store(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let root = config_root()
     std.sys.Fs.make_dir_all(root)?
-    let store = LibraryStore { playlists: s.playlists.clone(), offline_playlists: s.offline_playlists.clone(), pinned_playlists: s.pinned_playlists.clone() }
+    let store = LibraryStore { playlists: s.playlists.clone(), offline_playlists: s.offline_playlists.clone(), pinned_playlists: s.pinned_playlists.clone(), collapsed_playlist_folders: s.collapsed_playlist_folders.clone() }
     std.sys.Fs.write_atomic(library_store_path(), std.bytes.of_str(std.json.encode<LibraryStore>(store)))?
 }
 
@@ -343,6 +346,7 @@ pub fn apply_library_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
         if !store.playlists.is_empty() { s.playlists = store.playlists.clone() }
         s.offline_playlists = store.offline_playlists.clone()
         s.pinned_playlists = store.pinned_playlists.clone()
+        s.collapsed_playlist_folders = store.collapsed_playlist_folders.clone()
     }
 }
 
@@ -793,6 +797,23 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
         }
     }
+}
+
+pub fn playlist_folder(name: str) -> str {
+    let ix = name.find("/") ?? name.len()
+    if ix > 0u64 && ix < name.len() { return name[..ix].trim().clone() }
+    ""
+}
+
+pub fn playlist_leaf_name(name: str) -> str {
+    let ix = name.find("/") ?? name.len()
+    if ix + 1u64 < name.len() { return name[ix + 1u64..].trim().clone() }
+    name.clone()
+}
+
+pub fn folder_collapsed(s: AppState, name: str) -> bool {
+    for folder in s.collapsed_playlist_folders { if folder == name { return true } }
+    false
 }
 
 pub fn playlist_ordered_indices(s: AppState) -> Vec<u64> {
@@ -1276,11 +1297,25 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
             v.text("playlists-title", tt(s.russian, "playlists"), head_st)
             v.scroll("playlists", ui.Box { h: .Fill, w: .Fill }) { mut v =>
                 v.col("items", ui.Box { gap: 2.0 }) { mut v =>
+                    let current_folder = ""
                     for i in playlist_ordered_indices(s) {
                         let p = s.playlists[i]
-                        v.row("plrow${i}", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
-                            nav_button(mut v, zoom, "pl${i}", if playlist_pinned(s, p.id) { "* ${p.name}" } else { p.name }, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
-                            tiny_button(mut v, zoom, "pin${i}", if playlist_pinned(s, p.id) { "×" } else { "*" }, playlist_pinned(s, p.id), .TogglePlaylistPinned { id: p.id.clone() })
+                        let folder = playlist_folder(p.name)
+                        if folder != current_folder {
+                            current_folder = folder.clone()
+                            if !folder.is_empty() {
+                                let folder_st = v.style(ui.Style { color: .Some(text_dim(zoom)), pad: ui.Insets.xy(10.0, 4.0), font: ui.Font.sized(zoomed(11.0, zoom), ui.FACE_BOLD) })
+                                let marker = if folder_collapsed(s, folder) { "+ ${folder}" } else { "- ${folder}" }
+                                v.button_box("folder${i}", marker, .Fill, .Fixed(28.0), folder_st, .TogglePlaylistFolder { name: folder.clone() })
+                            }
+                        }
+                        if folder.is_empty() || !folder_collapsed(s, folder) {
+                            let leaf = playlist_leaf_name(p.name)
+                            let label = if playlist_pinned(s, p.id) { "* ${leaf}" } else if folder.is_empty() { leaf.clone() } else { "  ${leaf}" }
+                            v.row("plrow${i}", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
+                                nav_button(mut v, zoom, "pl${i}", label, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
+                                tiny_button(mut v, zoom, "pin${i}", if playlist_pinned(s, p.id) { "×" } else { "*" }, playlist_pinned(s, p.id), .TogglePlaylistPinned { id: p.id.clone() })
+                            }
                         }
                     }
                 }
@@ -2611,6 +2646,10 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .CycleLibrarySort => {
             s.library_sort = (s.library_sort + 1u64) % 4u64
+        }
+        .TogglePlaylistFolder { name } => {
+            if folder_collapsed(s, name) { remove_string(mut s.collapsed_playlist_folders, name) } else { s.collapsed_playlist_folders.push(name.clone()) }
+            mark_library_dirty(mut s)
         }
         .TogglePlaylistPinned { id } => {
             if playlist_pinned(s, id) { remove_string(mut s.pinned_playlists, id) } else { s.pinned_playlists.push(id.clone()) }
