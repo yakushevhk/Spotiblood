@@ -357,3 +357,22 @@ test "queue panel starts hidden like upstream but remains restorable" {
     assert s.queue_hidden
     assert UiPrefs {}.queue_hidden
 }
+
+
+test "offline bridge sync does not overwrite a restored local queue" {
+    let raw = std.hot.box_new_shared<Bridge>(new_bridge())
+    set_busy(raw, true, "fixture revision")
+    let s = default_state(raw)
+    s.queue = []
+    s.queue_sources = ["restored-local"]
+    sync_bridge(mut s)
+    assert s.queue.len() == 0u64
+    assert s.queue_sources.len() == 1u64 && s.queue_sources[0] == "restored-local"
+    std.hot.box_drop<Bridge>(raw)
+}
+
+test "queue tab selection round trips through ui preferences" {
+    let prefs = UiPrefs { queue_tab: 1u64 }
+    let decoded = std.json.decode<UiPrefs>(std.json.encode<UiPrefs>(prefs))?
+    assert decoded.queue_tab == 1u64
+}

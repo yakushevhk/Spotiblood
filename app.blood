@@ -391,6 +391,7 @@ pub fn save_ui_prefs(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.
         accent_choice: s.accent_choice
         sidebar_hidden: s.sidebar_hidden
         queue_hidden: s.queue_hidden
+        queue_tab: s.queue_tab
         autoplay: s.autoplay
         gapless: s.gapless
         normalize_volume: s.normalize_volume
@@ -2187,7 +2188,7 @@ pub fn sync_bridge(mut s: AppState) {
                 for episode in s.search_episodes { if episode.id == current.id { found = episode.clone() } }
                 if !found.id.is_empty() { s.playback.track = .Some(found.clone()) }
             }
-            s.queue = view.queue.clone()
+            if view.signed_in { s.queue = view.queue.clone() }
             s.top_tracks = view.top_tracks.clone()
             s.recent_tracks = view.recent_tracks.clone()
             s.local_tracks = view.local_tracks.clone()
