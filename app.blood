@@ -17,6 +17,7 @@ pub enum Msg {
     SelectArtist { id: str }
     SelectShow { id: str }
     PlayAlbum { id: str }
+    HomeShelfPage { down: bool }
     ToggleLike { id: str }
     ToggleLikeCurrent
     QueueTrack { id: str }
@@ -248,6 +249,8 @@ pub struct AppState {
     pub queue_history: Vec<Track> = []
     pub queue_sources: Vec<str> = []
     pub selected_tracks: Vec<str> = []
+    pub home_shelf_page: u64 = 0
+    pub window_width: f32 = 1240.0
     pub library_tab: u64 = 0
     pub library_sort: u64 = 0
     pub pinned_playlists: Vec<str> = []
@@ -577,17 +580,38 @@ pub fn playlist_card(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: 
         border_w: 1.0
         border: .Some(panel_line(zoom))
     })
-    v.col_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0), gap: 10.0 }) { mut v =>
-        cover_rect(mut v, "cover", playlist.cover, 148.0, uploaded_cover(covers, playlist.cover_url))
-        let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
-        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
-        let detail = if playlist.description.is_empty() { "By ${playlist.owner}" } else { playlist.description }
-        let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
-        v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
+    v.stack_ix(ix, ui.Box { style: card_st, w: .Fixed(172.0), h: .Fixed(229.0) }) { mut v =>
+        let card_id = v.scope_id()
+        let hot = v.hover_within(card_id)
+        v.col("content", ui.Box { w: .Fill, h: .Fill, gap: 0.0 }) { mut v =>
+            cover_rect(mut v, "cover", playlist.cover, 148.0, uploaded_cover(covers, playlist.cover_url))
+            v.spacer("title-gap", .Fixed(1.0), .Fixed(scaled_height(zoom, 10.0)))
+            let title_st = font_style(mut v, zoom, 14.0, ui.FACE_SEMIBOLD, text_main(zoom))
+            v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
+            v.spacer("subtitle-gap", .Fixed(1.0), .Fixed(scaled_height(zoom, 2.0)))
+            let detail = if playlist.description.is_empty() { "By ${playlist.owner}" } else { playlist.description }
+            let muted_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
+            v.text_box("detail", detail, .Fill, .Fixed(scaled_height(zoom, 31.0)), muted_st)
+        }
+        if hot {
+            v.col("hover", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+                v.spacer("play-top", .Fixed(1.0), .Fixed(100.0))
+                v.row("play-row", ui.Box { w: .Fill, h: .Fixed(44.0) }) { mut v =>
+                    v.spacer("play-left", .Fixed(100.0), .Fixed(1.0))
+                    let play_st = v.style(ui.Style {
+                        bg: .Some(spotify_green(zoom))
+                        color: .Some(ui.Color.from_rgb(0x061008u32, 1.0))
+                        radius: 22.0
+                        font: ui.Font.aligned(zoomed(15.0, zoom), ui.FACE_BOLD, .Center)
+                    })
+                    v.button_box("play", "▶", .Fixed(44.0), .Fixed(44.0), play_st, .PlayPlaylist { id: playlist.id.clone() })
+                    v.describe_label("Play ${playlist.name}")
+                }
+            }
+        }
     }
-    v.on_click(.PlayPlaylist { id: playlist.id.clone() })
+    v.on_click(.SelectPlaylist { id: playlist.id.clone() })
 }
-
 pub fn album_card(mut v: ui.View<Msg>, zoom: UiLook, album: Album, ix: u64, covers: [UploadedCover]) {
     let card_st = v.style(ui.Style {
         bg: .Some(panel_soft(zoom))
@@ -771,6 +795,56 @@ pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_wid
     }
 }
 
+
+pub fn home_shelf_max_page(count: u64, per: u64) -> u64 {
+    if count == 0u64 || per == 0u64 || count <= per { return 0u64 }
+    ((count + per - 1u64) / per) - 1u64
+}
+
+pub fn home_shelf_page_start(page: u64, count: u64, per: u64) -> u64 {
+    let max_page = home_shelf_max_page(count, per)
+    std.num.min<u64>(page, max_page) * per
+}
+
+pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], page: u64) {
+    if playlists.len() == 0u64 { return }
+    let per = card_columns(area_width)
+    let max_page = home_shelf_max_page(playlists.len(), per)
+    let clamped = std.num.min<u64>(page, max_page)
+    let start = home_shelf_page_start(page, playlists.len(), per)
+    let end = std.num.min<u64>(start + per, playlists.len())
+    v.stack("home-card-shelf", ui.Box { w: .Fill, h: .Fixed(229.0) }) { mut v =>
+        v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0 }) { mut v =>
+            for i in start..end { playlist_card(mut v, zoom, playlists[i], i, covers) }
+        }
+        if max_page > 0u64 {
+            v.row("shelf-arrows", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+                let arrow_st = v.style(ui.Style {
+                    bg: .Some(ui.Color.over_srgb(panel_black(zoom), panel_soft(zoom), 0.72))
+                    color: .Some(text_main(zoom))
+                    radius: 16.0
+                    border_w: 1.0
+                    border: .Some(panel_line(zoom))
+                    font: ui.Font.aligned(zoomed(18.0, zoom), ui.FACE_BOLD, .Center)
+                })
+                if clamped > 0u64 {
+                    v.button_box("shelf-left", "‹", .Fixed(32.0), .Fixed(32.0), arrow_st, .HomeShelfPage { down: false })
+                    v.describe_label("Scroll shelf left")
+                } else {
+                    v.spacer("left-space", .Fixed(32.0), .Fixed(32.0))
+                }
+                v.space()
+                if clamped < max_page {
+                    v.button_box("shelf-right", "›", .Fixed(32.0), .Fixed(32.0), arrow_st, .HomeShelfPage { down: true })
+                    v.describe_label("Scroll shelf right")
+                } else {
+                    v.spacer("right-space", .Fixed(32.0), .Fixed(32.0))
+                }
+            }
+        }
+    }
+}
+
 pub fn album_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_width: f32, albums: [Album], covers: [UploadedCover]) {
     let per = card_columns(area_width)
     let start: u64 = 0u64
@@ -808,7 +882,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
             quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden)
             section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
-            playlist_cards_grid(mut v, zoom, "cards", card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of())
+            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_page)
             section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
@@ -3287,6 +3361,16 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .WindowChange { info } => {
             s.window_focused = info.focused
+            s.window_width = info.w
+        }
+        .HomeShelfPage { down } => {
+            let per = card_columns(card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden))
+            let max_page = home_shelf_max_page(s.playlists.len(), per)
+            if down {
+                if s.home_shelf_page < max_page { s.home_shelf_page += 1u64 }
+            } else if s.home_shelf_page > 0u64 {
+                s.home_shelf_page -= 1u64
+            }
         }
         .Tick => {
             if s.page is .Settings { s.cache_bytes = media_cache_size() }
