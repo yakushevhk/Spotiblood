@@ -1879,7 +1879,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
-    let spec = ui.app.WindowSpec.standard(1440.0, 900.0)
+    let spec = ui.app.WindowSpec.standard(1240.0, 800.0)
     spec.theme = if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
     sh.window_with(ui.app.MAIN, "Spotiblood", spec)
     sh.on_change { w => .WindowChange { info: w } }
