@@ -10,6 +10,7 @@ pub fn main() -> u8 {
                 let runner = ui.app.Runner.open<ui.app.Main, Msg>()
                 defer runner.close()
                 let state = default_state(bridge)
+                apply_library_store(mut state)
                 while runner.next(mut state, app_shell, app_draw, app_update) {
                     state.window_host = runner.window_handle(ui.app.MAIN)
                 }

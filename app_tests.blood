@@ -193,3 +193,16 @@ test "russian catalog covers core queue and navigation labels" {
     assert tr(true, "Settings", "Настройки") == "Настройки"
     assert tr(false, "Queue", "Очередь") == "Queue"
 }
+
+test "library store JSON preserves local playlists pins and offline tracks" {
+    let track = Track { id: "fixture-track", uri: "spotifast:fixture", name: "Fixture", artists: "Synthetic", album: "Fixture Album", duration_ms: 1000u64 }
+    let store = LibraryStore {
+        playlists: [Playlist { id: "local-1", uri: "spotifast:local", name: "Saved", owner: "You", track_count: 1u64 }]
+        offline_playlists: [OfflinePlaylist { id: "local-1", tracks: [track] }]
+        pinned_playlists: ["local-1"]
+    }
+    let decoded = std.json.decode<LibraryStore>(std.json.encode<LibraryStore>(store))?
+    assert decoded.playlists.len() == 1u64
+    assert decoded.offline_playlists[0].tracks[0].id == "fixture-track"
+    assert decoded.pinned_playlists[0] == "local-1"
+}

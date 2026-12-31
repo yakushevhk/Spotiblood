@@ -86,6 +86,7 @@ pub enum Msg {
     StopLocalPlayback
     ToggleAutostart
     Tick
+    WindowChange { info: ui.WindowInfo }
     Noop
 }
 
@@ -95,9 +96,17 @@ pub struct UploadedCover {
     pub failed: bool = false
 }
 
+@derive(std.Json)
 pub struct OfflinePlaylist {
     pub id: str
     pub tracks: Vec<Track> = []
+}
+
+@derive(std.Json)
+pub struct LibraryStore {
+    pub playlists: Vec<Playlist> = []
+    pub offline_playlists: Vec<OfflinePlaylist> = []
+    pub pinned_playlists: Vec<str> = []
 }
 
 pub struct Location {
@@ -183,6 +192,9 @@ pub struct AppState {
     pub pinned_playlists: Vec<str> = []
     pub menu_x: f32 = 0.0
     pub menu_y: f32 = 0.0
+    pub window_focused: bool = true
+    pub chrome_revision: u64 = 0
+    pub library_dirty: bool = false
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -310,6 +322,34 @@ pub fn panel_soft(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 
 pub fn panel_line(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0xd5ddd6u32 } else { 0x292e33u32 }, 1.0) }
 pub fn text_main(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0x121712u32 } else { 0xf4f5f2u32 }, 1.0) }
 pub fn text_dim(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0x5d6960u32 } else { 0xa8b0adu32 }, 1.0) }
+
+pub fn library_store_path() -> str needs { std.sys.Env } {
+    std.path.join(config_root(), "library.json")
+}
+
+pub fn save_library_store(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    let store = LibraryStore { playlists: s.playlists.clone(), offline_playlists: s.offline_playlists.clone(), pinned_playlists: s.pinned_playlists.clone() }
+    std.sys.Fs.write_atomic(library_store_path(), std.bytes.of_str(std.json.encode<LibraryStore>(store)))?
+}
+
+pub fn load_library_store() -> Option<LibraryStore> needs { std.sys.Env, std.sys.Fs } {
+    let text = try { std.sys.Fs.read_text(library_store_path())? } catch { _err => return .None }
+    try { .Some(std.json.decode<LibraryStore>(text)?) } catch { _err => .None }
+}
+
+pub fn apply_library_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
+    if load_library_store() is .Some(store) {
+        if !store.playlists.is_empty() { s.playlists = store.playlists.clone() }
+        s.offline_playlists = store.offline_playlists.clone()
+        s.pinned_playlists = store.pinned_playlists.clone()
+    }
+}
+
+pub fn mark_library_dirty(mut s: AppState) {
+    s.library_dirty = true
+}
 
 pub fn default_state(bridge: u64) -> AppState {
     let tracks = demo_tracks()
@@ -1717,7 +1757,12 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     if s.mini {
         mini_player(s, mut v)
     } else { v.row("root", ui.Box { style: root_st, w: .Fill, h: .Fill }) { mut v =>
-        if !s.sidebar_hidden { sidebar(s, mut v) }
+        if !s.sidebar_hidden {
+            if v.begin_memo("sidebar", s.chrome_revision) is .Some(memo) {
+                sidebar(s, mut v)
+                v.end_memo(move memo)
+            }
+        }
         v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             v.row("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.col("center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
@@ -1782,7 +1827,9 @@ pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
     let spec = ui.app.WindowSpec.standard(1440.0, 900.0)
     spec.theme = if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
     sh.window_with(ui.app.MAIN, "Spotiblood", spec)
-    sh.every("spotiblood-tick", std.time.seconds(1), .Tick)
+    sh.on_change { w => .WindowChange { info: w } }
+    let interval = if s.playback.playing && s.window_focused { std.time.seconds(1) } else { std.time.seconds(5) }
+    sh.every("spotiblood-tick", interval, .Tick)
 }
 
 pub fn app_draw(_win: ui.app.Main, s: AppState, mut v: ui.View<Msg>) {
@@ -2006,6 +2053,7 @@ pub fn clamp_volume(x: f32) -> u64 {
 }
 
 pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
+    if !(msg is .Tick) && !(msg is .WindowChange) { s.chrome_revision += 1u64 }
     match msg {
         .Nav { page } => {
             s.palette_open = false
@@ -2128,6 +2176,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                     }
                 }
                 s.status = "Saved demo playlist details locally"
+                mark_library_dirty(mut s)
             }
         }
         .CreatePlaylist => {
@@ -2150,6 +2199,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 navigate_to(mut s, location_with_page(s, .Playlist))
                 s.playlist_name.set("")
                 s.status = "Created a local demo playlist"
+                mark_library_dirty(mut s)
             }
         }
         .PlaylistAdd { id } => {
@@ -2171,6 +2221,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                             s.offline_playlists[pix].tracks.push(track.clone())
                             for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
                             s.status = "Added to the demo playlist"
+                            mark_library_dirty(mut s)
                         }
                     }
                 }
@@ -2192,6 +2243,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                     if found && try { let _removed = s.offline_playlists[pix].tracks.remove(hit)?; true } catch { _err => false } {
                         for i in 0..s.playlists.len() { if s.playlists[i].id == playlist_id { s.playlists[i].track_count = s.offline_playlists[pix].tracks.len() } }
                         s.status = "Removed from the demo playlist"
+                        mark_library_dirty(mut s)
                     }
                 }
             }
@@ -2210,6 +2262,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                                 let dest = if to > from { to - 1u64 } else { to }
                                 if try { s.offline_playlists[pix].tracks.insert(dest, move item)?; true } catch { _err => false } {
                                     s.status = "Reordered the demo playlist"
+                                    mark_library_dirty(mut s)
                                 }
                             }
                             .Err(_) => ()
@@ -2558,12 +2611,13 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .TogglePlaylistPinned { id } => {
             if playlist_pinned(s, id) { remove_string(mut s.pinned_playlists, id) } else { s.pinned_playlists.push(id.clone()) }
+            mark_library_dirty(mut s)
         }
         .Retry => {
             if s.bridge != 0u64 {
                 let _ = push_command(s.bridge, .Refresh)
                 s.busy = true
-                s.status = tr(s.russian, "Повторная загрузка…", "Retrying…")
+                s.status = tr(s.russian, "Retrying…", "Повторная загрузка…")
             }
         }
         .ToggleMini => {
@@ -2576,13 +2630,17 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 let _ = push_command(s.bridge, .PickDevice { id: id.clone() })
             }
         }
+        .WindowChange { info } => {
+            s.window_focused = info.focused
+        }
         .Tick => {
             if s.page is .Settings { s.cache_bytes = media_cache_size() }
             sync_bridge(mut s)
             upload_cover_batch(mut s)
             if !s.signed_in {
                 let before = s.playback.progress_ms
-                let after = playback_progress_after(s.playback, 1000u64)
+                let elapsed = if s.playback.playing && s.window_focused { 1000u64 } else { 5000u64 }
+                let after = playback_progress_after(s.playback, elapsed)
                 let duration = if s.playback.track is .Some(track) { track.duration_ms } else { 0u64 }
                 s.playback.progress_ms = after
                 if duration > 0u64 && before < duration && after >= duration && s.playback.playing {
@@ -2595,5 +2653,13 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             }
         }
         .Noop => ()
+    }
+    if s.library_dirty {
+        let saved = try { save_library_store(s)?; true } catch { _err => false }
+        if saved {
+            s.library_dirty = false
+        } else {
+            s.status = "Could not persist the local library"
+        }
     }
 }
