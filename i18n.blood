@@ -72,6 +72,7 @@ pub fn tt(russian: bool, key: str) -> str {
     if key == "remove-from-liked-songs" { return if russian { "Удалить из любимых" } else { "Remove from Liked Songs" } }
     if key == "remove-from-queue" { return if russian { "Удалить из очереди" } else { "Remove from queue" } }
     if key == "remove-from-selection" { return if russian { "Убрать из выбора" } else { "Remove from selection" } }
+    if key == "remove-from-this-playlist" { return if russian { "Удалить из этого плейлиста" } else { "Remove from this playlist" } }
     if key == "save-queue-as-playlist" { return if russian { "Сохранить очередь как плейлист" } else { "Save queue as playlist" } }
     if key == "save-to-liked-songs" { return if russian { "Сохранить в любимых" } else { "Save to Liked Songs" } }
     if key == "select-for-batch-actions" { return if russian { "Выбрать для групповых действий" } else { "Select for batch actions" } }

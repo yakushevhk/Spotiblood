@@ -780,3 +780,26 @@ test "virtualized queue follows the current track without scrolling small queues
     set_playback_track(mut s, s.queue[0].clone())
     assert s.queue_list.offset() == 0i64
 }
+
+test "track menu offers removal only for rows belonging to the selected editable playlist" {
+    let s = default_state(0u64)
+    s.selected_playlist = "commute"
+    s.offline_playlists.push(OfflinePlaylist { id: "commute", tracks: [s.tracks[0].clone(), s.tracks[1].clone()] })
+    let rows = offline_playlist_rows(s, "commute")
+    assert rows.len() == 2u64
+    let present = rows[0].id.clone()
+    assert track_menu_removes_selected_playlist(s, present)
+    let missing = s.tracks[2].id.clone()
+    assert !track_menu_removes_selected_playlist(s, missing)
+    s.track_menu_id = present.clone()
+    let targets = modal_focus_targets(s)
+    let saw_remove = false
+    for id in targets { if id == track_menu_control_id("playlist") { saw_remove = true } }
+    assert saw_remove
+    s.track_menu_id = missing.clone()
+    let missing_targets = modal_focus_targets(s)
+    let saw_missing_remove = false
+    for id in missing_targets { if id == track_menu_control_id("playlist") { saw_missing_remove = true } }
+    assert !saw_missing_remove
+    assert track_menu_height(false, false) + 39.0 == track_menu_height(true, false)
+}

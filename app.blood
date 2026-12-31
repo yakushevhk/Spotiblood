@@ -1314,9 +1314,20 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
     }
 }
 
-pub fn track_menu_height(editable: bool, queued: bool, picker_open: bool = false, picker_rows: u64 = 0u64) -> f32 {
+pub fn track_menu_removes_selected_playlist(s: AppState, track_id: str) -> bool {
+    if !selected_playlist_editable(s) { return false }
+    if s.signed_in && s.playlist_tracks.len() > 0u64 {
+        for track in s.playlist_tracks { if track.id == track_id { return true } }
+    }
+    for track in offline_playlist_rows(s, s.selected_playlist) {
+        if track.id == track_id { return true }
+    }
+    false
+}
+
+pub fn track_menu_height(removable: bool, queued: bool, picker_open: bool = false, picker_rows: u64 = 0u64) -> f32 {
     // The playlist picker is a lateral submenu, so it does not change the parent menu height.
-    431.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 117.0 } else { 0.0 })
+    431.0 + (if removable { 39.0 } else { 0.0 }) + (if queued { 117.0 } else { 0.0 })
 }
 
 pub fn playlist_submenu_panel(s: AppState, mut v: ui.View<Msg>, zoom: UiLook, track: Track) {
@@ -1350,9 +1361,9 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     if s.track_menu_id.is_empty() { return }
     if find_track_any(s, s.track_menu_id) is .Some(track) {
-        let editable = selected_playlist_editable(s)
+        let removable = track_menu_removes_selected_playlist(s, track.id)
         let queued = queue_index(s, track.id) is .Some(_)
-        let menu_h = track_menu_height(editable, queued)
+        let menu_h = track_menu_height(removable, queued)
         let x = if s.menu_x > 0.0 { s.menu_x + 4.0 } else { (v.width() - 310.0) / 2.0 }
         let y = if s.menu_y > 0.0 { s.menu_y + 4.0 } else { (v.height() - menu_h) / 2.0 }
         let cascade_w = if s.track_menu_playlist_picker { 266.0 } else { 0.0 }
@@ -1376,8 +1387,8 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                         tiny_button(mut v, zoom, "play-next", tt(s.russian, "play-next"), false, .QueuePlayNext { id: track.id.clone() })
                         tiny_button(mut v, zoom, "add-to-playlist", if s.track_menu_playlist_picker { if s.russian { "Добавить в плейлист ▾" } else { "Add to playlist ▾" } } else { if s.russian { "Добавить в плейлист ▸" } else { "Add to playlist ▸" } }, s.track_menu_playlist_picker, .ToggleTrackMenuPlaylistPicker)
                         tiny_button(mut v, zoom, "select", if track_selected(s, track.id) { tt(s.russian, "remove-from-selection") } else { tt(s.russian, "select-for-batch-actions") }, track_selected(s, track.id), .ToggleTrackSelected { id: track.id.clone() })
-                        if editable {
-                            tiny_button(mut v, zoom, "playlist", tt(s.russian, "add-to-playlist"), false, .PlaylistAdd { id: track.id.clone() })
+                        if removable {
+                            tiny_button(mut v, zoom, "playlist", tt(s.russian, "remove-from-this-playlist"), false, .PlaylistRemove { id: track.id.clone() })
                         }
                         if queued {
                             tiny_button(mut v, zoom, "qup", tt(s.russian, "move-up-in-queue"), false, .QueueMoveUp { id: track.id.clone() })
@@ -2822,7 +2833,7 @@ pub fn palette_control_id(name: str) -> ui.Id {
 pub fn modal_focus_targets(s: AppState) -> Vec<ui.Id> {
     let out: Vec<ui.Id> = []
     if !s.track_menu_id.is_empty() {
-        let editable = selected_playlist_editable(s)
+        let removable = if find_track_any(s, s.track_menu_id) is .Some(track) { track_menu_removes_selected_playlist(s, track.id) } else { false }
         let queued = if find_track_any(s, s.track_menu_id) is .Some(track) { queue_index(s, track.id) is .Some(_) } else { false }
         out.push(track_menu_control_id("play"))
         out.push(track_menu_control_id("queue"))
@@ -2839,7 +2850,7 @@ pub fn modal_focus_targets(s: AppState) -> Vec<ui.Id> {
             for pos in start..end { out.push(playlist_submenu_control_id("playlist-target${pos}")) }
         }
         out.push(track_menu_control_id("select"))
-        if editable { out.push(track_menu_control_id("playlist")) }
+        if removable { out.push(track_menu_control_id("playlist")) }
         if queued {
             out.push(track_menu_control_id("qup"))
             out.push(track_menu_control_id("qdown"))
