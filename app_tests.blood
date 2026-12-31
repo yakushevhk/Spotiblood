@@ -691,6 +691,13 @@ test "save queue as playlist clones the offline fixture queue" {
 }
 
 
+test "queue header hides supplemental batch button before control overflow" {
+    assert !queue_header_batch_visible(360.0, 1u64)
+    assert !queue_header_batch_visible(499.9, 1u64)
+    assert queue_header_batch_visible(500.0, 1u64)
+    assert !queue_header_batch_visible(560.0, 0u64)
+}
+
 test "modal state suppresses base playback and navigation shortcuts" {
     let s = AppState {}
     assert !modal_open(s)

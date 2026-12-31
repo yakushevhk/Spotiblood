@@ -2203,6 +2203,10 @@ pub fn batch_actions_row(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn queue_header_batch_visible(queue_width: f32, selected_count: u64) -> bool {
+    selected_count > 0u64 && clamp_queue_width(queue_width) >= 500.0
+}
+
 pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     let grip_st = v.style(ui.Style { bg: .Some(panel_line(zoom).with_alpha(0.34)), hover_bg: .Some(spotify_green(zoom).with_alpha(0.55)) })
@@ -2223,7 +2227,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let head_st = font_style(mut v, zoom, 16.0, ui.FACE_BOLD, text_main(zoom))
             v.text("title", tt(s.russian, "queue"), head_st)
             v.space()
-            if s.selected_tracks.len() > 0u64 { tiny_button(mut v, zoom, "batch-queue", if s.russian { "+ Выбранное" } else { "+ Selected" }, false, .BatchQueueSelected) }
+            if queue_header_batch_visible(s.queue_width, s.selected_tracks.len()) { tiny_button(mut v, zoom, "batch-queue", if s.russian { "+ Выбранное" } else { "+ Selected" }, false, .BatchQueueSelected) }
             if s.queue.len() > 0u64 {
                 tiny_button(mut v, zoom, "save-queue", tt(s.russian, "save-queue-as-playlist"), false, .SaveQueueAsPlaylist)
                 tiny_button(mut v, zoom, "clear", tt(s.russian, "clear"), false, .QueueClear)
