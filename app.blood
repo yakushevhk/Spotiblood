@@ -1063,8 +1063,7 @@ pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playl
         let shown_offset = if dragging { clamped } else { v.spring("offset", clamped, motion.SETTLE) }
         let shelf_id = v.scope_id()
         let hot = v.hover_within(shelf_id) || hot_state
-        let clip_st = v.style(ui.Style { clip_children: true })
-        v.row("clip", ui.Box { style: clip_st, w: .Fill, h: .Fill }) { mut v =>
+        v.row("clip", ui.Box { w: .Fill, h: .Fill }) { mut v =>
             // Blood rows cannot express a negative leading offset directly. Realize only the
             // visible card window, clip its trailing partial card to the exact content width,
             // and use end justification so the resulting positive-width row lands at -offset.
@@ -1086,7 +1085,8 @@ pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playl
                         if visible_w >= 171.5 {
                             playlist_card(mut v, zoom, playlists[i], i, covers, true)
                         } else {
-                            v.row("card-clip${i}", ui.Box { w: .Fixed(visible_w), h: .Fill }) { mut v =>
+                            let partial_clip_st = v.style(ui.Style { clip_children: true })
+                            v.row("card-clip${i}", ui.Box { style: partial_clip_st, w: .Fixed(visible_w), h: .Fill }) { mut v =>
                                 playlist_card(mut v, zoom, playlists[i], i, covers, true)
                             }
                         }
