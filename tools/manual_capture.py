@@ -105,8 +105,9 @@ def main():
         record('extend multiselect to second row','click second visible row batch-selection checkbox',evidence)
         # Finish in Settings so feature gates and synthetic media probe are captured.
         key(wid,'ctrl+comma')
+        for _ in range(7):click(wid,700,500,button=5)
         evidence=shot(wid,'settings-feature-gates')
-        record('open settings feature gates','Ctrl+comma',evidence)
+        record('open and scroll settings feature gates','Ctrl+comma then seven wheel-down events',evidence)
     finally:
         try:proc.terminate();proc.wait(timeout=2)
         except Exception:

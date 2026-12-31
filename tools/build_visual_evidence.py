@@ -21,5 +21,5 @@ for width in (320,768,1280,1440,1920):
         if p.exists():inputs += [str(p)]
 mont=root/'responsive-theme-montage.png'
 if inputs:
-    subprocess.run(['montage',*inputs,'-label','%f','-thumbnail','480x300','-tile','2x','-geometry','+8+8','-background','#111111',str(mont)],check=False)
+    subprocess.run(['montage',*inputs,'-label','%f','-fill','white','-pointsize','12','-thumbnail','480x300','-tile','2x','-geometry','+8+8','-background','#111111',str(mont)],check=False)
 print(mont)
