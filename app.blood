@@ -218,7 +218,7 @@ pub fn queue_vlist(count: u64) -> ui.VList {
         heights.push(ui.engine.units(52.0))
         heads.push(false)
     }
-    ui.VList.from(50000u64, 0u64, heights, heads, 600.0, 160.0)
+    ui.VList.from(count, 0u64, heights, heads, 600.0, 160.0)
 }
 
 pub fn reset_queue_list(mut s: AppState) {

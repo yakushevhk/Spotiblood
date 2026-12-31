@@ -803,3 +803,9 @@ test "track menu offers removal only for rows belonging to the selected editable
     assert !saw_missing_remove
     assert track_menu_height(false, false) + 39.0 == track_menu_height(true, false)
 }
+
+test "queue virtual list capacity matches the rows actually present" {
+    assert queue_vlist(0u64).rows.each.len() == 0u64
+    assert queue_vlist(12u64).rows.each.len() == 12u64
+    assert queue_vlist(50000u64).rows.each.len() == 50000u64
+}
