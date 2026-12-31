@@ -345,3 +345,9 @@ test "command palette filtering exposes theme and library actions in stable orde
 test "command palette focus id matches its nested mounted field path" {
     assert palette_field_id() == ui.key("command-palette").child("position").child("center").child("card").child("palette-field")
 }
+
+test "anchored context menu height budget covers editable queued actions" {
+    assert track_menu_height(false, false) == 392.0
+    assert track_menu_height(true, true) == 509.0
+    assert track_menu_height(true, true) < 800.0
+}

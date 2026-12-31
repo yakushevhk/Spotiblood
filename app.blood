@@ -810,13 +810,17 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
     }
 }
 
+pub fn track_menu_height(editable: bool, queued: bool) -> f32 {
+    392.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 78.0 } else { 0.0 })
+}
+
 pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     if s.track_menu_id.is_empty() { return }
     if find_track_any(s, s.track_menu_id) is .Some(track) {
         let editable = selected_playlist_editable(s)
         let queued = queue_index(s, track.id) is .Some(_)
-        let menu_h = 320.0 + (if editable { 34.0 } else { 0.0 }) + (if queued { 68.0 } else { 0.0 })
+        let menu_h = track_menu_height(editable, queued)
         let x = if s.menu_x > 0.0 { s.menu_x + 4.0 } else { (v.width() - 310.0) / 2.0 }
         let y = if s.menu_y > 0.0 { s.menu_y + 4.0 } else { (v.height() - menu_h) / 2.0 }
         x = std.f32.clamp(x, 0.0, std.f32.max(0.0, v.width() - 318.0))
