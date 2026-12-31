@@ -1,0 +1,6 @@
+{
+  "binary_sha256": "0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300",
+  "actions_tsv": "actions.tsv",
+  "shots_dir": "shots",
+  "note": "manifest generated against the exact release artifact used for this capture set; screenshots contain synthetic fixture color artwork only"
+}

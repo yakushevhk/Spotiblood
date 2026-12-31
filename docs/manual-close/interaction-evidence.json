@@ -1,0 +1,43 @@
+{
+  "video": "interaction-evidence.mp4",
+  "binary_sha256": "0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300",
+  "actions": [
+    {
+      "time": 1798753585.801085,
+      "action": "open command palette"
+    },
+    {
+      "time": 1798753586.8935332,
+      "action": "Shift+Tab and Tab cycle focus inside palette"
+    },
+    {
+      "time": 1798753587.9889896,
+      "action": "Enter activates the keyboard-focused final palette action"
+    },
+    {
+      "time": 1798753588.3578873,
+      "action": "close the activated shortcut-help overlay"
+    },
+    {
+      "time": 1798753589.5643754,
+      "action": "Shift+wheel scrolls Home shelf horizontally"
+    },
+    {
+      "time": 1798753590.6775186,
+      "action": "direct pointer drag scrolls Home shelf"
+    },
+    {
+      "time": 1798753591.0463948,
+      "action": "open queue panel"
+    },
+    {
+      "time": 1798753592.1615498,
+      "action": "drag queue resize grip wider"
+    },
+    {
+      "time": 1798753592.5295208,
+      "action": "close queue panel"
+    }
+  ],
+  "note": "real X11 input plus x11grab screen recording of synthetic fixture UI; palette focus traversal/activation, shelf scrolling/dragging and queue resizing are shown continuously, while modal focus evidence is captured as deterministic still screenshots; no protected media or account"
+}

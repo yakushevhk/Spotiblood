@@ -1050,6 +1050,18 @@
     "evidence": "shots/queue-tab-restored.png"
   },
   {
+    "action": "resize queue panel wider with left drag grip",
+    "input": "press five-pixel queue resize grip then drag left",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-panel-resized-wider.png"
+  },
+  {
+    "action": "save queue as local playlist",
+    "input": "mouse click Save queue as playlist in queue panel",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-saved-as-playlist.png"
+  },
+  {
     "action": "clear local queue through queue panel",
     "input": "mouse click Clear in queue panel",
     "result": "native-x11-captured",
@@ -1120,6 +1132,60 @@
     "input": "right click row then click menu action; verify xclip clipboard",
     "result": "native-x11-captured",
     "evidence": "logs/clipboard-track-copy-link.txt"
+  },
+  {
+    "action": "open lateral Add to playlist cascade",
+    "input": "right click row then click Add to playlist; capture separate submenu panel",
+    "result": "native-x11-captured",
+    "evidence": "shots/lateral-playlist-submenu-open.png"
+  },
+  {
+    "action": "filter lateral playlist cascade from keyboard",
+    "input": "type morning into automatically focused Filter playlists field",
+    "result": "native-x11-captured",
+    "evidence": "shots/lateral-playlist-submenu-filtered.png"
+  },
+  {
+    "action": "activate filtered playlist target with keyboard Enter",
+    "input": "press Enter with highlighted Morning commute submenu row",
+    "result": "native-x11-captured",
+    "evidence": "shots/lateral-playlist-keyboard-activated.png"
+  },
+  {
+    "action": "wrap modal Shift+Tab focus to last menu control",
+    "input": "open track menu with initial Play focus then press Shift+Tab; focus stays inside the modal instead of reaching base UI",
+    "result": "native-x11-captured",
+    "evidence": "shots/modal-focus-trap-wraps-to-last.png"
+  },
+  {
+    "action": "return modal Tab focus to first menu control",
+    "input": "press Tab after reverse wrap; focus returns toward Play inside the modal trap",
+    "result": "native-x11-captured",
+    "evidence": "shots/modal-focus-trap-returns-first.png"
+  },
+  {
+    "action": "verify modal focus barrier blocks base navigation chord",
+    "input": "open track menu then press Ctrl+H; menu remains instead of navigating Home",
+    "result": "native-x11-captured",
+    "evidence": "shots/modal-focus-trap-blocks-navigation.png"
+  },
+  {
+    "action": "wrap command palette Shift+Tab focus to last action",
+    "input": "open palette with field focus then press Shift+Tab; focus remains inside the palette action list",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-focus-trap-wraps-to-last.png"
+  },
+  {
+    "action": "return command palette Tab focus to query field",
+    "input": "press Tab after reverse wrap; focus returns toward the palette query field",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-focus-trap-returns-field.png"
+  },
+  {
+    "action": "activate keyboard-focused final palette action",
+    "input": "press Shift+Tab again then Enter; the wrapped Open shortcut help row itself activates instead of the first typeahead result",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-focused-last-action-activated.png"
   },
   {
     "action": "open track menu from direct row ellipsis icon",

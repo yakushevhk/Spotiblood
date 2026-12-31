@@ -174,6 +174,8 @@ reject malformed Spotify client ID	type bad then click Connect Spotify	native-x1
 activate disconnect control in demo state	click Disconnect without a live account	native-x11-captured	shots/settings-disconnect-demo.png
 open Recent queue history tab	mouse click Recent in queue panel	native-x11-captured	shots/queue-recent-tab.png
 restore Queue tab	mouse click Queue in queue panel	native-x11-captured	shots/queue-tab-restored.png
+resize queue panel wider with left drag grip	press five-pixel queue resize grip then drag left	native-x11-captured	shots/queue-panel-resized-wider.png
+save queue as local playlist	mouse click Save queue as playlist in queue panel	native-x11-captured	shots/queue-saved-as-playlist.png
 clear local queue through queue panel	mouse click Clear in queue panel	native-x11-captured	shots/queue-clear-clicked.png
 plain-select first album row through custom row pointer state machine	left click first visible album row body	native-x11-captured	shots/row-plain-click-selected.png
 Ctrl-toggle second album row selection	Ctrl+left click second visible album row body	native-x11-captured	shots/row-ctrl-toggle-second-row.png
@@ -186,6 +188,15 @@ activate Play next from anchored context menu	mouse click Play next menu action	
 context menu copy title	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-title.txt
 context menu copy artists	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-artists.txt
 context menu copy link	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-link.txt
+open lateral Add to playlist cascade	right click row then click Add to playlist; capture separate submenu panel	native-x11-captured	shots/lateral-playlist-submenu-open.png
+filter lateral playlist cascade from keyboard	type morning into automatically focused Filter playlists field	native-x11-captured	shots/lateral-playlist-submenu-filtered.png
+activate filtered playlist target with keyboard Enter	press Enter with highlighted Morning commute submenu row	native-x11-captured	shots/lateral-playlist-keyboard-activated.png
+wrap modal Shift+Tab focus to last menu control	open track menu with initial Play focus then press Shift+Tab; focus stays inside the modal instead of reaching base UI	native-x11-captured	shots/modal-focus-trap-wraps-to-last.png
+return modal Tab focus to first menu control	press Tab after reverse wrap; focus returns toward Play inside the modal trap	native-x11-captured	shots/modal-focus-trap-returns-first.png
+verify modal focus barrier blocks base navigation chord	open track menu then press Ctrl+H; menu remains instead of navigating Home	native-x11-captured	shots/modal-focus-trap-blocks-navigation.png
+wrap command palette Shift+Tab focus to last action	open palette with field focus then press Shift+Tab; focus remains inside the palette action list	native-x11-captured	shots/palette-focus-trap-wraps-to-last.png
+return command palette Tab focus to query field	press Tab after reverse wrap; focus returns toward the palette query field	native-x11-captured	shots/palette-focus-trap-returns-field.png
+activate keyboard-focused final palette action	press Shift+Tab again then Enter; the wrapped Open shortcut help row itself activates instead of the first typeahead result	native-x11-captured	shots/palette-focused-last-action-activated.png
 open track menu from direct row ellipsis icon	hover first row trailing controls then click ellipsis menu icon	native-x11-captured	shots/row-direct-menu-opened.png
 toggle multiselect on first row	click first visible row batch-selection checkbox before the batch bar shifts row geometry	native-x11-captured	shots/multiselect-first-row.png
 extend multiselect to second row after batch bar appears	click second visible row batch-selection checkbox	native-x11-captured	shots/multiselect-second-row.png

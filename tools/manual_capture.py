@@ -35,13 +35,14 @@ def geom(wid):
     return int(xy[0]),int(xy[1]),int(wh[0]),int(wh[1])
 
 def activate(wid):run(['xdotool','windowactivate',str(wid)]);time.sleep(.08)
-def key(wid,seq):run(['xdotool','key','--window',str(wid),seq]);time.sleep(.32)
+def key(wid,seq):run(['xdotool','key','--window',str(wid),seq]);time.sleep(.5)
 def shift_tab(wid):
-    # XTest can report ISO_Left_Tab unreliably when Shift+Tab is emitted as one chord;
-    # settle the modifier explicitly so reverse focus traversal evidence is meaningful.
-    run(['xdotool','keydown','--window',str(wid),'Shift_L']);time.sleep(.14)
-    run(['xdotool','key','--window',str(wid),'Tab']);time.sleep(.08)
-    run(['xdotool','keyup','--window',str(wid),'Shift_L']);time.sleep(.32)
+    # XTest can report ISO_Left_Tab unreliably when Shift+Tab is emitted as one chord.
+    # Use real global modifier transitions rather than window-scoped synthetic modifier events;
+    # the latter can leave Shift logically stuck and make the following plain Tab another reverse step.
+    run(['xdotool','keydown','Shift_L']);time.sleep(.14)
+    run(['xdotool','key','Tab']);time.sleep(.08)
+    run(['xdotool','keyup','Shift_L']);time.sleep(.55)
 def type_text(wid,text):run(['xdotool','type','--window',str(wid),'--delay','45',text]);time.sleep(.18)
 def move(wid,x,y):
     gx,gy,w,h=geom(wid)
@@ -70,11 +71,12 @@ def drag(wid,x,y,x2,y2,steps=7):
     run(['xdotool','mouseup','1']);time.sleep(.6)
 def shift_wheel(wid,x,y,button=5,count=1):
     gx,gy,w,h=geom(wid)
-    args=['xdotool','mousemove',str(gx+x),str(gy+y),'keydown','Shift_L']
-    for _ in range(count):args += ['click',str(button)]
-    args += ['keyup','Shift_L']
-    run(args);time.sleep(.55)
-def resize(wid,width,height=800):run(['wmctrl','-i','-r',str(wid),'-e',f'0,80,70,{width},{height}']);time.sleep(.32)
+    run(['xdotool','mousemove',str(gx+x),str(gy+y)])
+    run(['xdotool','keydown','Shift_L']);time.sleep(.14)
+    for _ in range(count):
+        run(['xdotool','click',str(button)]);time.sleep(.06)
+    run(['xdotool','keyup','Shift_L']);time.sleep(.55)
+def resize(wid,width,height=800):run(['wmctrl','-i','-r',str(wid),'-e',f'0,80,70,{width},{height}']);time.sleep(1.2)
 def blank_capture(path):
     try:
         from PIL import Image
@@ -502,6 +504,10 @@ def main():
         key(wid,'Tab')
         evidence=shot(wid,'palette-focus-trap-returns-field')
         record('return command palette Tab focus to query field','press Tab after reverse wrap; focus returns toward the palette query field',evidence)
+        shift_tab(wid)
+        key(wid,'Return')
+        evidence=shot(wid,'palette-focused-last-action-activated')
+        record('activate keyboard-focused final palette action','press Shift+Tab again then Enter; the wrapped Open shortcut help row itself activates instead of the first typeahead result',evidence)
         key(wid,'Escape')
         click(wid,1227,398)
         evidence=shot(wid,'row-direct-menu-opened')
@@ -583,6 +589,8 @@ def main():
     with (OUT/'actions.tsv').open('w') as f:
         f.write('action\tinput\tresult\tevidence\n')
         for row in log:f.write('\t'.join([row['action'],row['input'],row['result'],row['evidence']])+'\n')
+    subprocess.run([sys.executable,str(Path(__file__).with_name('build_upstream_comparison.py')),str(OUT)],check=True,stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable,str(Path(__file__).with_name('build_visual_evidence.py')),str(OUT)],check=True,stdout=subprocess.DEVNULL)
     print(f'captured {len(log)} actions in {OUT}')
 
 if __name__=='__main__':main()

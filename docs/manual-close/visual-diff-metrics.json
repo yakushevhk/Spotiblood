@@ -3,35 +3,35 @@
     "width": 320,
     "dark": "shots/width-320-dark-home.png",
     "light": "shots/width-320-light-home.png",
-    "theme_rmse_stderr": "54265 (0.82803)",
+    "theme_rmse_stderr": "53880.8 (0.822168)",
     "note": "same Spotiblood fixture/app/theme pair, not an upstream-native comparison"
   },
   {
     "width": 768,
     "dark": "shots/width-768-dark-home.png",
     "light": "shots/width-768-light-home.png",
-    "theme_rmse_stderr": "54183.3 (0.826783)",
+    "theme_rmse_stderr": "54093.1 (0.825407)",
     "note": "same Spotiblood fixture/app/theme pair, not an upstream-native comparison"
   },
   {
     "width": 1280,
     "dark": "shots/width-1280-dark-home.png",
     "light": "shots/width-1280-light-home.png",
-    "theme_rmse_stderr": "52477.2 (0.800751)",
+    "theme_rmse_stderr": "52540.3 (0.801714)",
     "note": "same Spotiblood fixture/app/theme pair, not an upstream-native comparison"
   },
   {
     "width": 1440,
     "dark": "shots/width-1440-dark-home.png",
     "light": "shots/width-1440-light-home.png",
-    "theme_rmse_stderr": "52555.5 (0.801945)",
+    "theme_rmse_stderr": "52677.9 (0.803813)",
     "note": "same Spotiblood fixture/app/theme pair, not an upstream-native comparison"
   },
   {
     "width": 1920,
     "dark": "shots/width-1920-dark-home.png",
     "light": "shots/width-1920-light-home.png",
-    "theme_rmse_stderr": "53584.9 (0.817653)",
+    "theme_rmse_stderr": "53291.6 (0.813178)",
     "note": "same Spotiblood fixture/app/theme pair, not an upstream-native comparison"
   }
 ]
