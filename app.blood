@@ -25,6 +25,9 @@ pub enum Msg {
     QueueMoveDown { id: str }
     QueueClear
     QueueScroll { dy: f32 }
+    QueuePage { down: bool }
+    QueueHome
+    QueueEnd
     CopyTrackLink { id: str }
     CopyTrackTitle { id: str }
     CopyTrackArtists { id: str }
@@ -1935,7 +1938,7 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
                     v.text("s3", "Ctrl/⌘+F or / — search   Ctrl/⌘+K — palette   Ctrl/⌘+B — sidebar   Ctrl/⌘+L — library", row_st)
                     v.text("s4", "M mute   S shuffle   R repeat   Q queue panel   L lyrics   F fullscreen   B like current", row_st)
                     v.text("s5", "Ctrl/⌘+M — mini player   Ctrl/⌘+, — settings   Ctrl/⌘+/ or ? — this help   Esc — close overlays", row_st)
-                    v.text("s6", "Ctrl/⌘+= / − / 0 — font zoom in/out/reset", row_st)
+                    v.text("s6", "Ctrl/⌘+= / − / 0 — font zoom in/out/reset   PgUp/PgDn/Home/End — large queue", row_st)
                     v.text("s7", tt(s.russian, "tab-and-shift-tab-traverse-native-focusable-cont"), row_st)
                     tiny_button(mut v, zoom, "close", tt(s.russian, "close"), false, .ToggleShortcutHelp)
                 }
@@ -2229,6 +2232,12 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 45u32 }, ui.Mods { cmd: true }, .FontZoomOut)
     v.key(ui.KeyIn.Char { ch: 48u32 }, ui.Mods { ctrl: true }, .FontZoomReset)
     v.key(ui.KeyIn.Char { ch: 48u32 }, ui.Mods { cmd: true }, .FontZoomReset)
+    if !s.queue_hidden {
+        v.key(.PageUp, ui.Mods {}, .QueuePage { down: false })
+        v.key(.PageDown, ui.Mods {}, .QueuePage { down: true })
+        v.key(.Home, ui.Mods {}, .QueueHome)
+        v.key(.End, ui.Mods {}, .QueueEnd)
+    }
     v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { ctrl: true }, .Quit)
     v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { cmd: true }, .Quit)
     v.key(ui.KeyIn.Char { ch: 119u32 }, ui.Mods { ctrl: true }, .Quit)
@@ -2800,6 +2809,15 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .QueueScroll { dy } => {
             let _ = s.queue_list.scroll_by(dy)
+        }
+        .QueuePage { down } => {
+            let _ = s.queue_list.scroll_by(if down { 560.0 } else { -560.0 })
+        }
+        .QueueHome => {
+            let _ = s.queue_list.scroll_to(0)
+        }
+        .QueueEnd => {
+            let _ = s.queue_list.scroll_to(std.i64.MAX)
         }
         .PlayPlaylist { id } => {
             s.selected_playlist = id.clone()

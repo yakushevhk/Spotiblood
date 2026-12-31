@@ -392,3 +392,15 @@ test "sidebar order moves persist as a bounded permutation code" {
     let prefs = std.json.decode<UiPrefs>(std.json.encode<UiPrefs>(UiPrefs { sidebar_order: moved }))?
     assert prefs.sidebar_order == moved
 }
+
+test "large virtual queue supports bounded page and edge keyboard scrolling" {
+    let list = queue_vlist(1200u64)
+    assert list.offset() == 0
+    assert list.scroll_by(560.0)
+    let page_offset = list.offset()
+    assert page_offset > 0
+    assert list.scroll_to(std.i64.MAX)
+    assert list.offset() > page_offset
+    assert list.scroll_to(0)
+    assert list.offset() == 0
+}
