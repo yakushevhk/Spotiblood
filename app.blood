@@ -1376,6 +1376,8 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
         v.stack("track-menu-overlay", ui.Box { style: overlay_st, w: .Fixed(v.width()), h: .Fixed(v.height()) }) { mut v =>
             v.on_click(.CloseTrackMenu)
             v.key(.Escape, ui.Mods {}, .CloseTrackMenu)
+            v.key(.Tab, ui.Mods {}, .ModalFocusCycle { forward: true })
+            v.key(.Tab, ui.Mods { shift: true }, .ModalFocusCycle { forward: false })
             v.col("position", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.spacer("top", .Fixed(1.0), .Fixed(y))
                 v.row("center", ui.Box { w: .Fill, h: .Hug }) { mut v =>
@@ -2708,7 +2710,10 @@ pub fn palette_visible_actions(russian: bool, query_text: str) -> Vec<u64> {
 
 pub fn palette_action(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, move msg: Msg) {
     let st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), pressed_bg: .Some(ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.22)), color: .Some(text_main(zoom)), pressed_color: .Some(spotify_green(zoom)), radius: 9.0, pad: ui.Insets.xy(11.0, 8.0), font: ui.Font.sized(zoomed(13.0, zoom), ui.FACE_MEDIUM), border_w: 1.0, border: .Some(panel_line(zoom)), pressed_border: .Some(spotify_green(zoom).with_alpha(0.85)) })
-    v.button_box(key, label, .Fill, .Fixed(34.0), st, move msg)
+    v.button_box(key, label, .Fill, .Fixed(34.0), st, msg.clone())
+    // The overlay-level Enter binding is the typeahead fallback while the query field is
+    // focused. A keyboard-focused row owns Enter first so focus activation is not swallowed.
+    v.on_key(.Enter, ui.Mods {}, move msg)
 }
 
 pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
