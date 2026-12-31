@@ -936,9 +936,13 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if s.library_tab == 0u64 || s.library_tab == 1u64 {
                 let create_st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line(zoom)) })
-                v.row("create-playlist", ui.Box { style: create_st, gap: 10.0, align: .Center }) { mut v =>
-                    ui.kit.field(mut v, "name", tt(s.russian, "new-playlist-name"), s.playlist_name, kit_theme(s), |move c| .PlaylistNameChange { change: move c })
-                    primary_button(mut v, zoom, "create", tt(s.russian, "create-playlist"), .CreatePlaylist)
+                v.col("create-playlist-wrap", ui.Box { style: create_st, gap: 8.0 }) { mut v =>
+                    v.row("create-playlist", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+                        ui.kit.field(mut v, "name", tt(s.russian, "new-playlist-name"), s.playlist_name, kit_theme(s), |move c| .PlaylistNameChange { change: move c })
+                        primary_button(mut v, zoom, "create", tt(s.russian, "create-playlist"), .CreatePlaylist)
+                    }
+                    let hint_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
+                    v.text("folder-hint", if s.russian { "Имя вида Папка/Плейлист создаёт сворачиваемую папку в боковой панели." } else { "Use Folder/Playlist in the name to create a collapsible sidebar folder." }, hint_st)
                 }
                 let sorted = sorted_playlists(s)
                 if sorted.len() > 0u64 {
