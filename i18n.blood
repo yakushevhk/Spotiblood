@@ -39,6 +39,7 @@ pub fn tt(russian: bool, key: str) -> str {
     if key == "liked-music-saved-albums-and-followed-artists" { return if russian { "Любимая музыка, сохранённые альбомы и исполнители" } else { "Liked music, saved albums and followed artists" } }
     if key == "loading-spotify-data-is-being-refreshed" { return if russian { "Загрузка — данные Spotify обновляются" } else { "Loading — Spotify data is being refreshed" } }
     if key == "lyrics" { return if russian { "Текст" } else { "Lyrics" } }
+    if key == "made-for-you" { return if russian { "Сделано для вас" } else { "Made for you" } }
     if key == "manual-queue" { return if russian { "Ручная очередь" } else { "Manual queue" } }
     if key == "mini-player" { return if russian { "Мини-плеер" } else { "Mini player" } }
     if key == "most-played-over-the-last-several-months" { return if russian { "Самое прослушиваемое за последние месяцы" } else { "Most played over the last several months" } }

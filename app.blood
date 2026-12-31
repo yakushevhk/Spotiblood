@@ -691,6 +691,54 @@ pub fn card_columns(width: f32) -> u64 {
     1u64
 }
 
+
+pub fn quick_available_width(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> f32 {
+    let sidebar_w = if sidebar_hidden { 0.0 } else { if width < 700.0 { 62.0 } else { 254.0 } }
+    let queue_w = if width >= 1200.0 && !queue_hidden { 306.0 } else { 0.0 }
+    width - sidebar_w - queue_w - 70.0
+}
+
+pub fn quick_access_columns(width: f32, sidebar_hidden: bool, queue_hidden: bool) -> u64 {
+    let available = quick_available_width(width, sidebar_hidden, queue_hidden)
+    if available < 420.0 { return 1u64 }
+    let raw = (available / 300.0).to_u64()
+    if raw < 2u64 { return 2u64 }
+    if raw > 4u64 { return 4u64 }
+    raw
+}
+
+pub fn quick_playlist_tile(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: u64, covers: [UploadedCover], tile_w: f32) {
+    let tile_st = v.style(ui.Style {
+        bg: .Some(panel_soft(zoom))
+        radius: 6.0
+        border_w: 1.0
+        border: .Some(panel_line(zoom))
+        clip_children: true
+    })
+    v.row_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0), align: .Center, gap: 12.0 }) { mut v =>
+        cover_rect(mut v, "cover", playlist.cover, 60.0, uploaded_cover(covers, playlist.cover_url))
+        let title_st = font_style(mut v, zoom, 14.5, ui.FACE_BOLD, text_main(zoom))
+        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 22.0)), title_st)
+    }
+    v.on_click(.SelectPlaylist { id: playlist.id.clone() })
+}
+
+pub fn quick_access_grid(mut v: ui.View<Msg>, zoom: UiLook, playlists: [Playlist], covers: [UploadedCover], sidebar_hidden: bool, queue_hidden: bool) {
+    if playlists.len() == 0u64 { return }
+    let per = quick_access_columns(v.width(), sidebar_hidden, queue_hidden)
+    let count = std.num.min<u64>(8u64, playlists.len())
+    let available = quick_available_width(v.width(), sidebar_hidden, queue_hidden)
+    let tile_w = (available - 10.0 * (per - 1u64).to_f32()) / per.to_f32()
+    let start: u64 = 0u64
+    while start < count {
+        let end = std.num.min<u64>(start + per, count)
+        v.row("quick-row${start}", ui.Box { w: .Fill, gap: 10.0, h: .Fixed(60.0) }) { mut v =>
+            for i in start..end { quick_playlist_tile(mut v, zoom, playlists[i], i, covers, tile_w) }
+        }
+        start = end
+    }
+}
+
 pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, playlists: [Playlist], covers: [UploadedCover]) {
     let per = card_columns(v.width())
     let start: u64 = 0u64
@@ -735,7 +783,9 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     v.scroll("home", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 22.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
-            section_title(mut v, zoom, tt(s.russian, "good-evening"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
+            section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
+            quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden)
+            section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
             playlist_cards_grid(mut v, zoom, "cards", s.playlists.view_of(), s.covers.view_of())
             section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
