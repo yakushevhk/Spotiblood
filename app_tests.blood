@@ -404,3 +404,13 @@ test "large virtual queue supports bounded page and edge keyboard scrolling" {
     assert list.scroll_to(0)
     assert list.offset() == 0
 }
+
+test "offline shuffle chooses a deterministic non-current in-bounds queue successor" {
+    let len = 12u64
+    let at = 0u64
+    let next = shuffled_next_index(len, at, "t1")
+    assert next < len
+    assert next != at
+    assert shuffled_next_index(len, at, "t1") == next
+    assert shuffled_next_index(1u64, 0u64, "only") == 0u64
+}

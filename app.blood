@@ -2423,6 +2423,13 @@ pub fn play_track_in_state(mut s: AppState, id: str) {
     }
 }
 
+pub fn shuffled_next_index(len: u64, current: u64, seed_text: str) -> u64 {
+    if len <= 1u64 { return 0u64 }
+    let hash = std.hash.xxh64(std.bytes.of_str(seed_text), len)
+    let jump = hash % (len - 1u64) + 1u64
+    (current + jump) % len
+}
+
 pub fn play_next_in_state(mut s: AppState) {
     if s.queue.len() == 0u64 {
         if s.autoplay && s.tracks.len() > 0u64 {
@@ -2436,7 +2443,7 @@ pub fn play_next_in_state(mut s: AppState) {
     }
     let current_id = if s.playback.track is .Some(track) { track.id } else { "" }
     let at = track_index(s.queue.view_of(), current_id).unwrap_or(0u64)
-    let next = (at + 1u64) % s.queue.len()
+    let next = if s.playback.shuffle { shuffled_next_index(s.queue.len(), at, current_id) } else { (at + 1u64) % s.queue.len() }
     remember_current_track(mut s)
     let track = s.queue[next].clone()
     s.playback.track = .Some(move track)
