@@ -719,10 +719,28 @@ pub fn quick_playlist_tile(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist
         border: .Some(panel_line(zoom))
         clip_children: true
     })
-    v.row_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0), align: .Center, gap: 12.0 }) { mut v =>
-        cover_rect(mut v, "cover", playlist.cover, 60.0, uploaded_cover(covers, playlist.cover_url))
-        let title_st = font_style(mut v, zoom, 14.5, ui.FACE_BOLD, text_main(zoom))
-        v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
+    v.stack_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0) }) { mut v =>
+        let tile_id = v.scope_id()
+        let hot = v.hover_within(tile_id)
+        v.row("content", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 12.0 }) { mut v =>
+            cover_rect(mut v, "cover", playlist.cover, 60.0, uploaded_cover(covers, playlist.cover_url))
+            let title_st = font_style(mut v, zoom, 14.5, ui.FACE_BOLD, text_main(zoom))
+            v.text_box("name", playlist.name, .Fill, .Fixed(scaled_height(zoom, 18.0)), title_st)
+        }
+        if hot {
+            v.row("hover", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
+                v.space()
+                let play_st = v.style(ui.Style {
+                    bg: .Some(spotify_green(zoom))
+                    color: .Some(ui.Color.from_rgb(0x061008u32, 1.0))
+                    radius: 20.0
+                    font: ui.Font.aligned(zoomed(14.0, zoom), ui.FACE_BOLD, .Center)
+                })
+                v.button_box("play", "▶", .Fixed(40.0), .Fixed(40.0), play_st, .PlayPlaylist { id: playlist.id.clone() })
+                v.describe_label("Play ${playlist.name}")
+                v.spacer("edge", .Fixed(8.0), .Fixed(1.0))
+            }
+        }
     }
     v.on_click(.SelectPlaylist { id: playlist.id.clone() })
 }
