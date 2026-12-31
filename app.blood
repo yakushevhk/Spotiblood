@@ -2003,8 +2003,11 @@ pub fn app_shell(s: AppState, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
     spec.theme = if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
     sh.window_with(ui.app.MAIN, "Spotiblood", spec)
     sh.on_change { w => .WindowChange { info: w } }
-    let interval = if s.playback.playing && s.window_focused { std.time.seconds(1) } else { std.time.seconds(5) }
-    sh.every("spotiblood-tick", interval, .Tick)
+    let needs_tick = s.playback.playing || s.signed_in || s.busy
+    if needs_tick {
+        let interval = if s.playback.playing && s.window_focused { std.time.seconds(1) } else { std.time.seconds(5) }
+        sh.every("spotiblood-tick", interval, .Tick)
+    }
 }
 
 pub fn app_draw(_win: ui.app.Main, s: AppState, mut v: ui.View<Msg>) {
