@@ -1666,6 +1666,28 @@ pub fn sidebar_item_compact_label(item: u64) -> str {
     }
 }
 
+pub fn sidebar_playlist_row(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist, ix: u64, active: bool, pinned: bool, indented: bool, covers: [UploadedCover]) {
+    let row_st = v.style(ui.Style {
+        bg: if active { .Some(panel_soft(zoom)) } else { .None }
+        radius: 8.0
+        corners: .Squircle
+        pad: ui.Insets.xy(5.0, 4.0)
+    })
+    v.row_ix(ix, ui.Box { style: row_st, w: .Fill, h: .Fixed(46.0), align: .Center, gap: 8.0 }) { mut v =>
+        if indented { v.spacer("folder-indent", .Fixed(10.0), .Fixed(1.0)) }
+        cover_rect(mut v, "cover", playlist.cover, 36.0, uploaded_cover(covers, playlist.cover_url))
+        v.col("text", ui.Box { w: .Fill, h: .Fill, gap: 1.0 }) { mut v =>
+            let name_st = font_style(mut v, zoom, 12.5, if active { ui.FACE_BOLD } else { ui.FACE_SEMIBOLD }, if active { spotify_green(zoom) } else { text_main(zoom) })
+            let leaf = playlist_leaf_name(playlist.name)
+            v.text_box("name", if pinned { "* ${leaf}" } else { leaf }, .Fill, .Fixed(scaled_height(zoom, 17.0)), name_st)
+            let meta_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
+            v.text_box("meta", "Playlist • ${playlist.owner}", .Fill, .Fixed(scaled_height(zoom, 14.0)), meta_st)
+        }
+        tiny_button(mut v, zoom, "pin", if pinned { "×" } else { "*" }, pinned, .TogglePlaylistPinned { id: playlist.id.clone() })
+    }
+    v.on_click(.SelectPlaylist { id: playlist.id.clone() })
+}
+
 pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     let narrow = v.width() < 700.0
@@ -1703,12 +1725,7 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
                             }
                         }
                         if folder.is_empty() || !folder_collapsed(s, folder) {
-                            let leaf = playlist_leaf_name(p.name)
-                            let label = if playlist_pinned(s, p.id) { "* ${leaf}" } else if folder.is_empty() { leaf.clone() } else { "  ${leaf}" }
-                            v.row("plrow${i}", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
-                                nav_button(mut v, zoom, "pl${i}", label, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
-                                tiny_button(mut v, zoom, "pin${i}", if playlist_pinned(s, p.id) { "×" } else { "*" }, playlist_pinned(s, p.id), .TogglePlaylistPinned { id: p.id.clone() })
-                            }
+                            sidebar_playlist_row(mut v, zoom, p, i, s.page is .Playlist && s.selected_playlist == p.id, playlist_pinned(s, p.id), !folder.is_empty(), s.covers.view_of())
                         }
                     }
                 }
