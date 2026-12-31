@@ -1,0 +1,36 @@
+namespace spotiblood
+
+test "synthetic test tone is deterministic bounded and nonmusical" {
+    let a = synthetic_test_tone(220.0, 128u64, 48000u64, 0.5)
+    let b = synthetic_test_tone(220.0, 128u64, 48000u64, 0.5)
+    assert a.len() == 128u64
+    assert peak_amplitude(a.view_of()) <= 0.5
+    for i in 0..a.len() { assert (a[i] - b[i]).abs() < 0.000001 }
+}
+
+test "normalization raises quiet synthetic tones to the target peak" {
+    let quiet = synthetic_test_tone(220.0, 128u64, 48000u64, 0.25)
+    let normalized = normalized_samples(quiet.view_of(), 0.8)
+    let peak = peak_amplitude(normalized.view_of())
+    assert peak > 0.79 && peak <= 0.8
+}
+
+test "simple band gain routes low mid and high test frequencies" {
+    assert band_gain(80.0, 0.5, 1.0, 1.5) == 0.5
+    assert band_gain(800.0, 0.5, 1.0, 1.5) == 1.0
+    assert band_gain(8000.0, 0.5, 1.0, 1.5) == 1.5
+}
+
+test "gapless joins overlapping synthetic signal edges without length inflation" {
+    let a = synthetic_test_tone(220.0, 64u64, 48000u64, 0.5)
+    let b = synthetic_test_tone(330.0, 64u64, 48000u64, 0.5)
+    let joined = gapless_join(a.view_of(), b.view_of(), 16u64)
+    assert joined.len() == 112u64
+    assert peak_amplitude(joined.view_of()) <= 1.0
+}
+
+test "visualizer height is sinusoidal and static while paused" {
+    assert visualizer_height(220.0, 0u64, 48000u64, false) == 4.0
+    assert visualizer_height(220.0, 12u64, 48000u64, true) > 4.0
+    assert visualizer_height(220.0, 12u64, 48000u64, true) <= 21.0
+}

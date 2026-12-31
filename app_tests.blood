@@ -206,3 +206,11 @@ test "library store JSON preserves local playlists pins and offline tracks" {
     assert decoded.offline_playlists[0].tracks[0].id == "fixture-track"
     assert decoded.pinned_playlists[0] == "local-1"
 }
+
+test "accent cycle changes the shared interface accent deterministically" {
+    let s = default_state(0u64)
+    assert look_of(s).accent == 0x1ed760u32
+    let next = default_state(0u64)
+    next.accent_choice = 1u64
+    assert look_of(next).accent == 0x3d8bffu32
+}

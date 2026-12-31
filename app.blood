@@ -35,6 +35,7 @@ pub enum Msg {
     PaletteChange { change: ui.FieldChange }
     CloseCommandPalette
     ToggleLightTheme
+    CycleAccent
     ToggleRussian
     FontZoomIn
     FontZoomOut
@@ -173,6 +174,7 @@ pub struct AppState {
     pub forward_locations: Vec<Location> = []
     pub offline_playlists: Vec<OfflinePlaylist> = []
     pub light_theme: bool = false
+    pub accent_choice: u64 = 0
     pub russian: bool = false
     pub font_zoom: f32 = 1.0
     pub sidebar_hidden: bool = false
@@ -218,7 +220,8 @@ pub struct UiLook {
 }
 
 pub fn look_of(s: AppState) -> UiLook {
-    UiLook { zoom: s.font_zoom, light: s.light_theme }
+    let accent = [0x1ed760u32, 0x3d8bffu32, 0xa66cffu32, 0xff8a3du32][s.accent_choice % 4u64]
+    UiLook { zoom: s.font_zoom, light: s.light_theme, accent }
 }
 
 pub fn kit_theme(s: AppState) -> ui.tokens.Theme {
@@ -1172,7 +1175,8 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                 v.row("theme-actions", ui.Box { gap: 9.0 }) { mut v =>
                     tiny_button(mut v, zoom, "theme", if s.light_theme { tr(s.russian, "Light theme", "Светлая тема") } else { tr(s.russian, "Dark theme", "Тёмная тема") }, s.light_theme, .ToggleLightTheme)
                     tiny_button(mut v, zoom, "language", if s.russian { "Русский" } else { "English" }, s.russian, .ToggleRussian)
-                    tiny_button(mut v, zoom, "sidebar-toggle", tr(s.russian, if s.sidebar_hidden { "Show sidebar" } else { "Hide sidebar" }, if s.sidebar_hidden { "Показать панель" } else { "Скрыть панель" }), !s.sidebar_hidden, .ToggleSidebar)
+                    tiny_button(mut v, zoom, "accent", ["Spotify green", "Blue", "Purple", "Orange"][s.accent_choice % 4u64], s.accent_choice != 0u64, .CycleAccent)
+                    tiny_button(mut v, zoom, "sidebar-toggle", if s.russian { if s.sidebar_hidden { "Показать панель" } else { "Скрыть панель" } } else { if s.sidebar_hidden { "Show sidebar" } else { "Hide sidebar" } }, !s.sidebar_hidden, .ToggleSidebar)
                 }
                 v.row("zoom-actions", ui.Box { gap: 9.0, align: .Center }) { mut v =>
                     tiny_button(mut v, zoom, "zoom-out", "A−", false, .FontZoomOut)
@@ -1197,6 +1201,7 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                 }
                 let body_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("playback-note", tr(s.russian, "Gapless and normalization are explicit local capability gates until a lawful audio pipeline exists; autoplay, visualizer and fullscreen change the demo/native interaction now.", "Бесшовное воспроизведение и нормализация остаются явными ограниченными переключателями до появления lawful audio pipeline; автопродолжение, визуализация и полноэкранный режим уже меняют native interaction."), body_st)
+                v.text("signal-probe", synthetic_media_probe(s.normalize_volume, s.gapless), body_st)
             }
             section_title(mut v, zoom, "Storage", "Downloaded artwork and lyrics kept on this computer")
             v.col("storage", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
@@ -1278,8 +1283,8 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
                     for i in playlist_ordered_indices(s) {
                         let p = s.playlists[i]
                         v.row("plrow${i}", ui.Box { align: .Center, gap: 4.0 }) { mut v =>
-                            nav_button(mut v, zoom, "pl${i}", if playlist_pinned(s, p.id) { "📌 ${p.name}" } else { p.name }, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
-                            tiny_button(mut v, zoom, "pin${i}", if playlist_pinned(s, p.id) { "×" } else { "📌" }, playlist_pinned(s, p.id), .TogglePlaylistPinned { id: p.id.clone() })
+                            nav_button(mut v, zoom, "pl${i}", if playlist_pinned(s, p.id) { "* ${p.name}" } else { p.name }, s.page is .Playlist && s.selected_playlist == p.id, .SelectPlaylist { id: p.id.clone() })
+                            tiny_button(mut v, zoom, "pin${i}", if playlist_pinned(s, p.id) { "×" } else { "*" }, playlist_pinned(s, p.id), .TogglePlaylistPinned { id: p.id.clone() })
                         }
                     }
                 }
@@ -1407,10 +1412,9 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
 }
 
 pub fn visual_bar_height(ix: u64, progress_ms: u64, playing: bool) -> f32 {
-    if !playing { return 4.0 }
-    let wave = (progress_ms / 97u64 + ix * 11u64) % 23u64
-    let rise = if wave < 12u64 { wave } else { 23u64 - wave }
-    4.0 + rise.to_f32() * 1.15
+    let freq = 55.0 + ix.to_f32() * 31.0
+    let sample_ix = progress_ms * 48u64 + ix * 113u64
+    visualizer_height(freq, sample_ix, 48000u64, playing)
 }
 
 pub fn synthetic_visualizer(mut v: ui.View<Msg>, zoom: UiLook, key: str, progress_ms: u64, playing: bool) {
@@ -2529,6 +2533,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .CloseCommandPalette => {
             s.palette_open = false
+        }
+        .CycleAccent => {
+            s.accent_choice = (s.accent_choice + 1u64) % 4u64
         }
         .ToggleLightTheme => {
             s.light_theme = !s.light_theme

@@ -1,0 +1,78 @@
+/// Portable synthetic media-signal helpers used by the visualizer and capability-gated audio settings.
+/// These functions generate nonmusical test signals only; they do not decode, download or bypass protected audio.
+namespace spotiblood
+
+pub const TAU: f32 = 6.28318530717958647692
+
+pub fn sine_test_sample(freq_hz: f32, sample_index: u64, sample_rate: u64) -> f32 {
+    if sample_rate == 0u64 { return 0.0 }
+    let phase = TAU * freq_hz * sample_index.to_f32() / sample_rate.to_f32()
+    phase.sin()
+}
+
+pub fn synthetic_test_tone(freq_hz: f32, frames: u64, sample_rate: u64, gain: f32) -> Vec<f32> {
+    let out: Vec<f32> = []
+    for i in 0..frames {
+        out.push(std.f32.clamp(sine_test_sample(freq_hz, i, sample_rate) * gain, -1.0, 1.0))
+    }
+    out
+}
+
+pub fn peak_amplitude(samples: [f32]) -> f32 {
+    let peak = 0.0
+    for sample in samples {
+        let magnitude = sample.abs()
+        if magnitude > peak { peak = magnitude }
+    }
+    peak
+}
+
+pub fn normalization_gain(samples: [f32], target_peak: f32) -> f32 {
+    let peak = peak_amplitude(samples)
+    if peak <= 0.000001 { return 1.0 }
+    std.f32.clamp(target_peak / peak, 0.0, 4.0)
+}
+
+pub fn normalized_samples(samples: [f32], target_peak: f32) -> Vec<f32> {
+    let gain = normalization_gain(samples, target_peak)
+    let out: Vec<f32> = []
+    for sample in samples { out.push(std.f32.clamp(sample * gain, -1.0, 1.0)) }
+    out
+}
+
+pub fn band_gain(freq_hz: f32, low_gain: f32, mid_gain: f32, high_gain: f32) -> f32 {
+    if freq_hz < 180.0 { low_gain } else if freq_hz < 2400.0 { mid_gain } else { high_gain }
+}
+
+pub fn equalized_test_tone(freq_hz: f32, frames: u64, sample_rate: u64, low_gain: f32, mid_gain: f32, high_gain: f32) -> Vec<f32> {
+    synthetic_test_tone(freq_hz, frames, sample_rate, band_gain(freq_hz, low_gain, mid_gain, high_gain))
+}
+
+pub fn gapless_join(first: [f32], second: [f32], fade_frames: u64) -> Vec<f32> {
+    let out: Vec<f32> = []
+    let fade = std.num.min(fade_frames, std.num.min(first.len(), second.len()))
+    let first_keep = first.len() - fade
+    for i in 0..first_keep { out.push(first[i]) }
+    for i in 0..fade {
+        let mix = (i + 1u64).to_f32() / (fade + 1u64).to_f32()
+        out.push(std.f32.clamp(first[first_keep + i] * (1.0 - mix) + second[i] * mix, -1.0, 1.0))
+    }
+    for i in fade..second.len() { out.push(second[i]) }
+    out
+}
+
+pub fn visualizer_height(freq_hz: f32, sample_index: u64, sample_rate: u64, playing: bool) -> f32 {
+    if !playing { return 4.0 }
+    let amp = sine_test_sample(freq_hz, sample_index, sample_rate).abs()
+    4.0 + amp * 17.0
+}
+
+pub fn synthetic_media_probe(normalize: bool, gapless: bool) -> str {
+    let low = equalized_test_tone(110.0, 96u64, 48000u64, 0.55, 1.0, 1.25)
+    let high = equalized_test_tone(4400.0, 96u64, 48000u64, 0.55, 1.0, 1.25)
+    let conditioned = if normalize { normalized_samples(low.view_of(), 0.72) } else { low.clone() }
+    let joined = if gapless { gapless_join(conditioned.view_of(), high.view_of(), 24u64) } else { conditioned }
+    let peak = peak_amplitude(joined.view_of())
+    let percent = (peak * 100.0).round().to_u64()
+    "Synthetic test-signal path peak ${percent}%"
+}
