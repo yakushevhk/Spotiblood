@@ -1,0 +1,110 @@
+/// Central English/Russian interface catalog for the portable Blood UI.
+/// Upstream ships many more gettext locales; this catalog is the feasible initial wired subset.
+namespace spotiblood
+
+pub const UPSTREAM_LOCALE_COUNT: u64 = 19u64
+
+pub fn tt(russian: bool, key: str) -> str {
+    if key == "albums" { return if russian { "Альбомы" } else { "Albums" } }
+    if key == "all" { return if russian { "Всё" } else { "All" } }
+    if key == "artists" { return if russian { "Исполнители" } else { "Artists" } }
+    if key == "autoplay" { return if russian { "Автопродолжение" } else { "Autoplay" } }
+    if key == "autoplay-timing-and-synthetic-visual-analysis" { return if russian { "Автопродолжение, переходы и синтетическая визуализация" } else { "Autoplay, timing and synthetic visual analysis" } }
+    if key == "batch-selection" { return if russian { "Групповой выбор" } else { "Batch selection" } }
+    if key == "clear" { return if russian { "Очистить" } else { "Clear" } }
+    if key == "clear-selection" { return if russian { "Снять выбор" } else { "Clear selection" } }
+    if key == "close" { return if russian { "Закрыть" } else { "Close" } }
+    if key == "command-palette" { return if russian { "Командная палитра" } else { "Command palette" } }
+    if key == "create-playlist" { return if russian { "Создать плейлист" } else { "Create playlist" } }
+    if key == "dark-theme" { return if russian { "Тёмная тема" } else { "Dark theme" } }
+    if key == "demo-mode" { return if russian { "Demo mode" } else { "Demo mode" } }
+    if key == "devices" { return if russian { "Устройства" } else { "Devices" } }
+    if key == "exit-fullscreen" { return if russian { "Выйти из полноэкранного режима" } else { "Exit fullscreen" } }
+    if key == "font-zoom-currently-scales-newly-composed-interf" { return if russian { "Масштаб шрифта применяется к элементам интерфейса, поддерживающим перестроение стиля Blood; Reset возвращает точный 1.0x." } else { "Font zoom currently scales newly composed interface text where the Blood style graph permits it; use Reset for exact 1.0x." } }
+    if key == "full-player" { return if russian { "Полный плеер" } else { "Full player" } }
+    if key == "fullscreen-player" { return if russian { "Полноэкранный плеер" } else { "Fullscreen player" } }
+    if key == "gapless" { return if russian { "Без пауз" } else { "Gapless" } }
+    if key == "gapless-and-normalization-are-explicit-local-cap" { return if russian { "Бесшовное воспроизведение и нормализация остаются явными ограниченными переключателями до появления lawful audio pipeline; автопродолжение, визуализация и полноэкранный режим уже меняют native interaction." } else { "Gapless and normalization are explicit local capability gates until a lawful audio pipeline exists; autoplay, visualizer and fullscreen change the demo/native interaction now." } }
+    if key == "go-to-home" { return if russian { "Перейти на главную" } else { "Go to Home" } }
+    if key == "go-to-search" { return if russian { "Перейти к поиску" } else { "Go to Search" } }
+    if key == "go-to-your-library" { return if russian { "Перейти в библиотеку" } else { "Go to Your Library" } }
+    if key == "good-evening" { return if russian { "Добрый вечер" } else { "Good evening" } }
+    if key == "heavy-rotation" { return if russian { "Часто слушаемое" } else { "Heavy rotation" } }
+    if key == "home" { return if russian { "Главная" } else { "Home" } }
+    if key == "interface" { return if russian { "Интерфейс" } else { "Interface" } }
+    if key == "jump-back-into-what-you-just-heard" { return if russian { "Вернитесь к тому, что только что звучало" } else { "Jump back into what you just heard" } }
+    if key == "keyboard-shortcuts" { return if russian { "Сочетания клавиш" } else { "Keyboard shortcuts" } }
+    if key == "light-theme" { return if russian { "Светлая тема" } else { "Light theme" } }
+    if key == "like-selected" { return if russian { "Любимые выбранные" } else { "Like selected" } }
+    if key == "liked-music-saved-albums-and-followed-artists" { return if russian { "Любимая музыка, сохранённые альбомы и исполнители" } else { "Liked music, saved albums and followed artists" } }
+    if key == "loading-spotify-data-is-being-refreshed" { return if russian { "Загрузка — данные Spotify обновляются" } else { "Loading — Spotify data is being refreshed" } }
+    if key == "lyrics" { return if russian { "Текст" } else { "Lyrics" } }
+    if key == "manual-queue" { return if russian { "Ручная очередь" } else { "Manual queue" } }
+    if key == "mini-player" { return if russian { "Мини-плеер" } else { "Mini player" } }
+    if key == "most-played-over-the-last-several-months" { return if russian { "Самое прослушиваемое за последние месяцы" } else { "Most played over the last several months" } }
+    if key == "mute" { return if russian { "Без звука" } else { "Mute" } }
+    if key == "muted" { return if russian { "Без звука" } else { "Muted" } }
+    if key == "next-up" { return if russian { "ДАЛЕЕ" } else { "NEXT UP" } }
+    if key == "now-playing" { return if russian { "СЕЙЧАС ИГРАЕТ" } else { "NOW PLAYING" } }
+    if key == "new-playlist-name" { return if russian { "Имя нового плейлиста" } else { "New playlist name" } }
+    if key == "next" { return if russian { "Далее" } else { "Next" } }
+    if key == "next-track" { return if russian { "Следующий трек" } else { "Next track" } }
+    if key == "no-matching-command" { return if russian { "Нет подходящей команды" } else { "No matching command" } }
+    if key == "normalize" { return if russian { "Нормализация" } else { "Normalize" } }
+    if key == "nothing-playing" { return if russian { "Ничего не играет" } else { "Nothing playing" } }
+    if key == "offline-demo-mode-deterministic-fixture-data-no" { return if russian { "Оффлайн demo mode — deterministic fixture data, без live Spotify account" } else { "Offline demo mode — deterministic fixture data, no live Spotify account" } }
+    if key == "open-devices" { return if russian { "Открыть устройства" } else { "Open Devices" } }
+    if key == "open-lyrics" { return if russian { "Открыть текст" } else { "Open Lyrics" } }
+    if key == "open-settings" { return if russian { "Открыть настройки" } else { "Open Settings" } }
+    if key == "open-shortcut-help" { return if russian { "Открыть сочетания клавиш" } else { "Open shortcut help" } }
+    if key == "playlists" { return if russian { "ПЛЕЙЛИСТЫ" } else { "PLAYLISTS" } }
+    if key == "pause" { return if russian { "Пауза" } else { "Pause" } }
+    if key == "pinned-sorted-and-folder-ready-playlist-entries" { return if russian { "Закреплённые и отсортированные плейлисты" } else { "Pinned, sorted and folder-ready playlist entries" } }
+    if key == "play" { return if russian { "Играть" } else { "Play" } }
+    if key == "play-next" { return if russian { "Следующим" } else { "Play next" } }
+    if key == "play-or-pause" { return if russian { "Играть или пауза" } else { "Play or pause" } }
+    if key == "playback" { return if russian { "Воспроизведение" } else { "Playback" } }
+    if key == "playlists-2" { return if russian { "Плейлисты" } else { "Playlists" } }
+    if key == "podcasts" { return if russian { "Подкасты" } else { "Podcasts" } }
+    if key == "prev" { return if russian { "Назад" } else { "Prev" } }
+    if key == "previous-track" { return if russian { "Предыдущий трек" } else { "Previous track" } }
+    if key == "queue" { return if russian { "Очередь" } else { "Queue" } }
+    if key == "recently-played" { return if russian { "НЕДАВНО СЫГРАНО" } else { "RECENTLY PLAYED" } }
+    if key == "recently-played-2" { return if russian { "Недавно сыграно" } else { "Recently played" } }
+    if key == "repeat" { return if russian { "Повтор" } else { "Repeat" } }
+    if key == "repeat-all" { return if russian { "Повторять всё" } else { "Repeat all" } }
+    if key == "repeat-one" { return if russian { "Повторять один" } else { "Repeat one" } }
+    if key == "retry" { return if russian { "Повторить" } else { "Retry" } }
+    if key == "retrying" { return if russian { "Повторная загрузка…" } else { "Retrying…" } }
+    if key == "synthetic-lyrics-placeholder" { return if russian { "СИНТЕТИЧЕСКИЙ ЗАПОЛНИТЕЛЬ ТЕКСТА" } else { "SYNTHETIC LYRICS PLACEHOLDER" } }
+    if key == "search" { return if russian { "Поиск" } else { "Search" } }
+    if key == "settings" { return if russian { "Настройки" } else { "Settings" } }
+    if key == "shortcut-help" { return if russian { "Сочетания клавиш" } else { "Shortcut help" } }
+    if key == "shuffle" { return if russian { "Перемешать" } else { "Shuffle" } }
+    if key == "sort-library" { return if russian { "Сортировка: библиотека" } else { "Sort: library" } }
+    if key == "sort-name" { return if russian { "Сортировка: имя" } else { "Sort: name" } }
+    if key == "sort-recent" { return if russian { "Сортировка: недавние" } else { "Sort: recent" } }
+    if key == "sort-size" { return if russian { "Сортировка: размер" } else { "Sort: size" } }
+    if key == "switch-english-russian" { return if russian { "Переключить English/Русский" } else { "Switch English/Russian" } }
+    if key == "synthetic-placeholder-line-one" { return if russian { "Синтетическая строка-заполнитель один" } else { "Synthetic placeholder line one" } }
+    if key == "synthetic-placeholder-line-two" { return if russian { "Синтетическая строка-заполнитель два" } else { "Synthetic placeholder line two" } }
+    if key == "synthetic-visualizer" { return if russian { "Синтетическая визуализация" } else { "Synthetic visualizer" } }
+    if key == "tab-and-shift-tab-traverse-native-focusable-cont" { return if russian { "Tab и Shift+Tab проходят по native focusable controls; Enter или Space активирует focused control. Правый клик по строке трека открывает anchored context menu." } else { "Tab and Shift+Tab traverse native focusable controls; Enter or Space activates the focused control. Right-click a track row for its anchored context menu." } }
+    if key == "the-queue-is-empty-add-tracks-with-or-play-next" { return if russian { "Очередь пуста. Добавьте треки через + или «Следующим»." } else { "The queue is empty. Add tracks with + or Play next." } }
+    if key == "the-track-will-play-next" { return if russian { "Трек будет воспроизведён следующим" } else { "The track will play next" } }
+    if key == "theme-language-zoom-sidebar-and-keyboard-discove" { return if russian { "Тема, язык, масштаб, боковая панель и подсказки клавиш" } else { "Theme, language, zoom, sidebar and keyboard discovery" } }
+    if key == "toggle-light-theme" { return if russian { "Переключить светлую тему" } else { "Toggle light theme" } }
+    if key == "toggle-mini-player" { return if russian { "Переключить мини-плеер" } else { "Toggle mini player" } }
+    if key == "toggle-sidebar" { return if russian { "Переключить боковую панель" } else { "Toggle sidebar" } }
+    if key == "tracks-from-the-current-collection" { return if russian { "Треки из текущей коллекции" } else { "Tracks from the current collection" } }
+    if key == "type-a-command" { return if russian { "Введите команду" } else { "Type a command" } }
+    if key == "your-library" { return if russian { "Библиотека" } else { "Your Library" } }
+    if key == "your-library-2" { return if russian { "Ваша библиотека" } else { "Your library" } }
+    if key == "your-library-new-releases-and-the-queue-are-one" { return if russian { "Библиотека, новые релизы и очередь доступны с клавиатуры." } else { "Your library, new releases and the queue are one keystroke away." } }
+    if key == "your-top-tracks" { return if russian { "Ваши топ-треки" } else { "Your top tracks" } }
+    key.clone()
+}
+
+pub fn locale_name(russian: bool) -> str {
+    if russian { "Русский" } else { "English" }
+}

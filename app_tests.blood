@@ -189,9 +189,9 @@ test "theme and zoom look values alter palette and typography scale" {
 }
 
 test "russian catalog covers core queue and navigation labels" {
-    assert tr(true, "Queue", "Очередь") == "Очередь"
-    assert tr(true, "Settings", "Настройки") == "Настройки"
-    assert tr(false, "Queue", "Очередь") == "Queue"
+    assert tt(true, "queue") == "Очередь"
+    assert tt(true, "settings") == "Настройки"
+    assert tt(false, "queue") == "Queue"
 }
 
 test "library store JSON preserves local playlists pins and offline tracks" {
@@ -213,4 +213,12 @@ test "accent cycle changes the shared interface accent deterministically" {
     let next = default_state(0u64)
     next.accent_choice = 1u64
     assert look_of(next).accent == 0x3d8bffu32
+}
+
+test "central locale catalog distinguishes English Russian and unknown keys" {
+    assert tt(false, "command-palette") == "Command palette"
+    assert tt(true, "command-palette") == "Командная палитра"
+    assert tt(true, "unregistered-key") == "unregistered-key"
+    assert locale_name(true) == "Русский"
+    assert UPSTREAM_LOCALE_COUNT >= 19u64
 }

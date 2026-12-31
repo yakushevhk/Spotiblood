@@ -228,10 +228,6 @@ pub fn kit_theme(s: AppState) -> ui.tokens.Theme {
     if s.light_theme { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark }
 }
 
-pub fn tr(russian: bool, en: str, ru: str) -> str {
-    if russian { ru.clone() } else { en.clone() }
-}
-
 pub fn track_selected(s: AppState, id: str) -> bool {
     for selected in s.selected_tracks { if selected == id { return true } }
     false
@@ -599,22 +595,22 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     v.scroll("home", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 22.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
-            section_title(mut v, zoom, tr(s.russian, "Good evening", "Добрый вечер"), tr(s.russian, "Your library, new releases and the queue are one keystroke away.", "Библиотека, новые релизы и очередь доступны с клавиатуры."))
+            section_title(mut v, zoom, tt(s.russian, "good-evening"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
             playlist_cards_grid(mut v, zoom, "cards", s.playlists.view_of(), s.covers.view_of())
-            section_title(mut v, zoom, tr(s.russian, "Heavy rotation", "Часто слушаемое"), tr(s.russian, "Tracks from the current collection", "Треки из текущей коллекции"))
+            section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
                     track_row(mut v, zoom, s.tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.tracks[i].id))
                 }
             }
             if s.signed_in && s.top_tracks.len() > 0u64 {
-                section_title(mut v, zoom, tr(s.russian, "Your top tracks", "Ваши топ-треки"), tr(s.russian, "Most played over the last several months", "Самое прослушиваемое за последние месяцы"))
+                section_title(mut v, zoom, tt(s.russian, "your-top-tracks"), tt(s.russian, "most-played-over-the-last-several-months"))
                 v.col("top-rows", ui.Box { gap: 3.0 }) { mut v =>
                     for i in 0..std.num.min<u64>(5u64, s.top_tracks.len()) { track_row(mut v, zoom, s.top_tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.top_tracks[i].id)) }
                 }
             }
             if s.signed_in && s.recent_tracks.len() > 0u64 {
-                section_title(mut v, zoom, tr(s.russian, "Recently played", "Недавно сыграно"), tr(s.russian, "Jump back into what you just heard", "Вернитесь к тому, что только что звучало"))
+                section_title(mut v, zoom, tt(s.russian, "recently-played-2"), tt(s.russian, "jump-back-into-what-you-just-heard"))
                 v.col("recent-rows", ui.Box { gap: 3.0 }) { mut v =>
                     for i in 0..std.num.min<u64>(5u64, s.recent_tracks.len()) { track_row(mut v, zoom, s.recent_tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.recent_tracks[i].id)) }
                 }
@@ -769,7 +765,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
     v.scroll("search-results", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
             let plural = if results.len() == 1u64 { "" } else { "s" }
-            section_title(mut v, zoom, tr(s.russian, "Search", "Поиск"), "${results.len()} result$plural in the loaded library")
+            section_title(mut v, zoom, tt(s.russian, "search"), "${results.len()} result$plural in the loaded library")
             if results.len() == 0u64 {
                 ui.kit.callout(mut v, "empty", .Info, "No matches", "Try a track, artist or album name. Online Spotify search is enabled after sign-in.", kit_theme(s))
             } else {
@@ -844,24 +840,24 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     v.scroll("library", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 18.0, pad: ui.Insets.xy(if v.width() < 700.0 { 12.0 } else { 28.0 }, 22.0) }) { mut v =>
-            section_title(mut v, zoom, tr(s.russian, "Your library", "Ваша библиотека"), tr(s.russian, "Liked music, saved albums and followed artists", "Любимая музыка, сохранённые альбомы и исполнители"))
+            section_title(mut v, zoom, tt(s.russian, "your-library-2"), tt(s.russian, "liked-music-saved-albums-and-followed-artists"))
             v.row("library-tabs", ui.Box { gap: 8.0 }) { mut v =>
-                tiny_button(mut v, zoom, "tab-all", tr(s.russian, "All", "Всё"), s.library_tab == 0u64, .SetLibraryTab { tab: 0u64 })
-                tiny_button(mut v, zoom, "tab-playlists", tr(s.russian, "Playlists", "Плейлисты"), s.library_tab == 1u64, .SetLibraryTab { tab: 1u64 })
-                tiny_button(mut v, zoom, "tab-albums", tr(s.russian, "Albums", "Альбомы"), s.library_tab == 2u64, .SetLibraryTab { tab: 2u64 })
-                tiny_button(mut v, zoom, "tab-artists", tr(s.russian, "Artists", "Исполнители"), s.library_tab == 3u64, .SetLibraryTab { tab: 3u64 })
-                tiny_button(mut v, zoom, "tab-podcasts", tr(s.russian, "Podcasts", "Подкасты"), s.library_tab == 4u64, .SetLibraryTab { tab: 4u64 })
-                tiny_button(mut v, zoom, "sort", match s.library_sort { 0u64 => tr(s.russian, "Sort: library", "Сортировка: библиотека"), 1u64 => tr(s.russian, "Sort: name", "Сортировка: имя"), 2u64 => tr(s.russian, "Sort: recent", "Сортировка: недавние"), _ => tr(s.russian, "Sort: size", "Сортировка: размер") }, false, .CycleLibrarySort)
+                tiny_button(mut v, zoom, "tab-all", tt(s.russian, "all"), s.library_tab == 0u64, .SetLibraryTab { tab: 0u64 })
+                tiny_button(mut v, zoom, "tab-playlists", tt(s.russian, "playlists-2"), s.library_tab == 1u64, .SetLibraryTab { tab: 1u64 })
+                tiny_button(mut v, zoom, "tab-albums", tt(s.russian, "albums"), s.library_tab == 2u64, .SetLibraryTab { tab: 2u64 })
+                tiny_button(mut v, zoom, "tab-artists", tt(s.russian, "artists"), s.library_tab == 3u64, .SetLibraryTab { tab: 3u64 })
+                tiny_button(mut v, zoom, "tab-podcasts", tt(s.russian, "podcasts"), s.library_tab == 4u64, .SetLibraryTab { tab: 4u64 })
+                tiny_button(mut v, zoom, "sort", match s.library_sort { 0u64 => tt(s.russian, "sort-library"), 1u64 => tt(s.russian, "sort-name"), 2u64 => tt(s.russian, "sort-recent"), _ => tt(s.russian, "sort-size") }, false, .CycleLibrarySort)
             }
             if s.library_tab == 0u64 || s.library_tab == 1u64 {
                 let create_st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 12.0, pad: ui.Insets.all(14.0), border_w: 1.0, border: .Some(panel_line(zoom)) })
                 v.row("create-playlist", ui.Box { style: create_st, gap: 10.0, align: .Center }) { mut v =>
-                    ui.kit.field(mut v, "name", tr(s.russian, "New playlist name", "Имя нового плейлиста"), s.playlist_name, kit_theme(s), |move c| .PlaylistNameChange { change: move c })
-                    primary_button(mut v, zoom, "create", tr(s.russian, "Create playlist", "Создать плейлист"), .CreatePlaylist)
+                    ui.kit.field(mut v, "name", tt(s.russian, "new-playlist-name"), s.playlist_name, kit_theme(s), |move c| .PlaylistNameChange { change: move c })
+                    primary_button(mut v, zoom, "create", tt(s.russian, "create-playlist"), .CreatePlaylist)
                 }
                 let sorted = sorted_playlists(s)
                 if sorted.len() > 0u64 {
-                    section_title(mut v, zoom, tr(s.russian, "Playlists", "Плейлисты"), tr(s.russian, "Pinned, sorted and folder-ready playlist entries", "Закреплённые и отсортированные плейлисты"))
+                    section_title(mut v, zoom, tt(s.russian, "playlists-2"), tt(s.russian, "pinned-sorted-and-folder-ready-playlist-entries"))
                     playlist_cards_grid(mut v, zoom, "library-playlists", sorted.view_of(), s.covers.view_of())
                 }
             }
@@ -1170,11 +1166,11 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                     v.text("local-state", "Local player process ${s.local_player_pid} is running.", body_st)
                 }
             }
-            section_title(mut v, zoom, tr(s.russian, "Interface", "Интерфейс"), tr(s.russian, "Theme, language, zoom, sidebar and keyboard discovery", "Тема, язык, масштаб, боковая панель и подсказки клавиш"))
+            section_title(mut v, zoom, tt(s.russian, "interface"), tt(s.russian, "theme-language-zoom-sidebar-and-keyboard-discove"))
             v.col("interface-settings", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
                 v.row("theme-actions", ui.Box { gap: 9.0 }) { mut v =>
-                    tiny_button(mut v, zoom, "theme", if s.light_theme { tr(s.russian, "Light theme", "Светлая тема") } else { tr(s.russian, "Dark theme", "Тёмная тема") }, s.light_theme, .ToggleLightTheme)
-                    tiny_button(mut v, zoom, "language", if s.russian { "Русский" } else { "English" }, s.russian, .ToggleRussian)
+                    tiny_button(mut v, zoom, "theme", if s.light_theme { tt(s.russian, "light-theme") } else { tt(s.russian, "dark-theme") }, s.light_theme, .ToggleLightTheme)
+                    tiny_button(mut v, zoom, "language", locale_name(s.russian), s.russian, .ToggleRussian)
                     tiny_button(mut v, zoom, "accent", ["Spotify green", "Blue", "Purple", "Orange"][s.accent_choice % 4u64], s.accent_choice != 0u64, .CycleAccent)
                     tiny_button(mut v, zoom, "sidebar-toggle", if s.russian { if s.sidebar_hidden { "Показать панель" } else { "Скрыть панель" } } else { if s.sidebar_hidden { "Show sidebar" } else { "Hide sidebar" } }, !s.sidebar_hidden, .ToggleSidebar)
                 }
@@ -1182,25 +1178,25 @@ pub fn settings_page(s: AppState, mut v: ui.View<Msg>) {
                     tiny_button(mut v, zoom, "zoom-out", "A−", false, .FontZoomOut)
                     tiny_button(mut v, zoom, "zoom-reset", "${s.font_zoom}x", false, .FontZoomReset)
                     tiny_button(mut v, zoom, "zoom-in", "A+", false, .FontZoomIn)
-                    tiny_button(mut v, zoom, "shortcuts", tr(s.russian, "Shortcut help", "Сочетания клавиш"), s.shortcut_help, .ToggleShortcutHelp)
-                    tiny_button(mut v, zoom, "palette", tr(s.russian, "Command palette", "Командная палитра"), s.palette_open, .ToggleCommandPalette)
+                    tiny_button(mut v, zoom, "shortcuts", tt(s.russian, "shortcut-help"), s.shortcut_help, .ToggleShortcutHelp)
+                    tiny_button(mut v, zoom, "palette", tt(s.russian, "command-palette"), s.palette_open, .ToggleCommandPalette)
                 }
                 let body_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text("zoom-note", tr(s.russian, "Font zoom currently scales newly composed interface text where the Blood style graph permits it; use Reset for exact 1.0x.", "Масштаб шрифта применяется к элементам интерфейса, поддерживающим перестроение стиля Blood; Reset возвращает точный 1.0x."), body_st)
+                v.text("zoom-note", tt(s.russian, "font-zoom-currently-scales-newly-composed-interf"), body_st)
             }
-            section_title(mut v, zoom, tr(s.russian, "Playback", "Воспроизведение"), tr(s.russian, "Autoplay, timing and synthetic visual analysis", "Автопродолжение, переходы и синтетическая визуализация"))
+            section_title(mut v, zoom, tt(s.russian, "playback"), tt(s.russian, "autoplay-timing-and-synthetic-visual-analysis"))
             v.col("playback-settings", ui.Box { style: box_st, gap: 12.0 }) { mut v =>
                 v.row("playback-toggles", ui.Box { gap: 9.0 }) { mut v =>
-                    tiny_button(mut v, zoom, "autoplay", tr(s.russian, "Autoplay", "Автопродолжение"), s.autoplay, .ToggleAutoplay)
-                    tiny_button(mut v, zoom, "gapless", tr(s.russian, "Gapless", "Без пауз"), s.gapless, .ToggleGapless)
-                    tiny_button(mut v, zoom, "normalize", tr(s.russian, "Normalize", "Нормализация"), s.normalize_volume, .ToggleNormalize)
+                    tiny_button(mut v, zoom, "autoplay", tt(s.russian, "autoplay"), s.autoplay, .ToggleAutoplay)
+                    tiny_button(mut v, zoom, "gapless", tt(s.russian, "gapless"), s.gapless, .ToggleGapless)
+                    tiny_button(mut v, zoom, "normalize", tt(s.russian, "normalize"), s.normalize_volume, .ToggleNormalize)
                 }
                 v.row("playback-toggles-2", ui.Box { gap: 9.0 }) { mut v =>
-                    tiny_button(mut v, zoom, "visualizer", tr(s.russian, "Synthetic visualizer", "Синтетическая визуализация"), s.visualizer_enabled, .ToggleVisualizer)
-                    tiny_button(mut v, zoom, "fullscreen", tr(s.russian, "Fullscreen player", "Полноэкранный плеер"), s.fullscreen, .ToggleFullscreen)
+                    tiny_button(mut v, zoom, "visualizer", tt(s.russian, "synthetic-visualizer"), s.visualizer_enabled, .ToggleVisualizer)
+                    tiny_button(mut v, zoom, "fullscreen", tt(s.russian, "fullscreen-player"), s.fullscreen, .ToggleFullscreen)
                 }
                 let body_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text("playback-note", tr(s.russian, "Gapless and normalization are explicit local capability gates until a lawful audio pipeline exists; autoplay, visualizer and fullscreen change the demo/native interaction now.", "Бесшовное воспроизведение и нормализация остаются явными ограниченными переключателями до появления lawful audio pipeline; автопродолжение, визуализация и полноэкранный режим уже меняют native interaction."), body_st)
+                v.text("playback-note", tt(s.russian, "gapless-and-normalization-are-explicit-local-cap"), body_st)
                 v.text("signal-probe", synthetic_media_probe(s.normalize_volume, s.gapless), body_st)
             }
             section_title(mut v, zoom, "Storage", "Downloaded artwork and lyrics kept on this computer")
@@ -1226,7 +1222,7 @@ pub fn lyrics_page(s: AppState, mut v: ui.View<Msg>) {
     let active = active_lyric_index(lines.view_of(), s.playback.progress_ms)
     v.scroll("lyrics-scroll", ui.Box.fill()) { mut v =>
         v.col("inner", ui.Box { gap: 16.0, pad: ui.Insets.xy(44.0, 28.0) }) { mut v =>
-            let current_name = if s.playback.track is .Some(track) { track.name } else { tr(s.russian, "Nothing playing", "Ничего не играет") }
+            let current_name = if s.playback.track is .Some(track) { track.name } else { tt(s.russian, "nothing-playing") }
             let current_artist = if s.playback.track is .Some(track) { track.artists } else { "" }
             let title_st = font_style(mut v, zoom, 30.0, ui.FACE_BOLD, text_main(zoom))
             v.text("title", current_name, title_st)
@@ -1262,22 +1258,22 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
             }
         }
         v.col("nav", ui.Box { gap: 4.0 }) { mut v =>
-            nav_button(mut v, zoom, "home", if narrow { "H" } else { tr(s.russian, "Home", "Главная") }, s.page is .Home, .Nav { page: .Home })
+            nav_button(mut v, zoom, "home", if narrow { "H" } else { tt(s.russian, "home") }, s.page is .Home, .Nav { page: .Home })
             v.describe_label("Home")
-            nav_button(mut v, zoom, "search", if narrow { "S" } else { tr(s.russian, "Search", "Поиск") }, s.page is .Search, .Nav { page: .Search })
-            v.describe_label(tr(s.russian, "Search", "Поиск"))
-            nav_button(mut v, zoom, "library", if narrow { "L" } else { tr(s.russian, "Your Library", "Библиотека") }, s.page is .Library, .Nav { page: .Library })
+            nav_button(mut v, zoom, "search", if narrow { "S" } else { tt(s.russian, "search") }, s.page is .Search, .Nav { page: .Search })
+            v.describe_label(tt(s.russian, "search"))
+            nav_button(mut v, zoom, "library", if narrow { "L" } else { tt(s.russian, "your-library") }, s.page is .Library, .Nav { page: .Library })
             v.describe_label("Your Library")
-            nav_button(mut v, zoom, "lyrics", if narrow { "R" } else { tr(s.russian, "Lyrics", "Текст") }, s.page is .Lyrics, .Nav { page: .Lyrics })
+            nav_button(mut v, zoom, "lyrics", if narrow { "R" } else { tt(s.russian, "lyrics") }, s.page is .Lyrics, .Nav { page: .Lyrics })
             v.describe_label("Lyrics")
-            nav_button(mut v, zoom, "devices", if narrow { "D" } else { tr(s.russian, "Devices", "Устройства") }, s.page is .Devices, .Nav { page: .Devices })
+            nav_button(mut v, zoom, "devices", if narrow { "D" } else { tt(s.russian, "devices") }, s.page is .Devices, .Nav { page: .Devices })
             v.describe_label("Devices")
-            nav_button(mut v, zoom, "settings", if narrow { "G" } else { tr(s.russian, "Settings", "Настройки") }, s.page is .Settings, .Nav { page: .Settings })
+            nav_button(mut v, zoom, "settings", if narrow { "G" } else { tt(s.russian, "settings") }, s.page is .Settings, .Nav { page: .Settings })
             v.describe_label("Settings")
         }
         if !narrow {
             let head_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
-            v.text("playlists-title", tr(s.russian, "PLAYLISTS", "ПЛЕЙЛИСТЫ"), head_st)
+            v.text("playlists-title", tt(s.russian, "playlists"), head_st)
             v.scroll("playlists", ui.Box { h: .Fill, w: .Fill }) { mut v =>
                 v.col("items", ui.Box { gap: 2.0 }) { mut v =>
                     for i in playlist_ordered_indices(s) {
@@ -1314,15 +1310,15 @@ pub fn main_content(s: AppState, mut v: ui.View<Msg>) {
             v.row("state-banner", ui.Box { style: banner_st, h: .Fixed(42.0), align: .Center, gap: 10.0 }) { mut v =>
                 let text_st = font_style(mut v, zoom, 11.5, ui.FACE_SEMIBOLD, if is_error { ui.Color.from_rgb(0xff9aa5u32, 1.0) } else { text_dim(zoom) })
                 let label = if s.busy {
-                    tr(s.russian, "Loading — Spotify data is being refreshed", "Загрузка — данные Spotify обновляются")
+                    tt(s.russian, "loading-spotify-data-is-being-refreshed")
                 } else if is_error {
                     if s.russian { "Ошибка: ${s.status}" } else { "Error: ${s.status}" }
                 } else {
-                    tr(s.russian, "Offline demo mode — deterministic fixture data, no live Spotify account", "Оффлайн demo mode — deterministic fixture data, без live Spotify account")
+                    tt(s.russian, "offline-demo-mode-deterministic-fixture-data-no")
                 }
                 v.text("label", label, text_st)
                 v.space()
-                if is_error || s.busy { tiny_button(mut v, zoom, "retry", tr(s.russian, "Retry", "Повторить"), false, .Retry) }
+                if is_error || s.busy { tiny_button(mut v, zoom, "retry", tt(s.russian, "retry"), false, .Retry) }
             }
         }
         match s.page {
@@ -1346,28 +1342,28 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
     v.col("queue-panel", ui.Box { style: panel_st, w: .Fixed(306.0), h: .Fill, gap: 14.0 }) { mut v =>
         v.row("head", ui.Box { align: .Center }) { mut v =>
             let head_st = font_style(mut v, zoom, 16.0, ui.FACE_BOLD, text_main(zoom))
-            v.text("title", tr(s.russian, "Queue", "Очередь"), head_st)
+            v.text("title", tt(s.russian, "queue"), head_st)
             v.space()
             if s.selected_tracks.len() > 0u64 { tiny_button(mut v, zoom, "batch-queue", if s.russian { "+ Выбранное" } else { "+ Selected" }, false, .BatchQueueSelected) }
-            if s.queue.len() > 0u64 { tiny_button(mut v, zoom, "clear", tr(s.russian, "Clear", "Очистить"), false, .QueueClear) }
+            if s.queue.len() > 0u64 { tiny_button(mut v, zoom, "clear", tt(s.russian, "clear"), false, .QueueClear) }
             let count_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, text_dim(zoom))
             v.text("count", if s.russian { "Треков: ${s.queue.len()}" } else { "${s.queue.len()} tracks" }, count_st)
         }
         if s.selected_tracks.len() > 0u64 {
             v.row("batch-actions", ui.Box { gap: 7.0 }) { mut v =>
-                tiny_button(mut v, zoom, "batch-like", tr(s.russian, "Like selected", "Любимые выбранные"), false, .BatchLikeSelected)
-                tiny_button(mut v, zoom, "batch-clear", tr(s.russian, "Clear selection", "Снять выбор"), false, .BatchClearSelection)
+                tiny_button(mut v, zoom, "batch-like", tt(s.russian, "like-selected"), false, .BatchLikeSelected)
+                tiny_button(mut v, zoom, "batch-clear", tt(s.russian, "clear-selection"), false, .BatchClearSelection)
                 let sel_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("sel-count", if s.russian { "Выбрано: ${s.selected_tracks.len()}" } else { "Selected: ${s.selected_tracks.len()}" }, sel_st)
             }
         }
         if s.playback.track is .Some(current) {
             let small_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
-            v.text("now-label", tr(s.russian, "NOW PLAYING", "СЕЙЧАС ИГРАЕТ"), small_st)
+            v.text("now-label", tt(s.russian, "now-playing"), small_st)
             track_row(mut v, zoom, current, 99999u64, s.playback, true, s.covers.view_of())
         }
         let next_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
-        v.text("next-label", tr(s.russian, "NEXT UP", "ДАЛЕЕ"), next_st)
+        v.text("next-label", tt(s.russian, "next-up"), next_st)
         v.scroll("entries", ui.Box.fill()) { mut v =>
             v.col("items", ui.Box { gap: 3.0 }) { mut v =>
                 let current_id = if s.playback.track is .Some(current) { current.id } else { "" }
@@ -1378,7 +1374,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 let start = if current_ix + 1u64 < s.queue.len() { current_ix + 1u64 } else { 0u64 }
                 if s.queue.len() == 0u64 {
                     let empty_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text("empty", tr(s.russian, "The queue is empty. Add tracks with + or Play next.", "Очередь пуста. Добавьте треки через + или «Следующим»."), empty_st)
+                    v.text("empty", tt(s.russian, "the-queue-is-empty-add-tracks-with-or-play-next"), empty_st)
                 }
                 let last_source = ""
                 for i in 0..s.queue.len() {
@@ -1395,7 +1391,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 }
                 if s.queue_history.len() > 0u64 {
                     let hist_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
-                    v.text("history-label", tr(s.russian, "RECENTLY PLAYED", "НЕДАВНО СЫГРАНО"), hist_st)
+                    v.text("history-label", tt(s.russian, "recently-played"), hist_st)
                     let shown = 0u64
                     let pos = s.queue_history.len()
                     while pos > 0u64 && shown < 4u64 {
@@ -1453,7 +1449,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                     tiny_button(mut v, zoom, "like", if track.liked { "♥" } else { "♡" }, track.liked, .ToggleLike { id: track.id.clone() })
                 } else {
                     let empty_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text("empty", tr(s.russian, "Nothing playing", "Ничего не играет"), empty_st)
+                    v.text("empty", tt(s.russian, "nothing-playing"), empty_st)
                 }
             }
             v.row("buttons", ui.Box { w: .Fill, align: .Center, gap: 6.0 }) { mut v =>
@@ -1462,7 +1458,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 v.describe_label("Toggle shuffle")
                 tiny_button(mut v, zoom, "prev", "P", false, .Previous)
                 v.describe_label("Previous track")
-                primary_button(mut v, zoom, "playpause", if s.playback.playing { tr(s.russian, "Pause", "Пауза") } else { tr(s.russian, "Play", "Играть") }, .PlayPause)
+                primary_button(mut v, zoom, "playpause", if s.playback.playing { tt(s.russian, "pause") } else { tt(s.russian, "play") }, .PlayPause)
                 tiny_button(mut v, zoom, "next", "N", false, .Next)
                 v.describe_label("Next track")
                 tiny_button(mut v, zoom, "repeat", match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" }, !(s.playback.repeat is .Off), .CycleRepeat)
@@ -1498,17 +1494,17 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 tiny_button(mut v, zoom, "like", if track.liked { "♥" } else { "♡" }, track.liked, .ToggleLike { id: track.id.clone() })
             } else {
                 let empty_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                v.text("empty", tr(s.russian, "Nothing playing", "Ничего не играет"), empty_st)
+                v.text("empty", tt(s.russian, "nothing-playing"), empty_st)
             }
         }
         v.col("controls", ui.Box { w: .Fill, gap: 3.0, align: .Center }) { mut v =>
             if s.visualizer_enabled { synthetic_visualizer(mut v, zoom, "synthetic-visualizer", s.playback.progress_ms, s.playback.playing) }
             v.row("buttons", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                tiny_button(mut v, zoom, "shuffle", tr(s.russian, "Shuffle", "Перемешать"), s.playback.shuffle, .ToggleShuffle)
-                tiny_button(mut v, zoom, "prev", tr(s.russian, "Prev", "Назад"), false, .Previous)
-                primary_button(mut v, zoom, "playpause", if s.playback.playing { tr(s.russian, "Pause", "Пауза") } else { tr(s.russian, "Play", "Играть") }, .PlayPause)
-                tiny_button(mut v, zoom, "next", tr(s.russian, "Next", "Далее"), false, .Next)
-                tiny_button(mut v, zoom, "repeat", match s.playback.repeat { .Off => tr(s.russian, "Repeat", "Повтор"), .All => tr(s.russian, "Repeat all", "Повторять всё"), .One => tr(s.russian, "Repeat one", "Повторять один") }, !(s.playback.repeat is .Off), .CycleRepeat)
+                tiny_button(mut v, zoom, "shuffle", tt(s.russian, "shuffle"), s.playback.shuffle, .ToggleShuffle)
+                tiny_button(mut v, zoom, "prev", tt(s.russian, "prev"), false, .Previous)
+                primary_button(mut v, zoom, "playpause", if s.playback.playing { tt(s.russian, "pause") } else { tt(s.russian, "play") }, .PlayPause)
+                tiny_button(mut v, zoom, "next", tt(s.russian, "next"), false, .Next)
+                tiny_button(mut v, zoom, "repeat", match s.playback.repeat { .Off => tt(s.russian, "repeat"), .All => tt(s.russian, "repeat-all"), .One => tt(s.russian, "repeat-one") }, !(s.playback.repeat is .Off), .CycleRepeat)
             }
             v.row("progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
                 let time_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
@@ -1523,7 +1519,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 let device_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
                 v.text_box("device", s.playback.device_name, .Fixed(92.0), .Fixed(20.0), device_st)
             }
-            tiny_button(mut v, zoom, "vol-down", if s.playback.volume == 0u64 { "M" } else { if compact { "M" } else { tr(s.russian, "Mute", "Без звука") } }, s.playback.volume == 0u64, .ToggleMute)
+            tiny_button(mut v, zoom, "vol-down", if s.playback.volume == 0u64 { "M" } else { if compact { "M" } else { tt(s.russian, "mute") } }, s.playback.volume == 0u64, .ToggleMute)
             ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: if compact { 68.0 } else { 92.0 } }, kit_theme(s), |x| .Volume { value: x })
             if !compact { tiny_button(mut v, zoom, "vol-up", "+", false, .VolumeUp) }
         }
@@ -1545,7 +1541,7 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     let brand_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, spotify_green(zoom))
                     v.text("brand", "Spotiblood mini", brand_st)
                     v.space()
-                    tiny_button(mut v, zoom, "expand", if s.fullscreen { tr(s.russian, "Exit fullscreen", "Выйти из полноэкранного режима") } else { tr(s.russian, "Full player", "Полный плеер") }, false, if s.fullscreen { .ToggleFullscreen } else { .ToggleMini })
+                    tiny_button(mut v, zoom, "expand", if s.fullscreen { tt(s.russian, "exit-fullscreen") } else { tt(s.russian, "full-player") }, false, if s.fullscreen { .ToggleFullscreen } else { .ToggleMini })
                 }
                 if s.playback.track is .Some(track) {
                     cover_rect(mut v, "mini-cover", track.cover, cover_size, uploaded_cover(s.covers.view_of(), track.cover_url))
@@ -1560,17 +1556,17 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     }
                 } else {
                     let empty_st = font_style(mut v, zoom, 15.0, ui.FACE_REGULAR, text_dim(zoom))
-                    v.text("mini-empty", tr(s.russian, "Nothing playing", "Ничего не играет"), empty_st)
+                    v.text("mini-empty", tt(s.russian, "nothing-playing"), empty_st)
                 }
                 if s.fullscreen {
                     let lines = lyrics_lines(s.lyrics)
                     v.col("fullscreen-lyrics", ui.Box { w: .Fill, gap: 7.0, align: .Center }) { mut v =>
                         let head_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, text_dim(zoom))
-                        v.text("lyrics-head", tr(s.russian, "SYNTHETIC LYRICS PLACEHOLDER", "СИНТЕТИЧЕСКИЙ ЗАПОЛНИТЕЛЬ ТЕКСТА"), head_st)
+                        v.text("lyrics-head", tt(s.russian, "synthetic-lyrics-placeholder"), head_st)
                         if lines.len() == 0u64 {
                             let line_st = font_style(mut v, zoom, 17.0, ui.FACE_REGULAR, text_dim(zoom))
-                            v.text("placeholder-1", tr(s.russian, "Synthetic placeholder line one", "Синтетическая строка-заполнитель один"), line_st)
-                            v.text("placeholder-2", tr(s.russian, "Synthetic placeholder line two", "Синтетическая строка-заполнитель два"), line_st)
+                            v.text("placeholder-1", tt(s.russian, "synthetic-placeholder-line-one"), line_st)
+                            v.text("placeholder-2", tt(s.russian, "synthetic-placeholder-line-two"), line_st)
                         } else {
                             let active = active_lyric_index(lines.view_of(), s.playback.progress_ms)
                             for i in 0..std.num.min<u64>(6u64, lines.len()) {
@@ -1583,14 +1579,14 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                 }
                 v.row("mini-controls", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
                     let tiny = content_w < 400.0
-                    tiny_button(mut v, zoom, "shuffle", if tiny { "S" } else { tr(s.russian, "Shuffle", "Перемешать") }, s.playback.shuffle, .ToggleShuffle)
+                    tiny_button(mut v, zoom, "shuffle", if tiny { "S" } else { tt(s.russian, "shuffle") }, s.playback.shuffle, .ToggleShuffle)
                     v.describe_label("Toggle shuffle")
-                    tiny_button(mut v, zoom, "prev", if tiny { "P" } else { tr(s.russian, "Prev", "Назад") }, false, .Previous)
+                    tiny_button(mut v, zoom, "prev", if tiny { "P" } else { tt(s.russian, "prev") }, false, .Previous)
                     v.describe_label("Previous track")
-                    primary_button(mut v, zoom, "playpause", if s.playback.playing { tr(s.russian, "Pause", "Пауза") } else { tr(s.russian, "Play", "Играть") }, .PlayPause)
-                    tiny_button(mut v, zoom, "next", if tiny { "N" } else { tr(s.russian, "Next", "Далее") }, false, .Next)
+                    primary_button(mut v, zoom, "playpause", if s.playback.playing { tt(s.russian, "pause") } else { tt(s.russian, "play") }, .PlayPause)
+                    tiny_button(mut v, zoom, "next", if tiny { "N" } else { tt(s.russian, "next") }, false, .Next)
                     v.describe_label("Next track")
-                    tiny_button(mut v, zoom, "repeat", if tiny { match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" } } else { match s.playback.repeat { .Off => tr(s.russian, "Repeat", "Повтор"), .All => "All", .One => "One" } }, !(s.playback.repeat is .Off), .CycleRepeat)
+                    tiny_button(mut v, zoom, "repeat", if tiny { match s.playback.repeat { .Off => "R", .All => "RA", .One => "R1" } } else { match s.playback.repeat { .Off => tt(s.russian, "repeat"), .All => "All", .One => "One" } }, !(s.playback.repeat is .Off), .CycleRepeat)
                     v.describe_label("Cycle repeat mode")
                 }
                 v.row("mini-progress", ui.Box { w: .Fill, align: .Center, gap: 8.0 }) { mut v =>
@@ -1601,7 +1597,7 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
                     v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
                 }
                 v.row("mini-volume", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
-                    tiny_button(mut v, zoom, "mute", if s.playback.volume == 0u64 { tr(s.russian, "Muted", "Без звука") } else { tr(s.russian, "Mute", "Без звука") }, s.playback.volume == 0u64, .ToggleMute)
+                    tiny_button(mut v, zoom, "mute", if s.playback.volume == 0u64 { tt(s.russian, "muted") } else { tt(s.russian, "mute") }, s.playback.volume == 0u64, .ToggleMute)
                     ui.kit.slider(mut v, "mini-volume-slider", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: volume_w }, kit_theme(s), |x| .Volume { value: x })
                 }
                 let status_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
@@ -1625,14 +1621,14 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
                 v.space()
                 v.col("card", ui.Box { w: .Fixed(std.f32.min(620.0, v.width() - 60.0)), style: v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 16.0, pad: ui.Insets.all(20.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
                     let title_st = font_style(mut v, zoom, 20.0, ui.FACE_BOLD, text_main(zoom))
-                    v.text("title", tr(s.russian, "Keyboard shortcuts", "Сочетания клавиш"), title_st)
+                    v.text("title", tt(s.russian, "keyboard-shortcuts"), title_st)
                     let row_st = font_style(mut v, zoom, 12.5, ui.FACE_REGULAR, text_dim(zoom))
                     v.text("s1", "Space — play/pause   Ctrl/⌘+←/→ — previous/next   Ctrl/⌘+↑/↓ — volume", row_st)
                     v.text("s2", "Shift+Ctrl/⌘+←/→ — seek 10 seconds   Alt+←/→ — back/forward", row_st)
                     v.text("s3", "Ctrl/⌘+L — search   Ctrl/⌘+K — command palette   Ctrl/⌘+B — sidebar", row_st)
                     v.text("s4", "Ctrl/⌘+M — mini player   Ctrl/⌘+/ or ? — this help   Esc — close overlays", row_st)
-                    v.text("s5", tr(s.russian, "Tab and Shift+Tab traverse native focusable controls; Enter or Space activates the focused control. Right-click a track row for its anchored context menu.", "Tab и Shift+Tab проходят по native focusable controls; Enter или Space активирует focused control. Правый клик по строке трека открывает anchored context menu."), row_st)
-                    tiny_button(mut v, zoom, "close", tr(s.russian, "Close", "Закрыть"), false, .ToggleShortcutHelp)
+                    v.text("s5", tt(s.russian, "tab-and-shift-tab-traverse-native-focusable-cont"), row_st)
+                    tiny_button(mut v, zoom, "close", tt(s.russian, "close"), false, .ToggleShortcutHelp)
                 }
                 v.space()
             }
@@ -1657,24 +1653,24 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
             v.row("center", ui.Box { w: .Fill }) { mut v =>
                 v.space()
                 v.col("card", ui.Box { w: .Fixed(std.f32.min(560.0, v.width() - 56.0)), style: v.style(ui.Style { bg: .Some(panel_black(zoom)), radius: 16.0, pad: ui.Insets.all(16.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
-                    ui.kit.field(mut v, "palette-field", tr(s.russian, "Type a command", "Введите команду"), s.palette_query, kit_theme(s), |move c| .PaletteChange { change: move c })
+                    ui.kit.field(mut v, "palette-field", tt(s.russian, "type-a-command"), s.palette_query, kit_theme(s), |move c| .PaletteChange { change: move c })
                     let query = std.text.ascii_lower_str(s.palette_query.value.trim())
                     let shown = 0u64
                     let entries = [
-                        ("home", tr(s.russian, "Go to Home", "Перейти на главную"), 1u64)
-                        ("search", tr(s.russian, "Go to Search", "Перейти к поиску"), 2u64)
-                        ("library", tr(s.russian, "Go to Your Library", "Перейти в библиотеку"), 3u64)
-                        ("lyrics", tr(s.russian, "Open Lyrics", "Открыть текст"), 4u64)
-                        ("devices", tr(s.russian, "Open Devices", "Открыть устройства"), 5u64)
-                        ("settings", tr(s.russian, "Open Settings", "Открыть настройки"), 6u64)
-                        ("playpause", tr(s.russian, "Play or pause", "Играть или пауза"), 7u64)
-                        ("next", tr(s.russian, "Next track", "Следующий трек"), 8u64)
-                        ("previous", tr(s.russian, "Previous track", "Предыдущий трек"), 9u64)
-                        ("mini", tr(s.russian, "Toggle mini player", "Переключить мини-плеер"), 10u64)
-                        ("sidebar", tr(s.russian, "Toggle sidebar", "Переключить боковую панель"), 11u64)
-                        ("theme", tr(s.russian, "Toggle light theme", "Переключить светлую тему"), 12u64)
-                        ("language", tr(s.russian, "Switch English/Russian", "Переключить English/Русский"), 13u64)
-                        ("shortcuts", tr(s.russian, "Open shortcut help", "Открыть сочетания клавиш"), 14u64)
+                        ("home", tt(s.russian, "go-to-home"), 1u64)
+                        ("search", tt(s.russian, "go-to-search"), 2u64)
+                        ("library", tt(s.russian, "go-to-your-library"), 3u64)
+                        ("lyrics", tt(s.russian, "open-lyrics"), 4u64)
+                        ("devices", tt(s.russian, "open-devices"), 5u64)
+                        ("settings", tt(s.russian, "open-settings"), 6u64)
+                        ("playpause", tt(s.russian, "play-or-pause"), 7u64)
+                        ("next", tt(s.russian, "next-track"), 8u64)
+                        ("previous", tt(s.russian, "previous-track"), 9u64)
+                        ("mini", tt(s.russian, "toggle-mini-player"), 10u64)
+                        ("sidebar", tt(s.russian, "toggle-sidebar"), 11u64)
+                        ("theme", tt(s.russian, "toggle-light-theme"), 12u64)
+                        ("language", tt(s.russian, "switch-english-russian"), 13u64)
+                        ("shortcuts", tt(s.russian, "open-shortcut-help"), 14u64)
                     ]
                     for i in 0..entries.len() {
                         let (key, label, action) = entries[i]
@@ -1701,7 +1697,7 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
                     }
                     if shown == 0u64 {
                         let empty_st = font_style(mut v, zoom, 12.0, ui.FACE_REGULAR, text_dim(zoom))
-                        v.text("empty", tr(s.russian, "No matching command", "Нет подходящей команды"), empty_st)
+                        v.text("empty", tt(s.russian, "no-matching-command"), empty_st)
                     }
                 }
                 v.space()
@@ -1772,7 +1768,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                 v.col("center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                     let top_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)), pad: ui.Insets.xy(20.0, 12.0) })
                     v.row("topbar", ui.Box { style: top_st, h: .Fixed(58.0), align: .Center, gap: 14.0 }) { mut v =>
-                        ui.kit.field(mut v, "search", tr(s.russian, "Search", "Поиск"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
+                        ui.kit.field(mut v, "search", tt(s.russian, "search"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
                         v.space()
                         if v.width() >= 560.0 {
                             tiny_button(mut v, zoom, "palette-open", "⌘K", s.palette_open, .ToggleCommandPalette)
@@ -1781,11 +1777,11 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                             tiny_button(mut v, zoom, "help", "?", s.shortcut_help, .ToggleShortcutHelp)
                         }
                         if v.width() >= 700.0 {
-                            tiny_button(mut v, zoom, "mini-mode", tr(s.russian, "Mini player", "Мини-плеер"), false, .ToggleMini)
+                            tiny_button(mut v, zoom, "mini-mode", tt(s.russian, "mini-player"), false, .ToggleMini)
                         }
                         if v.width() >= 900.0 {
                             let status_st = font_style(mut v, zoom, 11.5, ui.FACE_REGULAR, if s.signed_in { spotify_green(zoom) } else { text_dim(zoom) })
-                            v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { tr(s.russian, "Demo mode", "Demo mode") }, status_st)
+                            v.text("account", if s.signed_in { "Connected as ${s.profile_name}" } else { tt(s.russian, "demo-mode") }, status_st)
                         }
                     }
                     main_content(s, mut v)
@@ -1908,7 +1904,7 @@ pub fn queue_index(s: AppState, id: str) -> Option<u64> {
 }
 
 pub fn queue_source_at(s: AppState, ix: u64) -> str {
-    if ix < s.queue_sources.len() { s.queue_sources[ix].clone() } else { tr(s.russian, "Manual queue", "Ручная очередь") }
+    if ix < s.queue_sources.len() { s.queue_sources[ix].clone() } else { tt(s.russian, "manual-queue") }
 }
 
 pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
@@ -2334,7 +2330,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             let uri = track_uri_any(s, id)
             if find_track_any(s, id) is .Some(track) {
                 s.queue.push(track.clone())
-                s.queue_sources.push(tr(s.russian, "Manual queue", "Ручная очередь"))
+                s.queue_sources.push(tt(s.russian, "manual-queue"))
                 s.status = "Added to the queue"
             }
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
@@ -2577,8 +2573,8 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 let at = track_index(s.queue.view_of(), current_id).unwrap_or(0u64)
                 let dest = if s.queue.len() == 0u64 { 0u64 } else { std.num.min<u64>(at + 1u64, s.queue.len()) }
                 if try { s.queue.insert(dest, track.clone())?; true } catch { _err => false } {
-                    if try { s.queue_sources.insert(dest, tr(s.russian, "Play next", "Следующим"))?; true } catch { _err => false } {}
-                    s.status = tr(s.russian, "The track will play next", "Трек будет воспроизведён следующим")
+                    if try { s.queue_sources.insert(dest, tt(s.russian, "play-next"))?; true } catch { _err => false } {}
+                    s.status = tt(s.russian, "the-track-will-play-next")
                 }
             }
         }
@@ -2590,7 +2586,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             for id in s.selected_tracks {
                 if find_track_any(s, id) is .Some(track) {
                     s.queue.push(track.clone())
-                    s.queue_sources.push(tr(s.russian, "Batch selection", "Групповой выбор"))
+                    s.queue_sources.push(tt(s.russian, "batch-selection"))
                     added += 1u64
                 }
             }
@@ -2624,7 +2620,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if s.bridge != 0u64 {
                 let _ = push_command(s.bridge, .Refresh)
                 s.busy = true
-                s.status = tr(s.russian, "Retrying…", "Повторная загрузка…")
+                s.status = tt(s.russian, "retrying")
             }
         }
         .ToggleMini => {
