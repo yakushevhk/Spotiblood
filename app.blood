@@ -2232,7 +2232,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 45u32 }, ui.Mods { cmd: true }, .FontZoomOut)
     v.key(ui.KeyIn.Char { ch: 48u32 }, ui.Mods { ctrl: true }, .FontZoomReset)
     v.key(ui.KeyIn.Char { ch: 48u32 }, ui.Mods { cmd: true }, .FontZoomReset)
-    if !s.queue_hidden {
+    if !s.queue_hidden && s.queue.len() >= 1000u64 {
         v.key(.PageUp, ui.Mods {}, .QueuePage { down: false })
         v.key(.PageDown, ui.Mods {}, .QueuePage { down: true })
         v.key(.Home, ui.Mods {}, .QueueHome)
