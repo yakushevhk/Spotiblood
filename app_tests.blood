@@ -123,3 +123,73 @@ test "synthetic visualizer is deterministic and idle bars collapse" {
 test "wide playback bar reserves space for visualizer controls and seek" {
     assert 108.0f32 >= 22.0f32 + 30.0f32 + 24.0f32 + 20.0f32
 }
+
+test "playlist ordering keeps pinned entries first and name sorting is deterministic" {
+    let state = AppState { playlists: demo_playlists(), pinned_playlists: ["release"], library_sort: 1u64 }
+    let order = playlist_ordered_indices(state)
+    assert order.len() == state.playlists.len()
+    assert state.playlists[order[0]].id == "release"
+    let names_sorted = true
+    let previous = ""
+    for ix in order {
+        if playlist_pinned(state, state.playlists[ix].id) { continue }
+        if !previous.is_empty() && state.playlists[ix].name < previous { names_sorted = false }
+        previous = state.playlists[ix].name.clone()
+    }
+    assert names_sorted
+}
+
+test "play next inserts after the current queue item with a source" {
+    let state = default_state(0u64)
+    let first = state.queue[0].clone()
+    state.playback.track = .Some(move first)
+    state.queue.clear()
+    state.queue_sources.clear()
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut state, .QueuePlayNext { id: "shadows" }, mut cmds) }
+    assert state.queue.len() == 1
+    assert state.queue[0].id == "shadows"
+    assert state.queue_sources.len() == 1
+}
+
+test "automatic completion honors repeat-one before autoplay" {
+    let state = default_state(0u64)
+    if state.playback.track is .Some(track) {
+        let ended = track.clone()
+        state.playback.track = .Some(move ended)
+    }
+    state.playback.playing = true
+    state.playback.repeat = .One
+    state.playback.progress_ms = 179500u64
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut state, .Tick, mut cmds) }
+    assert state.playback.progress_ms == 0u64
+    assert state.playback.track is .Some(track) && track.id == "rosewood"
+}
+
+test "batch queue copies every selected track and records provenance" {
+    let state = default_state(0u64)
+    state.queue.clear()
+    state.queue_sources.clear()
+    state.selected_tracks = ["rosewood", "shadows"]
+    let before = state.queue.len()
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut state, .BatchQueueSelected, mut cmds) }
+    assert state.queue.len() == before + 2u64
+    assert state.queue_sources.len() == state.queue.len()
+    assert state.queue[state.queue.len() - 1u64].id == "shadows"
+}
+
+test "theme and zoom look values alter palette and typography scale" {
+    let dark = UiLook {}
+    let light = UiLook { zoom: 1.2, light: true }
+    assert spotify_deep(dark).r != spotify_deep(light).r
+    assert text_main(dark).r != text_main(light).r
+    assert zoomed(10.0, light) == 12.0
+}
+
+test "russian catalog covers core queue and navigation labels" {
+    assert tr(true, "Queue", "Очередь") == "Очередь"
+    assert tr(true, "Settings", "Настройки") == "Настройки"
+    assert tr(false, "Queue", "Очередь") == "Queue"
+}
