@@ -125,6 +125,9 @@ pub struct LibraryStore {
     pub offline_playlists: Vec<OfflinePlaylist> = []
     pub pinned_playlists: Vec<str> = []
     pub collapsed_playlist_folders: Vec<str> = []
+    pub unsaved_album_ids: Vec<str> = []
+    pub unfollowed_artist_ids: Vec<str> = []
+    pub unsaved_show_ids: Vec<str> = []
 }
 
 @derive(std.Json)
@@ -255,6 +258,9 @@ pub struct AppState {
     pub library_sort: u64 = 0
     pub pinned_playlists: Vec<str> = []
     pub collapsed_playlist_folders: Vec<str> = []
+    pub unsaved_album_ids: Vec<str> = []
+    pub unfollowed_artist_ids: Vec<str> = []
+    pub unsaved_show_ids: Vec<str> = []
     pub menu_x: f32 = 0.0
     pub menu_y: f32 = 0.0
     pub window_focused: bool = true
@@ -316,6 +322,11 @@ pub fn remove_string(mut items: Vec<str>, value: str) {
         }
         i += 1u64
     }
+}
+
+pub fn string_list_contains(items: [str], value: str) -> bool {
+    for item in items { if item == value { return true } }
+    false
 }
 
 pub fn zoomed(size: f32, look: UiLook) -> f32 {
@@ -436,7 +447,7 @@ pub fn library_store_path() -> str needs { std.sys.Env } {
 pub fn save_library_store(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
     let root = config_root()
     std.sys.Fs.make_dir_all(root)?
-    let store = LibraryStore { playlists: s.playlists.clone(), offline_playlists: s.offline_playlists.clone(), pinned_playlists: s.pinned_playlists.clone(), collapsed_playlist_folders: s.collapsed_playlist_folders.clone() }
+    let store = LibraryStore { playlists: s.playlists.clone(), offline_playlists: s.offline_playlists.clone(), pinned_playlists: s.pinned_playlists.clone(), collapsed_playlist_folders: s.collapsed_playlist_folders.clone(), unsaved_album_ids: s.unsaved_album_ids.clone(), unfollowed_artist_ids: s.unfollowed_artist_ids.clone(), unsaved_show_ids: s.unsaved_show_ids.clone() }
     std.sys.Fs.write_atomic(library_store_path(), std.bytes.of_str(std.json.encode<LibraryStore>(store)))?
 }
 
@@ -451,6 +462,9 @@ pub fn apply_library_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
         s.offline_playlists = store.offline_playlists.clone()
         s.pinned_playlists = store.pinned_playlists.clone()
         s.collapsed_playlist_folders = store.collapsed_playlist_folders.clone()
+        s.unsaved_album_ids = store.unsaved_album_ids.clone()
+        s.unfollowed_artist_ids = store.unfollowed_artist_ids.clone()
+        s.unsaved_show_ids = store.unsaved_show_ids.clone()
     }
 }
 
@@ -1224,11 +1238,13 @@ pub fn find_artist_any(s: AppState, id: str) -> Artist {
 }
 
 pub fn album_is_saved(s: AppState, id: str) -> bool {
+    if string_list_contains(s.unsaved_album_ids.view_of(), id) { return false }
     for album in s.albums { if album.id == id { return true } }
     false
 }
 
 pub fn artist_is_followed(s: AppState, id: str) -> bool {
+    if string_list_contains(s.unfollowed_artist_ids.view_of(), id) { return false }
     for artist in s.artists { if artist.id == id { return true } }
     false
 }
@@ -1322,6 +1338,7 @@ pub fn find_show_any(s: AppState, id: str) -> PodcastShow {
 }
 
 pub fn show_is_saved(s: AppState, id: str) -> bool {
+    if string_list_contains(s.unsaved_show_ids.view_of(), id) { return false }
     for show in s.shows { if show.id == id { return true } }
     false
 }
@@ -3105,23 +3122,35 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .ToggleSaveAlbum { id } => {
             let saved = !album_is_saved(s, id)
+            if saved { remove_string(mut s.unsaved_album_ids, id.clone()) } else { push_unique_string(mut s.unsaved_album_ids, id.clone()) }
+            mark_library_dirty(mut s)
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .SaveAlbum { id: id.clone(), saved })
                 s.status = if saved { "Saving album…" } else { "Removing album…" }
+            } else {
+                s.status = if saved { "Album saved in the local fixture" } else { "Album removed from the local fixture" }
             }
         }
         .ToggleFollowArtist { id } => {
             let followed = !artist_is_followed(s, id)
+            if followed { remove_string(mut s.unfollowed_artist_ids, id.clone()) } else { push_unique_string(mut s.unfollowed_artist_ids, id.clone()) }
+            mark_library_dirty(mut s)
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .FollowArtist { id: id.clone(), followed })
                 s.status = if followed { "Following artist…" } else { "Unfollowing artist…" }
+            } else {
+                s.status = if followed { "Artist followed in the local fixture" } else { "Artist unfollowed in the local fixture" }
             }
         }
         .ToggleSaveShow { id } => {
             let saved = !show_is_saved(s, id)
+            if saved { remove_string(mut s.unsaved_show_ids, id.clone()) } else { push_unique_string(mut s.unsaved_show_ids, id.clone()) }
+            mark_library_dirty(mut s)
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, .SaveShow { id: id.clone(), saved })
                 s.status = if saved { "Saving show…" } else { "Removing show…" }
+            } else {
+                s.status = if saved { "Show saved in the local fixture" } else { "Show removed from the local fixture" }
             }
         }
         .ToggleLikeCurrent => {

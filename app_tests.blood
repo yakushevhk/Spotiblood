@@ -446,3 +446,30 @@ test "home quick access grid follows upstream width-derived column bounds" {
     assert quick_access_columns(1280.0, false, false) == 2u64
     assert quick_access_columns(1920.0, false, true) == 4u64
 }
+
+test "offline album artist and show save controls mutate persistent local fixture state" {
+    let s = default_state(0u64)
+    assert album_is_saved(s, "crush")
+    assert artist_is_followed(s, "floating")
+    assert show_is_saved(s, "show-tech")
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ToggleSaveAlbum { id: "crush" }, mut cmds) }
+    assert !album_is_saved(s, "crush")
+    assert string_list_contains(s.unsaved_album_ids.view_of(), "crush")
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ToggleFollowArtist { id: "floating" }, mut cmds) }
+    assert !artist_is_followed(s, "floating")
+    assert string_list_contains(s.unfollowed_artist_ids.view_of(), "floating")
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ToggleSaveShow { id: "show-tech" }, mut cmds) }
+    assert !show_is_saved(s, "show-tech")
+    assert string_list_contains(s.unsaved_show_ids.view_of(), "show-tech")
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ToggleSaveAlbum { id: "crush" }, mut cmds) }
+    assert album_is_saved(s, "crush")
+}
+
+test "library store JSON preserves offline saved-state exclusions" {
+    let store = LibraryStore { unsaved_album_ids: ["crush"], unfollowed_artist_ids: ["floating"], unsaved_show_ids: ["show-tech"] }
+    let decoded = std.json.decode<LibraryStore>(std.json.encode<LibraryStore>(store))?
+    assert decoded.unsaved_album_ids[0] == "crush"
+    assert decoded.unfollowed_artist_ids[0] == "floating"
+    assert decoded.unsaved_show_ids[0] == "show-tech"
+}
