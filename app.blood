@@ -2614,16 +2614,19 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             }
         }
         .PlayPause => {
+            s.palette_open = false
             s.playback.playing = !s.playback.playing
             if s.bridge != 0u64 && s.signed_in {
                 let _ = push_command(s.bridge, if s.playback.playing { .Resume } else { .Pause })
             }
         }
         .Next => {
+            s.palette_open = false
             if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Next) }
             play_next_in_state(mut s)
         }
         .Previous => {
+            s.palette_open = false
             if s.bridge != 0u64 && s.signed_in { let _ = push_command(s.bridge, .Previous) }
             play_previous_in_state(mut s)
         }
@@ -2712,9 +2715,11 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .ToggleQueuePanel => {
             s.queue_hidden = !s.queue_hidden
+            s.palette_open = false
         }
         .ToggleSidebar => {
             s.sidebar_hidden = !s.sidebar_hidden
+            s.palette_open = false
         }
         .ToggleShortcutHelp => {
             s.shortcut_help = !s.shortcut_help
@@ -2882,6 +2887,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .ToggleMini => {
             s.mini = !s.mini
+            s.palette_open = false
         }
         .PickDevice { id } => {
             for i in 0..s.devices.len() { s.devices[i].active = s.devices[i].id == id }
