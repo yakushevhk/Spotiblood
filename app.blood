@@ -1922,14 +1922,17 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     if !s.shortcut_help { return }
     let overlay_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(spotify_deep(zoom).with_alpha(0.68)) })
-    v.stack("shortcut-help-overlay", ui.Box { style: overlay_st, w: .Fixed(v.width()), h: .Fixed(v.height()) }) { mut v =>
+    v.stack("shortcut-help-overlay", ui.Box { style: overlay_st, w: .Fill, h: .Fill }) { mut v =>
         v.on_click(.ToggleShortcutHelp)
         v.key(.Escape, ui.Mods {}, .ToggleShortcutHelp)
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(34.0) }) { mut v =>
-            v.space()
-            v.row("center", ui.Box { w: .Fill, justify: .Center }) { mut v =>
-                v.space()
-                v.col("card", ui.Box { w: .Fixed(std.f32.min(620.0, v.width() - 60.0)), style: v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 16.0, pad: ui.Insets.all(20.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
+            let card_w = std.f32.min(620.0, v.width() - 60.0)
+            let lead_w = std.f32.max(0.0, (v.width() - card_w) * 0.5 - 34.0)
+            let top_w = std.f32.max(0.0, (v.height() - 330.0 * zoom.zoom) * 0.5 - 34.0)
+            v.spacer("top", .Fixed(1.0), .Fixed(top_w))
+            v.row("center", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                v.spacer("lead", .Fixed(lead_w), .Fixed(1.0))
+                v.col("card", ui.Box { w: .Fixed(card_w), style: v.style(ui.Style { bg: .Some(panel_soft(zoom)), radius: 16.0, pad: ui.Insets.all(20.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
                     let title_st = font_style(mut v, zoom, 20.0, ui.FACE_BOLD, text_main(zoom))
                     v.text("title", tt(s.russian, "keyboard-shortcuts"), title_st)
                     let row_st = font_style(mut v, zoom, 12.5, ui.FACE_REGULAR, text_dim(zoom))
@@ -1942,9 +1945,7 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
                     v.text("s7", tt(s.russian, "tab-and-shift-tab-traverse-native-focusable-cont"), row_st)
                     tiny_button(mut v, zoom, "close", tt(s.russian, "close"), false, .ToggleShortcutHelp)
                 }
-                v.space()
             }
-            v.space()
         }
     }
 }
@@ -2012,13 +2013,15 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
     if !s.palette_open { return }
     let overlay_st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(spotify_deep(zoom).with_alpha(0.55)) })
-    v.stack("command-palette", ui.Box { style: overlay_st, w: .Fixed(v.width()), h: .Fixed(v.height()) }) { mut v =>
+    v.stack("command-palette", ui.Box { style: overlay_st, w: .Fill, h: .Fill }) { mut v =>
         v.on_click(.CloseCommandPalette)
         v.key(.Escape, ui.Mods {}, .CloseCommandPalette)
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(28.0, 58.0) }) { mut v =>
-            v.row("center", ui.Box { w: .Fill, justify: .Center }) { mut v =>
-                v.space()
-                v.col("card", ui.Box { w: .Fixed(std.f32.min(560.0, v.width() - 56.0)), style: v.style(ui.Style { bg: .Some(panel_black(zoom)), radius: 16.0, pad: ui.Insets.all(16.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
+            let card_w = std.f32.min(560.0, v.width() - 56.0)
+            let lead_w = std.f32.max(0.0, (v.width() - card_w) * 0.5 - 28.0)
+            v.row("center", ui.Box { w: .Fill, h: .Hug }) { mut v =>
+                v.spacer("lead", .Fixed(lead_w), .Fixed(1.0))
+                v.col("card", ui.Box { w: .Fixed(card_w), style: v.style(ui.Style { bg: .Some(panel_black(zoom)), radius: 16.0, pad: ui.Insets.all(16.0), border_w: 1.0, border: .Some(panel_line(zoom)) }), gap: 10.0 }) { mut v =>
                     ui.kit.field(mut v, "palette-field", tt(s.russian, "type-a-command"), s.palette_query, kit_theme(s), |move c| .PaletteChange { change: move c })
                     let query = std.text.ascii_lower_str(s.palette_query.value.trim())
                     let shown = 0u64
@@ -2052,9 +2055,7 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
                         v.text("empty", tt(s.russian, "no-matching-command"), empty_st)
                     }
                 }
-                v.space()
             }
-            v.space()
         }
     }
 }
