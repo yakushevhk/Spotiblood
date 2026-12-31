@@ -2701,17 +2701,17 @@ pub fn open_current_album(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
 
 pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     let zoom = look_of(s)
-    let root_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)) })
     if s.mini {
         mini_player(s, mut v)
-    } else { v.row("root", ui.Box { style: root_st, w: .Fill, h: .Fill }) { mut v =>
+    } else { v.row("root", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         if !s.sidebar_hidden {
             if v.begin_memo("sidebar", s.chrome_revision) is .Some(memo) {
                 sidebar(s, mut v)
                 v.end_memo(move memo)
             }
         }
-        v.col("main", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        let main_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)) })
+        v.col("main", ui.Box { style: main_st, w: .Fill, h: .Fill }) { mut v =>
             v.row("body", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                 v.col("center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                     let top_st = v.style(ui.Style { pad: ui.Insets.xy(20.0, 12.0) })
