@@ -14,8 +14,11 @@ OUT = ROOT / "docs" / "raw" / f"perf-{int(time.time())}.json"
 def sh(cmd, **kw):
     return subprocess.run(cmd, shell=True, text=True, capture_output=True, **kw)
 
-def launch():
-    return subprocess.Popen([str(BIN)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+def launch(extra_env=None):
+    env = dict(os.environ)
+    env["XDG_CONFIG_HOME"] = env.get("SPOTIBLOOD_PERF_CONFIG_HOME", "/tmp/spotiblood-perf-empty-config")
+    if extra_env: env.update(extra_env)
+    return subprocess.Popen([str(BIN)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 def stop(p):
     if p.poll() is None:
@@ -65,7 +68,11 @@ def measure_startup(n=15):
             time.sleep(0.002)
         ms=(time.perf_counter()-t0)*1000
         st=stat(p.pid) or {}
-        rows.append({"startup_ms":ms,"rss_kib":st.get("rss_kib"),"pss_kib":st.get("pss_kib"),"threads":st.get("threads"),"window":bool(wid)})
+        # Window creation is intentionally separated from warm steady state: renderer,
+        # font atlas, swapchain and llvmpipe threads are not fully resident at first map.
+        time.sleep(1.0)
+        warm=stat(p.pid) or {}
+        rows.append({"startup_ms":ms,"window":bool(wid),"at_window":st,"warm_after_1s":warm})
         stop(p)
     return rows
 

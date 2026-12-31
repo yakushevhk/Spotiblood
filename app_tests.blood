@@ -319,3 +319,16 @@ test "empty queue store JSON remains empty instead of falling back to the demo q
     assert decoded.queue_sources.len() == 0u64
     assert decoded.queue_history.len() == 0u64
 }
+
+test "large queue virtual list realizes only a bounded window at 10k and 50k rows" {
+    let small = queue_vlist(10000u64)
+    assert small.len() == 10000u64
+    let first_window = small.shown()
+    assert first_window.end - first_window.first < 40u64
+    let large = queue_vlist(50000u64)
+    let target = ui.engine.units(52.0 * 40000.0)
+    assert large.scroll_to(target)
+    let window = large.shown()
+    assert window.first >= 39900u64 && window.first <= 40000u64
+    assert window.end - window.first < 40u64
+}

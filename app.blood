@@ -24,6 +24,7 @@ pub enum Msg {
     QueueMoveUp { id: str }
     QueueMoveDown { id: str }
     QueueClear
+    QueueScroll { dy: f32 }
     CopyTrackLink { id: str }
     CopyTrackTitle { id: str }
     CopyTrackArtists { id: str }
@@ -142,6 +143,20 @@ pub struct UiPrefs {
     pub visualizer_enabled: bool = true
 }
 
+pub fn queue_vlist(count: u64) -> ui.VList {
+    let heights: Vec<i64> = []
+    let heads: Vec<bool> = []
+    for _i in 0..count {
+        heights.push(ui.engine.units(52.0))
+        heads.push(false)
+    }
+    ui.VList.from(50000u64, 0u64, heights, heads, 600.0, 160.0)
+}
+
+pub fn reset_queue_list(mut s: AppState) {
+    s.queue_list = queue_vlist(s.queue.len())
+}
+
 pub struct Location {
     pub page: Page = .Home
     pub playlist: str = ""
@@ -157,6 +172,7 @@ pub struct AppState {
     pub devices: Vec<Device> = []
     pub playback: Playback = Playback {}
     pub queue: Vec<Track> = []
+    pub queue_list: ui.VList = queue_vlist(0u64)
     pub top_tracks: Vec<Track> = []
     pub recent_tracks: Vec<Track> = []
     pub local_tracks: Vec<Track> = []
@@ -444,6 +460,7 @@ pub fn apply_queue_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
         s.queue = store.queue.clone()
         s.queue_sources = store.queue_sources.clone()
         s.queue_history = store.queue_history.clone()
+        reset_queue_list(mut s)
     }
 }
 
@@ -458,7 +475,7 @@ pub fn mark_queue_dirty(mut s: AppState) {
 pub fn default_state(bridge: u64) -> AppState {
     let tracks = demo_tracks()
     let queue = tracks.clone()
-    AppState {
+    let state = AppState {
         tracks: move tracks
         playlists: demo_playlists()
         albums: demo_albums()
@@ -470,6 +487,8 @@ pub fn default_state(bridge: u64) -> AppState {
         queue: move queue
         bridge
     }
+    reset_queue_list(mut state)
+    move state
 }
 
 pub fn body_style(mut v: ui.View<Msg>, color: ui.Color, pad: f32) -> ui.StyleId {
@@ -1518,6 +1537,19 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let next_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
             v.text("next-label", tt(s.russian, "next-up"), next_st)
         }
+        if s.queue_tab == 0u64 && s.queue.len() >= 1000u64 {
+            let at = s.queue_list.shown()
+            v.list("entries", ui.Box.fill(), at) { mut v =>
+                for ix in at.first..at.end {
+                    if ix < s.queue.len() { track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of()) }
+                }
+            }
+            v.on_input { move e =>
+                if e.kind is .Wheel { dy, .. } {
+                    .Send(.QueueScroll { dy })
+                } else { .Pass }
+            }
+        } else {
         v.scroll("entries", ui.Box.fill()) { mut v =>
             v.col("items", ui.Box { gap: 3.0 }) { mut v =>
                 let current_id = if s.playback.track is .Some(current) { current.id } else { "" }
@@ -1561,6 +1593,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                 let device_st = font_style(mut v, zoom, 10.5, ui.FACE_REGULAR, text_dim(zoom))
                 v.text("device-source", if s.russian { "Устройство: ${s.playback.device_name}" } else { "Device: ${s.playback.device_name}" }, device_st)
             }
+        }
         }
     }
 }
@@ -2144,6 +2177,7 @@ pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
             let to = if delta_up { from - 1u64 } else { from + 1u64 }
             let item = try { s.queue.remove(from)? } catch { _err => return }
             if try { s.queue.insert(to, move item)?; true } catch { _err => false } {
+                reset_queue_list(mut s)
                 s.queue_dirty = true
                 s.status = "Updated the queue order"
             }
@@ -2573,6 +2607,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if find_track_any(s, id) is .Some(track) {
                 s.queue.push(track.clone())
                 s.queue_sources.push(tt(s.russian, "manual-queue"))
+                reset_queue_list(mut s)
                 s.queue_dirty = true
                 s.status = "Added to the queue"
             }
@@ -2585,6 +2620,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if queue_index(s, id) is .Some(ix) {
                 if try { let _removed = s.queue.remove(ix)?; true } catch { _err => false } {
                     if ix < s.queue_sources.len() && try { let _source = s.queue_sources.remove(ix)?; true } catch { _err => false } {}
+                    reset_queue_list(mut s)
                     s.queue_dirty = true
                     s.status = "Removed from the queue"
                 }
@@ -2601,8 +2637,12 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .QueueClear => {
             s.queue.clear()
             s.queue_sources.clear()
+            reset_queue_list(mut s)
             s.queue_dirty = true
             s.status = "Cleared the queue"
+        }
+        .QueueScroll { dy } => {
+            let _ = s.queue_list.scroll_by(dy)
         }
         .PlayPlaylist { id } => {
             s.selected_playlist = id.clone()
@@ -2837,6 +2877,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 let dest = if s.queue.len() == 0u64 { 0u64 } else { std.num.min<u64>(at + 1u64, s.queue.len()) }
                 if try { s.queue.insert(dest, track.clone())?; true } catch { _err => false } {
                     if try { s.queue_sources.insert(dest, tt(s.russian, "play-next"))?; true } catch { _err => false } {}
+                    reset_queue_list(mut s)
                     s.queue_dirty = true
                     s.status = tt(s.russian, "the-track-will-play-next")
                 }
@@ -2854,7 +2895,10 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                     added += 1u64
                 }
             }
-            if added > 0u64 { s.queue_dirty = true }
+            if added > 0u64 {
+                reset_queue_list(mut s)
+                s.queue_dirty = true
+            }
             s.status = if s.russian { "Добавлено в очередь: ${added}" } else { "Queued ${added} selected tracks" }
         }
         .BatchLikeSelected => {
