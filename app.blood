@@ -2157,7 +2157,7 @@ pub fn location_with_page(s: AppState, page: Page) -> Location {
 }
 
 pub fn search_field_id() -> ui.Id {
-    ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
+    ui.key("root").child("main").child("body").child("center").child("topbar").child("search-wrap").child("search")
 }
 
 pub fn open_current_artist(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
@@ -2214,7 +2214,17 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
                 v.col("center", ui.Box { w: .Fill, h: .Fill }) { mut v =>
                     let top_st = v.style(ui.Style { bg: .Some(spotify_deep(zoom)), pad: ui.Insets.xy(20.0, 12.0) })
                     v.row("topbar", ui.Box { style: top_st, h: .Fixed(58.0), align: .Center, gap: 14.0 }) { mut v =>
-                        ui.kit.field(mut v, "search", tt(s.russian, "search"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
+                        if v.width() >= 420.0 {
+                            tiny_button(mut v, zoom, "back", "‹", false, .NavigateBack)
+                            v.describe_label("Back")
+                            tiny_button(mut v, zoom, "forward", "›", false, .NavigateForward)
+                            v.describe_label("Forward")
+                        }
+                        v.space()
+                        let search_w = std.f32.min(360.0, std.f32.max(120.0, v.width() - 260.0))
+                        v.row("search-wrap", ui.Box { w: .Fixed(search_w), h: .Hug }) { mut v =>
+                            ui.kit.field(mut v, "search", tt(s.russian, "search"), s.search, kit_theme(s), |move c| .SearchChange { change: move c })
+                        }
                         v.space()
                         if v.width() >= 560.0 {
                             tiny_button(mut v, zoom, "palette-open", "Ctrl+K", s.palette_open, .ToggleCommandPalette)

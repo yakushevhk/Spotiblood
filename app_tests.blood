@@ -62,7 +62,7 @@ test "responsive card columns never force narrow overflow" {
 
 test "search focus targets the nested topbar field not a bare key" {
     assert search_field_id() != ui.key("search")
-    assert search_field_id() == ui.key("root").child("main").child("body").child("center").child("topbar").child("search")
+    assert search_field_id() == ui.key("root").child("main").child("body").child("center").child("topbar").child("search-wrap").child("search")
 }
 
 test "navigation locations distinguish page-local object identity" {
