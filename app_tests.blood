@@ -761,3 +761,22 @@ test "palette focus targets include field and only filtered action controls" {
     assert filtered[0] == palette_field_id()
     assert filtered[1] == palette_control_id("library")
 }
+
+test "virtualized queue follows the current track without scrolling small queues" {
+    assert virtual_queue_current_target(0u64) == 0i64
+    assert virtual_queue_current_target(500u64) > 0i64
+    let s = default_state(0u64)
+    s.queue.clear()
+    for i in 0..1000u64 {
+        s.queue.push(Track { id: "large-${i}", uri: "spotify:track:large-${i}", name: "Large ${i}", artists: "Synthetic", album: "Fixture", duration_ms: 1000u64 })
+    }
+    reset_queue_list(mut s)
+    assert s.queue_list.offset() == 0i64
+    set_playback_track(mut s, s.queue[500].clone())
+    assert s.queue_list.offset() == virtual_queue_current_target(500u64)
+    s.queue.clear()
+    s.queue.push(Track { id: "small", uri: "spotify:track:small", name: "Small", artists: "Synthetic", album: "Fixture", duration_ms: 1000u64 })
+    reset_queue_list(mut s)
+    set_playback_track(mut s, s.queue[0].clone())
+    assert s.queue_list.offset() == 0i64
+}

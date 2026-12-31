@@ -227,6 +227,29 @@ pub fn reset_queue_list(mut s: AppState) {
     let _ = s.queue_list.scroll_to(offset)
 }
 
+
+pub fn virtual_queue_row_units(ix: u64) -> i64 {
+    ui.engine.units(52.0) * ix.to_i64()
+}
+
+pub fn virtual_queue_current_target(ix: u64) -> i64 {
+    let centered = virtual_queue_row_units(ix) - ui.engine.units(240.0)
+    if centered < 0i64 { 0i64 } else { centered }
+}
+
+pub fn scroll_virtual_queue_to_track(mut s: AppState, id: str) {
+    if s.queue.len() < 1000u64 { return }
+    if track_index(s.queue.view_of(), id) is .Some(ix) {
+        let _ = s.queue_list.scroll_to(virtual_queue_current_target(ix))
+    }
+}
+
+pub fn set_playback_track(mut s: AppState, move track: Track) {
+    let id = track.id.clone()
+    s.playback.track = .Some(move track)
+    scroll_virtual_queue_to_track(mut s, id)
+}
+
 pub struct Location {
     pub page: Page = .Home
     pub playlist: str = ""
@@ -3226,7 +3249,7 @@ pub fn remember_current_track(mut s: AppState) {
 pub fn play_track_in_state(mut s: AppState, id: str) {
     if track_index(s.tracks.view_of(), id) is .Some(ix) {
         let track = s.tracks[ix].clone()
-        s.playback.track = .Some(move track)
+        set_playback_track(mut s, move track)
         s.playback.playing = true
         s.playback.progress_ms = 0u64
         s.status = "Playing from the loaded library"
@@ -3245,7 +3268,7 @@ pub fn play_next_in_state(mut s: AppState) {
         if s.autoplay && s.tracks.len() > 0u64 {
             remember_current_track(mut s)
             let track = s.tracks[0].clone()
-            s.playback.track = .Some(move track)
+            set_playback_track(mut s, move track)
             s.playback.progress_ms = 0u64
             s.playback.playing = true
         }
@@ -3256,7 +3279,7 @@ pub fn play_next_in_state(mut s: AppState) {
     let next = if s.playback.shuffle { shuffled_next_index(s.queue.len(), at, current_id) } else { (at + 1u64) % s.queue.len() }
     remember_current_track(mut s)
     let track = s.queue[next].clone()
-    s.playback.track = .Some(move track)
+    set_playback_track(mut s, move track)
     s.playback.progress_ms = 0u64
     s.playback.playing = true
 }
@@ -3266,7 +3289,7 @@ pub fn play_previous_in_state(mut s: AppState) {
         if s.queue_history.len() > 0u64 {
             match (try s.queue_history.pop()) {
                 .Ok(track) => {
-                    s.playback.track = .Some(move track)
+                    set_playback_track(mut s, move track)
                     s.playback.progress_ms = 0u64
                     s.playback.playing = true
                 }
@@ -3279,7 +3302,7 @@ pub fn play_previous_in_state(mut s: AppState) {
     let at = track_index(s.queue.view_of(), current_id).unwrap_or(0u64)
     let prev = if at == 0u64 { s.queue.len() - 1u64 } else { at - 1u64 }
     let track = s.queue[prev].clone()
-    s.playback.track = .Some(move track)
+    set_playback_track(mut s, move track)
     s.playback.progress_ms = 0u64
     s.playback.playing = true
 }
@@ -3784,7 +3807,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             }
             if find_track_any(s, id) is .Some(track) {
                 remember_current_track(mut s)
-                s.playback.track = .Some(move track)
+                set_playback_track(mut s, move track)
                 s.playback.playing = true
                 s.playback.progress_ms = 0u64
                 s.status = "Playing from the loaded library"
