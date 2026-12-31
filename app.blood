@@ -1316,8 +1316,10 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
 
 pub fn track_menu_removes_selected_playlist(s: AppState, track_id: str) -> bool {
     if !selected_playlist_editable(s) { return false }
-    if s.signed_in && s.playlist_tracks.len() > 0u64 {
+    if s.signed_in {
+        if s.playlist_tracks.len() == 0u64 { return false }
         for track in s.playlist_tracks { if track.id == track_id { return true } }
+        return false
     }
     for track in offline_playlist_rows(s, s.selected_playlist) {
         if track.id == track_id { return true }
