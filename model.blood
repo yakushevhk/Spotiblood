@@ -272,6 +272,7 @@ pub fn demo_playlists() -> Vec<Playlist> {
         Playlist { id: "running", uri: "spotify:playlist:running", name: "Running 2026", owner: "Carmine", description: "A steady cadence.", track_count: 35, cover: 0xa95745 }
         Playlist { id: "release", uri: "spotify:playlist:release", name: "Release Radar", owner: "Spotify", description: "New music from artists you follow.", track_count: 30, cover: 0x668d9f }
         Playlist { id: "berlin", uri: "spotify:playlist:berlin", name: "Berlin nights", owner: "Carmine", description: "Club-shaped electronics.", track_count: 51, cover: 0x30343f }
+        Playlist { id: "commute", uri: "spotify:playlist:commute", name: "Morning commute", owner: "Carmine", description: "Bright synthetic fixture picks for the first train.", track_count: 26, cover: 0x7b6477 }
     ]
 }
 

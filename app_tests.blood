@@ -53,6 +53,10 @@ test "artist page finds liked songs by that artist" {
     assert found[1].id == "two"
 }
 
+test "fixture supplies the upstream eight quick-access tiles" {
+    assert demo_playlists().len() >= 8u64
+}
+
 test "responsive card columns follow upstream available-width grid math" {
     assert card_columns(320.0) == 1
     assert card_columns(768.0) == 4
