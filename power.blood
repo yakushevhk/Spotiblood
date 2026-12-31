@@ -11,6 +11,8 @@ pub extern service LinuxPowerSys {
 /// Bounds Mesa lavapipe worker creation on Linux software Vulkan stacks.
 /// Hardware Vulkan drivers ignore `LP_NUM_THREADS`; lavapipe otherwise creates one
 /// busy worker per logical CPU and consumes several cores even for modest 2D input repaints.
+/// On this X11/lavapipe workload one worker also beats two: split rasterization costs
+/// more in synchronization/dispatch than it saves, while total frame latency remains acceptable.
 pub fn configure_linux_renderer_power() needs { LinuxPowerSys } {
-    let _ = LinuxPowerSys.setenv(c"LP_NUM_THREADS", c"2", 0i32)
+    let _ = LinuxPowerSys.setenv(c"LP_NUM_THREADS", c"1", 0i32)
 }
