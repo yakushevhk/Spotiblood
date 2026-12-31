@@ -931,7 +931,7 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
         if !dense {
             tiny_button(mut v, zoom, "queueadd", "+", false, .QueueTrack { id: track.id.clone() })
                 v.describe_label("Add to queue")
-            tiny_button(mut v, zoom, "copylink", "⧉", false, .CopyTrackLink { id: track.id.clone() })
+            tiny_button(mut v, zoom, "copylink", "↗", false, .CopyTrackLink { id: track.id.clone() })
                 v.describe_label("Copy Spotify link")
             if playlist_target {
                 tiny_button(mut v, zoom, "pladd", "⇥", false, .PlaylistAdd { id: track.id.clone() })
@@ -2442,8 +2442,8 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(.Left, ui.Mods { cmd: true, shift: true }, .SeekBack)
     v.key(.Left, ui.Mods { opt: true }, .NavigateBack)
     v.key(.Right, ui.Mods { opt: true }, .NavigateForward)
-    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .Nav { page: .Library })
-    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .Nav { page: .Library })
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { ctrl: true }, .SelectPlaylist { id: "liked" })
+    v.key(ui.KeyIn.Char { ch: 108u32 }, ui.Mods { cmd: true }, .SelectPlaylist { id: "liked" })
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { ctrl: true }, .ToggleMini)
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods { cmd: true }, .ToggleMini)
     v.key(ui.KeyIn.Char { ch: 98u32 }, ui.Mods { ctrl: true }, .ToggleSidebar)
