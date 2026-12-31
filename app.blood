@@ -44,6 +44,7 @@ pub enum Msg {
     TrackMenuPlaylistFilterChange { change: ui.FieldChange }
     TrackMenuPlaylistHighlight { down: bool }
     TrackMenuPlaylistActivate
+    ModalFocusCycle { forward: bool }
     CreatePlaylistForTrack { track_id: str }
     PlaylistAddTrackTo { playlist_id: str, track_id: str }
     CloseTrackMenu
@@ -291,6 +292,7 @@ pub struct AppState {
     pub track_menu_playlist_picker: bool = false
     pub track_menu_playlist_filter: ui.TextField = ui.TextField {}
     pub track_menu_playlist_highlight: u64 = 0u64
+    pub modal_focus_ix: u64 = 0u64
     pub back_locations: Vec<Location> = []
     pub forward_locations: Vec<Location> = []
     pub offline_playlists: Vec<OfflinePlaylist> = []
@@ -2586,6 +2588,8 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
     v.stack("shortcut-help-overlay", ui.Box { style: overlay_st, w: .Fill, h: .Fill }) { mut v =>
         v.on_click(.ToggleShortcutHelp)
         v.key(.Escape, ui.Mods {}, .ToggleShortcutHelp)
+        v.key(.Tab, ui.Mods {}, .ModalFocusCycle { forward: true })
+        v.key(.Tab, ui.Mods { shift: true }, .ModalFocusCycle { forward: false })
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.all(34.0) }) { mut v =>
             let card_w = std.f32.min(620.0, v.width() - 60.0)
             let lead_w = std.f32.max(0.0, (v.width() - card_w) * 0.5 - 34.0)
@@ -2666,7 +2670,7 @@ pub fn palette_visible_actions(russian: bool, query_text: str) -> Vec<u64> {
 }
 
 pub fn palette_action(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, move msg: Msg) {
-    let st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), color: .Some(text_main(zoom)), radius: 9.0, pad: ui.Insets.xy(11.0, 8.0), font: ui.Font.sized(zoomed(13.0, zoom), ui.FACE_MEDIUM), border_w: 1.0, border: .Some(panel_line(zoom)) })
+    let st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), pressed_bg: .Some(ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.22)), color: .Some(text_main(zoom)), pressed_color: .Some(spotify_green(zoom)), radius: 9.0, pad: ui.Insets.xy(11.0, 8.0), font: ui.Font.sized(zoomed(13.0, zoom), ui.FACE_MEDIUM), border_w: 1.0, border: .Some(panel_line(zoom)), pressed_border: .Some(spotify_green(zoom).with_alpha(0.85)) })
     v.button_box(key, label, .Fill, .Fixed(34.0), st, move msg)
 }
 
@@ -2677,6 +2681,8 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
     v.stack("command-palette", ui.Box { style: overlay_st, w: .Fill, h: .Fill }) { mut v =>
         v.on_click(.CloseCommandPalette)
         v.key(.Escape, ui.Mods {}, .CloseCommandPalette)
+        v.key(.Tab, ui.Mods {}, .ModalFocusCycle { forward: true })
+        v.key(.Tab, ui.Mods { shift: true }, .ModalFocusCycle { forward: false })
         v.col("position", ui.Box { w: .Fill, h: .Fill, pad: ui.Insets.xy(28.0, 58.0) }) { mut v =>
             let card_w = std.f32.min(560.0, v.width() - 56.0)
             let lead_w = std.f32.max(0.0, (v.width() - card_w) * 0.5 - 28.0)
@@ -2771,6 +2777,71 @@ pub fn track_menu_playlist_filter_id() -> ui.Id {
 
 pub fn track_menu_play_button_id() -> ui.Id {
     ui.key("track-menu-overlay").child("position").child("center").child("menu").child("play")
+}
+
+
+pub fn track_menu_control_id(name: str) -> ui.Id {
+    ui.key("track-menu-overlay").child("position").child("center").child("menu").child(name)
+}
+
+pub fn playlist_submenu_control_id(name: str) -> ui.Id {
+    ui.key("track-menu-overlay").child("position").child("center").child("submenu-position").child("playlist-submenu").child(name)
+}
+
+pub fn shortcut_help_close_id() -> ui.Id {
+    ui.key("shortcut-help-overlay").child("position").child("center").child("card").child("close")
+}
+
+pub fn palette_control_id(name: str) -> ui.Id {
+    ui.key("command-palette").child("position").child("center").child("card").child(name)
+}
+
+pub fn modal_focus_targets(s: AppState) -> Vec<ui.Id> {
+    let out: Vec<ui.Id> = []
+    if !s.track_menu_id.is_empty() {
+        let editable = selected_playlist_editable(s)
+        let queued = if find_track_any(s, s.track_menu_id) is .Some(track) { queue_index(s, track.id) is .Some(_) } else { false }
+        out.push(track_menu_control_id("play"))
+        out.push(track_menu_control_id("queue"))
+        out.push(track_menu_control_id("play-next"))
+        out.push(track_menu_control_id("add-to-playlist"))
+        if s.track_menu_playlist_picker {
+            out.push(playlist_submenu_control_id("playlist-filter"))
+            out.push(playlist_submenu_control_id("new-playlist"))
+            let targets = filtered_editable_playlist_indices(s, s.track_menu_playlist_filter.value)
+            let max_rows = 5u64
+            let max_start = if targets.len() > max_rows { targets.len() - max_rows } else { 0u64 }
+            let start = if s.track_menu_playlist_highlight >= max_rows { std.num.min<u64>(max_start, s.track_menu_playlist_highlight - (max_rows - 1u64)) } else { 0u64 }
+            let end = std.num.min<u64>(targets.len(), start + max_rows)
+            for pos in start..end { out.push(playlist_submenu_control_id("playlist-target${pos}")) }
+        }
+        out.push(track_menu_control_id("select"))
+        if editable { out.push(track_menu_control_id("playlist")) }
+        if queued {
+            out.push(track_menu_control_id("qup"))
+            out.push(track_menu_control_id("qdown"))
+            out.push(track_menu_control_id("qremove"))
+        }
+        out.push(track_menu_control_id("copy-title"))
+        out.push(track_menu_control_id("copy-artists"))
+        out.push(track_menu_control_id("copy-link"))
+        out.push(track_menu_control_id("like"))
+        return move out
+    }
+    if s.shortcut_help {
+        out.push(shortcut_help_close_id())
+        return move out
+    }
+    if s.palette_open {
+        out.push(palette_field_id())
+        let query = std.text.ascii_lower_str(s.palette_query.value.trim())
+        for row in palette_rows(s.russian) {
+            let (key, label, _action) = row
+            let hay = std.text.ascii_lower_str(label)
+            if query.is_empty() || hay.contains(query) || key.contains(query) { out.push(palette_control_id(key)) }
+        }
+    }
+    move out
 }
 
 pub fn open_current_artist(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
@@ -3343,6 +3414,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.track_menu_playlist_picker = false
             s.track_menu_playlist_filter.set("")
             s.track_menu_playlist_highlight = 0u64
+            s.modal_focus_ix = 0u64
             cmds.focus(track_menu_play_button_id())
         }
         .CloseTrackMenu => {
@@ -3350,6 +3422,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.track_menu_playlist_picker = false
             s.track_menu_playlist_filter.set("")
             s.track_menu_playlist_highlight = 0u64
+            s.modal_focus_ix = 0u64
         }
         .ToggleTrackMenuPlaylistPicker => {
             s.track_menu_playlist_picker = !s.track_menu_playlist_picker
@@ -3358,7 +3431,11 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if s.track_menu_playlist_picker {
                 let max_x = std.f32.max(0.0, s.window_width - 318.0 - 266.0)
                 s.menu_x = std.f32.clamp(s.menu_x, 0.0, max_x)
+                s.modal_focus_ix = 4u64
                 cmds.focus(track_menu_playlist_filter_id())
+            } else {
+                s.modal_focus_ix = 3u64
+                cmds.focus(track_menu_control_id("add-to-playlist"))
             }
         }
         .TrackMenuPlaylistFilterChange { change } => {
@@ -3383,6 +3460,18 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 let playlist_id = s.playlists[targets[s.track_menu_playlist_highlight]].id.clone()
                 let track_id = s.track_menu_id.clone()
                 cmds.send(.PlaylistAddTrackTo { playlist_id, track_id })
+            }
+        }
+        .ModalFocusCycle { forward } => {
+            let targets = modal_focus_targets(s)
+            if targets.len() > 0u64 {
+                if forward {
+                    s.modal_focus_ix = (s.modal_focus_ix + 1u64) % targets.len()
+                } else {
+                    s.modal_focus_ix = (s.modal_focus_ix + targets.len() - 1u64) % targets.len()
+                }
+                if s.modal_focus_ix >= targets.len() { s.modal_focus_ix = 0u64 }
+                cmds.focus(targets[s.modal_focus_ix])
             }
         }
         .CreatePlaylistForTrack { track_id } => {
@@ -3955,6 +4044,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .OpenTrackMenuAt { id, x, y } => {
             s.track_menu_id = id.clone()
             s.track_menu_playlist_picker = false
+            s.modal_focus_ix = 0u64
             s.menu_x = x
             s.menu_y = y
             cmds.focus(track_menu_play_button_id())
@@ -3976,12 +4066,15 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .ToggleShortcutHelp => {
             s.shortcut_help = !s.shortcut_help
             s.palette_open = false
+            s.modal_focus_ix = 0u64
+            if s.shortcut_help { cmds.focus(shortcut_help_close_id()) }
         }
         .ToggleCommandPalette => {
             s.palette_open = !s.palette_open
             s.shortcut_help = false
             if s.palette_open {
                 s.palette_query.set("")
+                s.modal_focus_ix = 0u64
                 cmds.focus(palette_field_id())
             }
         }

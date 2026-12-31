@@ -710,3 +710,54 @@ test "modal state suppresses base playback and navigation shortcuts" {
     s.shortcut_help = true
     assert modal_open(s)
 }
+
+test "modal focus target order covers lateral submenu and parent menu without leaving overlay" {
+    let s = default_state(0u64)
+    s.track_menu_id = "rosewood"
+    s.selected_playlist = "commute"
+    let targets = modal_focus_targets(s)
+    assert targets.len() >= 11u64
+    assert targets[0] == track_menu_control_id("play")
+    assert targets[1] == track_menu_control_id("queue")
+    assert targets[2] == track_menu_control_id("play-next")
+    assert targets[3] == track_menu_control_id("add-to-playlist")
+    assert targets[targets.len() - 1u64] == track_menu_control_id("like")
+    s.track_menu_playlist_picker = true
+    let picker_targets = modal_focus_targets(s)
+    assert picker_targets.len() > targets.len()
+    assert picker_targets[4] == track_menu_playlist_filter_id()
+    assert picker_targets[5] == playlist_submenu_control_id("new-playlist")
+    let saw_target = false
+    for id in picker_targets {
+        if id == playlist_submenu_control_id("playlist-target0") { saw_target = true }
+    }
+    assert saw_target
+}
+
+test "modal focus cycle wraps forward and backward inside available targets" {
+    let s = default_state(0u64)
+    s.track_menu_id = "rosewood"
+    let len = modal_focus_targets(s).len()
+    assert len > 0u64
+    let cmds = ui.Cmds<Msg>.new()
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ModalFocusCycle { forward: true }, mut cmds) }
+    assert s.modal_focus_ix == 1u64
+    s.modal_focus_ix = len - 1u64
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ModalFocusCycle { forward: true }, mut cmds) }
+    assert s.modal_focus_ix == 0u64
+    provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .ModalFocusCycle { forward: false }, mut cmds) }
+    assert s.modal_focus_ix == len - 1u64
+}
+
+test "palette focus targets include field and only filtered action controls" {
+    let s = default_state(0u64)
+    s.palette_open = true
+    let all_targets = modal_focus_targets(s)
+    assert all_targets.len() == palette_rows(false).len() + 1u64
+    assert all_targets[0] == palette_field_id()
+    s.palette_query.set("library")
+    let filtered = modal_focus_targets(s)
+    assert filtered.len() == 2u64
+    assert filtered[0] == palette_field_id()
+    assert filtered[1] == palette_control_id("library")
+}
