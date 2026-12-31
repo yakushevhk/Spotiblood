@@ -4,7 +4,7 @@
 This is profiling evidence, not the required long soak: it separately measures an
 active-playing window while visible/focused and after X11 minimization.
 """
-import json, os, shutil, subprocess, time, signal
+import hashlib, json, os, shutil, subprocess, time, signal
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 BIN=ROOT/'build'/'spotiblood-release'
@@ -55,7 +55,7 @@ def main():
   time.sleep(.5)
   hidden=sample(p,10)
   rc=p.poll()
-  result={'binary':str(BIN),'binary_bytes':BIN.stat().st_size,'started_unix':time.time(),'clock_ticks_per_second':int(os.sysconf('SC_CLK_TCK')),'visible_active':visible,'minimized_active':hidden,'exit_before_stop':rc,'note':'short focused-vs-minimized profiling probe; not a substitute for the 30-minute active/idle soak'}
+  result={'binary':str(BIN),'binary_bytes':BIN.stat().st_size,'binary_sha256':hashlib.sha256(BIN.read_bytes()).hexdigest(),'started_unix':time.time(),'clock_ticks_per_second':int(os.sysconf('SC_CLK_TCK')),'visible_active':visible,'minimized_active':hidden,'exit_before_stop':rc,'note':'short focused-vs-minimized profiling probe; not a substitute for the 30-minute active/idle soak'}
   OUT.write_text(json.dumps(result,indent=2)+'\n');print(OUT)
  finally:stop(p)
 if __name__=='__main__':main()

@@ -1,5 +1,48 @@
 # Changelog
 
+## Render/parity continuation — 2026-12-31 final artifact pass
+
+This series began from owner-pinned `8eb9f592a5444d925c7ae4515beb61096ed986db` and continued implementation rather than stopping at another audit. It closes practical interaction gaps, rejects a measured RSS-costly memoization attempt, narrows real raster clipping overhead and regenerates every exact-artifact measurement for binary SHA256 `0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300`.
+
+### Added
+
+- Product-level cyclic keyboard focus trapping for wired modal surfaces: the track menu and lateral playlist submenu, command palette and shortcut-help dialog. Tab and Shift+Tab wrap inside the admitted overlay, visible pressed/focus styling makes the target inspectable in native captures, and base navigation keys remain inert while a modal is open. A late native review caught that the track-menu overlay had not admitted those bindings and that palette Enter was swallowed by typeahead fallback; both are fixed, with focus-owned row activation proven by opening Keyboard shortcuts from the wrapped final palette row.
+- Keyboard activation and filtering evidence for the lateral playlist submenu cascade, including deterministic native screenshots for open/filter/Enter activation.
+- Upstream-matching track-menu playlist semantics: the lateral submenu is the add path, while the conditional editable-playlist row is Remove from this playlist only when the active route is that playlist and the picked track actually belongs to it; the duplicate identically labeled add row is gone, and album/search/Home rows no longer expose an out-of-context playlist mutation.
+- Large virtualized-queue current-row following: when a 1000+ row queue changes playback, the virtual list centers the current row; small rich rotating queues retain their existing toolkit-owned scroll behavior.
+- Exact-artifact `capture-manifest.json` tying the regenerated native screenshots/actions to the release binary SHA256, plus continuous interaction video evidence for palette focus traversal/activation, shelf scrolling/dragging and queue resizing.
+- Binary-SHA metadata in strict, hidden-window, large-queue, soak, renderer-thread and memory-map raw artifacts where the harness owns artifact generation.
+
+### Fixed
+
+- Home shelf raster clipping now applies only to the fixed-width partial edge card that actually needs clipping, rather than nesting the entire 229pt shelf in a clip container. Native inspection confirmed unchanged partial-overflow visuals and working motion/drag behavior. A warmed directional 60-second active sample improved from about 0.261 CPU/s to 0.228 CPU/s; final exact soak evidence is reported in `docs/PERFORMANCE.md`.
+- One lavapipe raster worker remains the product default via `LP_NUM_THREADS=1` with overwrite disabled, because exact same-artifact LP2/LP1 strict measurements favored LP1 for this workload while still respecting explicit user/distribution environment configuration.
+- Queue virtualization now sizes Fenwick row/head storage to the actual queue row count instead of always reserving 50,000 slots; small queues avoid roughly a megabyte of unused large-queue metadata while 10k/50k queues still receive proportional storage.
+- The Home-content memoization experiment was measured and then removed in a forward commit: memoized binary SHA256 `88cc865c53741c34872db22a273b8af72e676ab252f0909b1ceb5081c313bdf0` regressed strict warm RSS to 162812 KiB and 1000-key CPU to 33.70 CPU-s versus direct binary SHA256 `528af8ba0f11f99b2ff1800e9ad5f4644bf1e880428a595235707f1071eb3f2d` at 162564 KiB and 30.14 CPU-s. Memoization did not reduce the dominant llvmpipe raster cost and retained extra content.
+- Manual capture evidence was regenerated after every product change instead of reusing stale screenshots; the final capture contains exactly 224 native X11 actions with semantic clipboard checks and zero capture failures.
+- Responsive capture reproducibility was tightened after visual inspection exposed transient unpainted trailing regions during rapid 1440/1920 resizes: the harness now waits long enough for a real post-resize playback redraw, and the evidence validator rejects pure-black unpainted trailing bands instead of accepting them as valid wide-screen captures.
+- Focus evidence reproducibility was tightened after a byte-identical capture pair exposed an XTest harness fault rather than an application freeze: Shift+Tab now uses real global modifier transitions, key activation has a longer settle, and the validator rejects byte-identical forward/reverse focus captures as ambiguous.
+- Manual capture now regenerates `upstream-comparison.json` itself, so deleting/recreating `docs/manual-close` cannot silently drop the lawful upstream-boundary evidence file.
+
+### Exact pre-soak artifact measurements
+
+- Strict n=15 exact-artifact run `perf-1798751180.json`: startup median 21.35 ms, input-capture proxy median 114.55 ms, 1000-key CPU 30.39 CPU-s in 30.41s wall, key RSS delta +160 KiB, warm RSS median 161652 KiB.
+- Hidden-window exact-artifact probe `perf-hidden-1798751245.json`: active visible CPU 2.84 CPU-s over 10s versus minimized active CPU 0.46 CPU-s over 10s. This is a short diagnostic probe, not the required 30-minute soak.
+- Exact-artifact virtualized large queues `perf-large-queue-1798751266.json`: 10k launch 30.08 ms, 65.38 CPU-s across the five measured 120-event batches, RSS +8 KiB with per-batch deltas [+4, 0, 0, +4, 0]; 50k launch 57.11 ms, 64.45 CPU-s, RSS +8 KiB with per-batch deltas [0, +4, 0, 0, +4]. Both processes survived. The remaining 4 KiB page-sized deltas are intermittent allocator noise in isolated batches rather than sustained growth; they are reported exactly rather than relabeled as literal zero.
+
+### Exact final thirty-minute soak and target verdicts
+
+- True concurrent active/idle exact-artifact soak `perf-soak-1798751479.json` sampled both processes for 60/60 samples over 1804.17 seconds and both were alive at the end. Active visible playback consumed 401.26 CPU-s and paused idle consumed 0.75 CPU-s. Active RSS rose 840 KiB across setup/early samples, then plateaued at 162748 KiB for the final 21 samples; idle RSS remained flat at 161620 KiB.
+- Owner target verdicts for SHA256 `0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300`: active CPU PASS (401.26 <= 449.31), idle CPU PASS (0.75 <= 1.03), 1000-key CPU PASS (30.39 <= 60.57), warm RSS PASS (161652 <= 162604 KiB). None of those numbers is projected or relaxed; all come from exact raw artifacts.
+- Compared with owner-pinned starting artifact SHA256 `098fb936b5cd5b9245acd8acd144e397882e430ec93516a1ce4ef860224107a1`, active CPU fell 528.60→401.26 CPU-s (24.1% lower), 1000-key CPU fell 60.57→30.39 CPU-s (49.8% lower), warm RSS fell 163388→161652 KiB, and paused idle CPU fell 1.03→0.75 CPU-s. Renderer thread count stayed at the intentional one-lavapipe-worker ten-thread process shape. The comparison uses the same host/fixture/injection harness but is not feature-invariant because this round intentionally added upstream interaction parity.
+
+### Still bounded or missing
+
+- Full locale coverage beyond English/Russian, upstream kinetic physics exactness, drag-edge autoscroll, cross-view object-payload drag/drop, upstream dialog inventory, real AT-SPI/screenreader validation, MPRIS/tray/keyring/Cast/Sonos/MilkDrop/Winamp/Soloist and macOS BloodKit remain partial, missing or BLOCKED with exact rows in `docs/PARITY.md`.
+- Linux AT-SPI remains blocked by pinned Blood's incomplete/disabled org.a11y.Bus object registration and signal payload wiring; changing upstream Blood globally is outside this repository task.
+- macOS/Metal/true upstream runtime pairing remains BLOCKED without an existing authorized environment; Linux X11 is not represented as BloodKit.
+- Blood still exposes no damage/dirty-region submission API on the pinned Linux renderer, so each active one-second progress/visualizer update pays a full-window software raster. `render_probe.blood` remains the minimal public-Blood reproduction; no global Blood library or system package was altered.
+
 ## Parity/render continuation — 2026-12-31
 
 This series began from owner-pinned `98be8f16eb0977f689b8bbad723973c7247c6602` and prioritized physically closing high-value offline interaction gaps plus isolating active redraw cost, rather than writing another inventory.

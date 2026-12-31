@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-import importlib.util, json, os, shutil, time
+import hashlib, importlib.util, json, os, shutil, time
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('pm',root/'tools'/'perf_measure.py')
 pm=importlib.util.module_from_spec(spec); spec.loader.exec_module(pm)
 out=root/'docs'/'raw'/f'perf-soak-{int(time.time())}.json'
-res={'started_unix':time.time(),'note':'active and idle fixtures with separate clean config roots run concurrently on the same X11/lavapipe host; per-process CPU/RSS/PSS are measured independently'}
+res={'started_unix':time.time(),'binary_sha256':hashlib.sha256((root/'build'/'spotiblood-release').read_bytes()).hexdigest(),'external_lp_num_threads':os.environ.get('LP_NUM_THREADS'),'note':'active and idle fixtures with separate clean config roots run concurrently on the same X11/lavapipe host; per-process CPU/RSS/PSS are measured independently'}
 # Start idle first, then active, so active keeps final focus. Separate clean config roots
 # prevent persistence from one fixture process changing the other's input state.
 idle_cfg='/tmp/spotiblood-soak-idle-config';active_cfg='/tmp/spotiblood-soak-active-config'

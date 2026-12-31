@@ -40,7 +40,7 @@ The audit pin, upstream pin, license pin and platform reasoning are in [docs/REV
 - Atomic persistence for local playlist edits/pins/folders and interface preferences
 - Keyboard shortcuts for playback, search focus, object-aware history navigation, library/home/settings routes, seeking, volume, queue panel, fullscreen, font zoom, mute/shuffle/repeat, current-track like and quit; PageUp/PageDown/Home/End are scoped to the virtualized large-queue surface
 - XDG autostart integration, image/lyrics cache storage controls and local Linux desktop-file packaging
-- Dense sidebar collection rows, responsive compact rail, card shelf/grid and playback layout at narrow, medium and wide window sizes
+- Dense sidebar collection rows, responsive compact rail, continuous motion-gliding partial-overflow Home shelf behavior, resizable queue panel and playback layout at narrow, medium and wide window sizes
 - Deterministic synthetic playback visualizer derived from nonmusical sine test-signal amplitudes, plus a Settings-visible synthetic normalization/gapless signal probe. It is not represented as music-reactive analysis of protected audio.
 
 ## Requirements
@@ -188,19 +188,18 @@ python3 tools/perf_large_queue.py
 python3 tools/perf_hidden_probe.py
 python3 tools/perf_soak.py
 python3 tools/manual_capture.py build/spotiblood-release docs/manual-close
-python3 tools/build_visual_evidence.py docs/manual-close
-python3 tools/build_upstream_comparison.py docs/manual-close /path/to/spotifast
+python3 tools/record_interaction_evidence.py build/spotiblood-release docs/manual-close
 python3 tools/validate_evidence.py
 ```
 
-Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 105/105 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
+Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 116/116 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns, lateral playlist cascade/filter behavior, shelf motion/drag state, queue resize/save state, modal focus cycling/keyboard activation and large-queue current-row following, queue virtualization capacity and playlist-removal membership semantics, plus synthetic fixture boundaries.
 
 ## Audit evidence
 
 - [docs/PARITY.md](docs/PARITY.md) — feature-by-feature upstream matrix and honest missing/partial/BLOCKED status
 - [docs/source-anchor-matrix.tsv](docs/source-anchor-matrix.tsv) — 127 exact upstream-source anchors mapped to candidate implementation/tests/evidence/SHAs
 - [docs/manual-actions.tsv](docs/manual-actions.tsv) — 166 personally executed named native-app action rows from the prior audit round
-- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 213 newly captured parity-close native X11 workflow actions; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; upstream runtime/screenshot pairing remains blocked and protected upstream artwork/lyrics screenshot pixels are intentionally not redistributed
+- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 224 newly captured parity-close native X11 workflow actions, supplemented by exact-artifact `capture-manifest.json` plus real `interaction-evidence.mp4`/`interaction-evidence.json` for continuous palette focus traversal/activation, shelf scrolling/dragging and queue resizing; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; upstream runtime/screenshot pairing remains blocked and protected upstream artwork/lyrics screenshot pixels are intentionally not redistributed
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — raw performance evidence and caveats
 - [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, using synthetic fixture artwork only
 

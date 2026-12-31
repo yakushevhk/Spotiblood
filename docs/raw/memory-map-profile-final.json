@@ -1,17 +1,17 @@
 {
-  "started_unix": 1798711960.0644374,
-  "binary_sha256": "098fb936b5cd5b9245acd8acd144e397882e430ec93516a1ce4ef860224107a1",
+  "started_unix": 1798751496.7862115,
+  "binary_sha256": "0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300",
   "note": "Linux /proc/pid/smaps aggregation captured during the final concurrent active/idle soak; shared library RSS is not uniquely owned memory",
   "processes": [
     {
       "totals": {
-        "rss_kib": 163804,
-        "pss_kib": 90647,
-        "shared_clean_kib": 98644,
+        "rss_kib": 161620,
+        "pss_kib": 89130,
+        "shared_clean_kib": 98088,
         "shared_dirty_kib": 0,
-        "private_clean_kib": 420,
-        "private_dirty_kib": 64740,
-        "anonymous_kib": 64740
+        "private_clean_kib": 196,
+        "private_dirty_kib": 63336,
+        "anonymous_kib": 63336
       },
       "top_regions_by_rss": [
         {
@@ -21,18 +21,18 @@
         },
         {
           "region": "[heap]",
-          "rss_kib": 29796,
-          "pss_kib": 29796
+          "rss_kib": 29204,
+          "pss_kib": 29204
         },
         {
           "region": "[anonymous]",
-          "rss_kib": 23572,
-          "pss_kib": 23572
+          "rss_kib": 22760,
+          "pss_kib": 22760
         },
         {
           "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-          "rss_kib": 6904,
-          "pss_kib": 162
+          "rss_kib": 6600,
+          "pss_kib": 178
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so",
@@ -51,13 +51,13 @@
         },
         {
           "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-          "rss_kib": 5116,
-          "pss_kib": 266
+          "rss_kib": 4604,
+          "pss_kib": 271
         },
         {
           "region": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
-          "rss_kib": 4444,
-          "pss_kib": 2426
+          "rss_kib": 4388,
+          "pss_kib": 2310
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel.so",
@@ -91,8 +91,8 @@
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.20704.0",
-          "rss_kib": 700,
-          "pss_kib": 153
+          "rss_kib": 708,
+          "pss_kib": 157
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.18.1",
@@ -101,8 +101,8 @@
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.7200.4",
-          "rss_kib": 628,
-          "pss_kib": 352
+          "rss_kib": 632,
+          "pss_kib": 324
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1",
@@ -116,17 +116,17 @@
         }
       ],
       "process": "idle",
-      "pid": 169471
+      "pid": 277767
     },
     {
       "totals": {
-        "rss_kib": 164440,
-        "pss_kib": 91366,
-        "shared_clean_kib": 98588,
+        "rss_kib": 161996,
+        "pss_kib": 89601,
+        "shared_clean_kib": 98004,
         "shared_dirty_kib": 0,
-        "private_clean_kib": 448,
-        "private_dirty_kib": 65404,
-        "anonymous_kib": 65404
+        "private_clean_kib": 412,
+        "private_dirty_kib": 63580,
+        "anonymous_kib": 63580
       },
       "top_regions_by_rss": [
         {
@@ -136,23 +136,23 @@
         },
         {
           "region": "[heap]",
-          "rss_kib": 29696,
-          "pss_kib": 29696
+          "rss_kib": 29444,
+          "pss_kib": 29444
         },
         {
           "region": "[anonymous]",
-          "rss_kib": 24336,
-          "pss_kib": 24336
-        },
-        {
-          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-          "rss_kib": 6804,
-          "pss_kib": 156
+          "rss_kib": 22764,
+          "pss_kib": 22764
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so",
           "rss_kib": 6588,
           "pss_kib": 1880
+        },
+        {
+          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "rss_kib": 6440,
+          "pss_kib": 155
         },
         {
           "region": "/usr/local/lib/libwgpu_native.so",
@@ -166,13 +166,13 @@
         },
         {
           "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-          "rss_kib": 4920,
-          "pss_kib": 277
+          "rss_kib": 4564,
+          "pss_kib": 299
         },
         {
           "region": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
-          "rss_kib": 4412,
-          "pss_kib": 2394
+          "rss_kib": 4536,
+          "pss_kib": 2458
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel.so",
@@ -206,8 +206,8 @@
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.20704.0",
-          "rss_kib": 812,
-          "pss_kib": 235
+          "rss_kib": 780,
+          "pss_kib": 213
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.18.1",
@@ -216,12 +216,12 @@
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.7200.4",
-          "rss_kib": 616,
-          "pss_kib": 340
+          "rss_kib": 628,
+          "pss_kib": 320
         },
         {
           "region": "/usr/lib/x86_64-linux-gnu/libm.so.6",
-          "rss_kib": 612,
+          "rss_kib": 564,
           "pss_kib": 31
         },
         {
@@ -231,7 +231,7 @@
         }
       ],
       "process": "active",
-      "pid": 169489
+      "pid": 277781
     }
   ]
 }

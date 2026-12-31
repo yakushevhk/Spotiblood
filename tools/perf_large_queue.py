@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measure the virtualized large-queue path with deterministic synthetic tracks."""
-import importlib.util, json, os, time
+import hashlib, importlib.util, json, os, time
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('pm',root/'tools'/'perf_measure.py')
@@ -39,21 +39,28 @@ def measure(count):
     time.sleep(.3)
     gx,gy,w,h=geom(wid);x=gx+w-90;y=gy+h//2
     pm.sh(f'xdotool mousemove {x} {y}')
-    # Warm text/layout caches first, then measure a second identical batch. Comparing
-    # the post-warmup batch prevents one-time cache allocation from masquerading as a leak.
-    for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
+    # Warm text/layout caches first so lazy allocator/text-cache pages are not
+    # misreported as sustained growth in the measured batches.
+    for _round in range(2):
+        for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
     time.sleep(1.0)
     warmup_end=pm.stat(p.pid)
     start=warmup_end;t0=time.perf_counter()
-    # 120 alternating wheel clicks exercise both directions through the on_input -> QueueScroll -> VList path.
-    for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
-    time.sleep(1.0)
+    batches=[]
+    # Five consecutive measured batches distinguish one remaining lazy allocator page
+    # from sustained growth; each batch is 120 alternating real wheel clicks.
+    for batch in range(5):
+        batch_start=pm.stat(p.pid);bt0=time.perf_counter()
+        for i in range(120):pm.sh(f'xdotool click {5 if i%2==0 else 4}')
+        time.sleep(1.0)
+        batch_end=pm.stat(p.pid)
+        batches.append({'batch':batch+1,'wall_s':time.perf_counter()-bt0,'start':batch_start,'end':batch_end,'rss_delta_kib':(batch_end or {}).get('rss_kib',0)-(batch_start or {}).get('rss_kib',0),'cpu_ticks_delta':(batch_end or {}).get('cpu_ticks',0)-(batch_start or {}).get('cpu_ticks',0)})
     end=pm.stat(p.pid);wall=time.perf_counter()-t0
     shot=root/'docs'/'raw'/f'large-queue-{count}.png'
     pm.sh(f'import -window {wid} {shot}')
     alive=p.poll() is None
     hz=int(os.sysconf('SC_CLK_TCK'))
-    result={'rows':count,'launch_ms':launch_ms,'window':bool(wid),'process_alive':alive,'wall_s':wall,'cpu_seconds':((end or {}).get('cpu_ticks',0)-(start or {}).get('cpu_ticks',0))/hz,'warmup_end':warmup_end,'start':start,'end':end,'screenshot':str(shot.relative_to(root)),'note':'240 real X11 wheel events total: 120 cache-warming events plus 120 measured post-warmup events against the virtualized >=1000-row queue path; synthetic duplicate metadata only'}
+    result={'rows':count,'launch_ms':launch_ms,'window':bool(wid),'process_alive':alive,'wall_s':wall,'cpu_seconds':((end or {}).get('cpu_ticks',0)-(start or {}).get('cpu_ticks',0))/hz,'warmup_end':warmup_end,'start':start,'end':end,'batches':batches,'screenshot':str(shot.relative_to(root)),'note':'840 real X11 wheel events total: 240 cache-warming events plus five consecutive 120-event measured post-warmup batches against the virtualized >=1000-row queue path; synthetic generated metadata only'}
     pm.stop(p)
     return result
 
@@ -63,6 +70,6 @@ def main():
     for count in (10000,50000):
         print('measuring',count)
         rows.append(measure(count))
-    out.write_text(json.dumps({'started_unix':time.time(),'results':rows},indent=2))
+    out.write_text(json.dumps({'started_unix':time.time(),'binary_sha256':hashlib.sha256((root/'build'/'spotiblood-release').read_bytes()).hexdigest(),'results':rows},indent=2))
     print(out)
 if __name__=='__main__':main()

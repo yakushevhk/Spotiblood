@@ -1,0 +1,246 @@
+{
+  "started_unix": 1798751457.2375546,
+  "binary_sha256": "0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300",
+  "results": [
+    {
+      "rows": 10000,
+      "launch_ms": 30.083235003985465,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 67.62950339599047,
+      "cpu_seconds": 65.38,
+      "warmup_end": {
+        "cpu_ticks": 2622,
+        "rss_kib": 166516,
+        "pss_kib": 108992,
+        "threads": 10
+      },
+      "start": {
+        "cpu_ticks": 2622,
+        "rss_kib": 166516,
+        "pss_kib": 108992,
+        "threads": 10
+      },
+      "end": {
+        "cpu_ticks": 9160,
+        "rss_kib": 166524,
+        "pss_kib": 109000,
+        "threads": 10
+      },
+      "batches": [
+        {
+          "batch": 1,
+          "wall_s": 13.665161978991819,
+          "start": {
+            "cpu_ticks": 2622,
+            "rss_kib": 166516,
+            "pss_kib": 108992,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 3970,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "rss_delta_kib": 4,
+          "cpu_ticks_delta": 1348
+        },
+        {
+          "batch": 2,
+          "wall_s": 13.568041835009353,
+          "start": {
+            "cpu_ticks": 3970,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 5257,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1287
+        },
+        {
+          "batch": 3,
+          "wall_s": 13.461821139004314,
+          "start": {
+            "cpu_ticks": 5257,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 6564,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1307
+        },
+        {
+          "batch": 4,
+          "wall_s": 13.478582471987465,
+          "start": {
+            "cpu_ticks": 6564,
+            "rss_kib": 166520,
+            "pss_kib": 108996,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 7880,
+            "rss_kib": 166524,
+            "pss_kib": 109000,
+            "threads": 10
+          },
+          "rss_delta_kib": 4,
+          "cpu_ticks_delta": 1316
+        },
+        {
+          "batch": 5,
+          "wall_s": 13.444242426005076,
+          "start": {
+            "cpu_ticks": 7880,
+            "rss_kib": 166524,
+            "pss_kib": 109000,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 9160,
+            "rss_kib": 166524,
+            "pss_kib": 109000,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1280
+        }
+      ],
+      "screenshot": "docs/raw/large-queue-10000.png",
+      "note": "840 real X11 wheel events total: 240 cache-warming events plus five consecutive 120-event measured post-warmup batches against the virtualized >=1000-row queue path; synthetic generated metadata only"
+    },
+    {
+      "rows": 50000,
+      "launch_ms": 57.11408000206575,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 67.58189346799918,
+      "cpu_seconds": 64.45,
+      "warmup_end": {
+        "cpu_ticks": 2578,
+        "rss_kib": 174928,
+        "pss_kib": 117678,
+        "threads": 10
+      },
+      "start": {
+        "cpu_ticks": 2578,
+        "rss_kib": 174928,
+        "pss_kib": 117678,
+        "threads": 10
+      },
+      "end": {
+        "cpu_ticks": 9023,
+        "rss_kib": 174936,
+        "pss_kib": 117686,
+        "threads": 10
+      },
+      "batches": [
+        {
+          "batch": 1,
+          "wall_s": 13.63319576298818,
+          "start": {
+            "cpu_ticks": 2578,
+            "rss_kib": 174928,
+            "pss_kib": 117678,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 3881,
+            "rss_kib": 174928,
+            "pss_kib": 117678,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1303
+        },
+        {
+          "batch": 2,
+          "wall_s": 13.465149498006213,
+          "start": {
+            "cpu_ticks": 3881,
+            "rss_kib": 174928,
+            "pss_kib": 117678,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 5183,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "rss_delta_kib": 4,
+          "cpu_ticks_delta": 1302
+        },
+        {
+          "batch": 3,
+          "wall_s": 13.51738800300518,
+          "start": {
+            "cpu_ticks": 5183,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 6469,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1286
+        },
+        {
+          "batch": 4,
+          "wall_s": 13.468261784000788,
+          "start": {
+            "cpu_ticks": 6469,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 7742,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "rss_delta_kib": 0,
+          "cpu_ticks_delta": 1273
+        },
+        {
+          "batch": 5,
+          "wall_s": 13.48670854298689,
+          "start": {
+            "cpu_ticks": 7742,
+            "rss_kib": 174932,
+            "pss_kib": 117682,
+            "threads": 10
+          },
+          "end": {
+            "cpu_ticks": 9023,
+            "rss_kib": 174936,
+            "pss_kib": 117686,
+            "threads": 10
+          },
+          "rss_delta_kib": 4,
+          "cpu_ticks_delta": 1281
+        }
+      ],
+      "screenshot": "docs/raw/large-queue-50000.png",
+      "note": "840 real X11 wheel events total: 240 cache-warming events plus five consecutive 120-event measured post-warmup batches against the virtualized >=1000-row queue path; synthetic generated metadata only"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build montage and same-app dark/light difference metrics from captured native screenshots."""
-import json, subprocess, sys
+import hashlib, json, subprocess, sys
 from pathlib import Path
 root=Path(sys.argv[1] if len(sys.argv)>1 else 'docs/manual-close')
 shots=root/'shots'
@@ -14,6 +14,10 @@ for width in (320,768,1280,1440,1920):
         row['note']='same Spotiblood fixture/app/theme pair, not an upstream-native comparison'
     rows.append(row)
 (root/'visual-diff-metrics.json').write_text(json.dumps(rows,indent=2)+'\n')
+repo=Path(__file__).resolve().parents[1]
+binary=repo/'build'/'spotiblood-release'
+manifest={'binary_sha256':hashlib.sha256(binary.read_bytes()).hexdigest() if binary.exists() else 'not recorded','actions_tsv':'actions.tsv','shots_dir':'shots','note':'manifest generated against the exact release artifact used for this capture set; screenshots contain synthetic fixture color artwork only'}
+(root/'capture-manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
 inputs=[]
 for width in (320,768,1280,1440,1920):
     for theme in ('dark','light'):

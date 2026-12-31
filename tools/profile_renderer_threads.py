@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Attribute process CPU to threads during the concurrent final soak without X11 input."""
-import json,os,time
+import hashlib,json,os,time
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'docs/raw'/'renderer-thread-profile-final.json'
@@ -36,7 +36,7 @@ def main():
    end=ticks(pid,row['tid'])
    if end is not None and row['start_ticks'] is not None:
     rows.append({'process':label,'pid':pid,'tid':row['tid'],'comm':row['comm'],'cpu_seconds_in_10s':(end-row['start_ticks'])/hz})
- data={'started_unix':time.time(),'sample_seconds':10,'clock_ticks_per_second':hz,'active_pid':active,'idle_pid':idle,'rows':rows,'note':'recorded during the final concurrent active/idle soak without sending X11 input'}
+ data={'started_unix':time.time(),'binary_sha256':hashlib.sha256((ROOT/'build'/'spotiblood-release').read_bytes()).hexdigest(),'sample_seconds':10,'clock_ticks_per_second':hz,'active_pid':active,'idle_pid':idle,'rows':rows,'note':'recorded during the final concurrent active/idle soak without sending X11 input'}
  OUT.write_text(json.dumps(data,indent=2)+'\n')
  print(OUT)
 if __name__=='__main__':main()

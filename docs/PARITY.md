@@ -2,7 +2,7 @@
 
 Audit/implementation basis: Spotiblood parity/render round started at owner-pinned `98be8f16eb0977f689b8bbad723973c7247c6602` (implementation `7881827cae4cd662bad5496383cfa147410c154c`); upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License (exact text in `UPSTREAM-SPOTIFAST-LICENSE`). BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
 
-The candidate SHA column names the latest app implementation commit (`df6b18aa7f7f3e4c37ff15d4980b019a1303e09e`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
+The candidate SHA column names the latest app implementation commit (`7116dcda5bdcfb1715ff0c8383ea7e95d2be7af6`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
 
 This document is intentionally not a claim of 100% parity. It separates what is genuinely implemented, what is fixture-only, what is partial, and what remains blocked.
 
@@ -18,10 +18,10 @@ This document is intentionally not a claim of 100% parity. It separates what is 
 | implemented OFFLINE/fixture | 11 |
 | implemented platform-shell | 1 |
 | implemented/untested-live | 1 |
-| missing | 9 |
+| missing | 8 |
 | missing/BLOCKED | 13 |
 | missing/not applicable | 1 |
-| partial | 26 |
+| partial | 27 |
 | partial OFFLINE/fixture | 18 |
 | partial implemented | 3 |
 | partial implemented/untested-live | 1 |
@@ -80,18 +80,18 @@ Structurally closed items visible in the final captures include leading circular
 | Dimension | Closest current match | Remaining difference |
 |---|---|---|
 | hierarchy | three-pane shell, quick access, one-row card shelf, dense library rows, bottom player | upstream integrates Library filters directly into the left panel and has more personalized shelves; Spotiblood keeps additional sidebar destinations |
-| geometry | 1240x800 default, quick tiles 60pt, cards 172px wide/148px art/7px gap, shelf arrows 32px | upstream smooth horizontal shelf behavior is closely matched offline: continuous drag/Shift-wheel paging, partial overflow at both edges, exact 172/148/7 geometry and hover arrows; pinned Linux Blood drops horizontal wheel buttons 6/7 before app dispatch, and upstream kinetic glide/touchpad pixel-perfect animation remains host-dependent |
+| geometry | 1240x800 default, quick tiles 60pt, cards 172px wide/148px art/7px gap, shelf arrows 32px | upstream horizontal shelf behavior is closely matched offline: continuous direct pointer drag, non-drag motion-gliding Shift-wheel/arrow changes, partial overflow at both edges, exact 172/148/7 geometry and hover arrows; pinned Linux Blood drops horizontal wheel buttons 6/7 before app dispatch, and exact upstream physics constants/touchpad animation remain host-dependent |
 | typography | bold section titles, semibold card titles, smaller dim metadata, shared zoom scaling | different font shaping/fallback, ellipsis behavior, emoji/bidi coverage and rasterization |
 | spacing | quick grid 10px gaps, card rows 7px gaps, shelf/card padding modeled from upstream constants | row heights and sidebar spacing are approximate where Blood box layout differs from egui painters |
 | icons | circular playback controls and navigation controls are wired | upstream vector icon set, device/settings/topbar icons and exact glyph geometry are incomplete |
 | app chrome | leading back/forward, centered bounded search, command/help controls, native Linux window | upstream signed-in device/status pill, user avatar/menu and richer top-right action chrome are absent in demo mode |
-| scrolling | vertical page scroll, large-queue virtualization and continuous horizontal shelf scrolling work through drag and Shift+wheel; horizontal-dx handling exists for hosts that deliver it; PageUp/Home outside virtualized queue is toolkit-limited | upstream kinetic glide and pixel-perfect touchpad animation are not reproduced; continuous drag/Shift-wheel scrolling works in pinned Blood UI, while horizontal X11 wheel buttons 6/7 are dropped by the host before app dispatch; PageUp/Home outside virtualized queue is toolkit-limited |
-| focus | Tab/Shift+Tab traversal and Enter activation are wired and visibly captured through explicit focus paint states | upstream-equivalent focus-ring shape, complete dialog trapping and AT-SPI/screenreader validation remain absent |
+| scrolling | vertical page scroll, large-queue virtualization and continuous horizontal shelf scrolling work through direct drag, motion-gliding arrow/Shift-wheel targets and horizontal-dx handling when delivered; PageUp/Home outside virtualized queue is toolkit-limited | exact upstream physics constants and pixel-perfect touchpad animation are not reproduced; continuous drag plus motion-gliding Shift-wheel/arrow scrolling works in pinned Blood UI, while horizontal X11 wheel buttons 6/7 are dropped by the host before app dispatch; PageUp/Home outside virtualized queue is toolkit-limited |
+| focus | Tab/Shift+Tab traversal and Enter activation are wired and visibly captured through explicit focus paint states | upstream-equivalent focus-ring shape, AT-SPI/screenreader validation remains absent |
 | tooltips/accessibility | many controls expose `describe_label` names | visual tooltip timing/positioning and platform accessibility-tree parity remain partial |
 | keyboard | upstream-style playback/navigation/action shortcuts listed below are wired | MilkDrop/Winamp/OS media keys, mouse extra buttons and some close-window semantics remain absent |
-| menu anchoring | right-click track menu anchors at pointer with viewport clamping | exact submenu cascades, icons, upstream action breadth and ellipses-menu anchoring remain incomplete |
-| overlays | shortcut help/palette are centered/modal and fullscreen uses split artwork/lyrics/transport layout | upstream dialog focus trapping, transitions and richer object dialogs remain partial |
-| transitions | Blood motion preference adapts when unfocused | upstream shelf glide, hover easing and full transition choreography are not replicated |
+| menu anchoring | right-click track menu anchors at pointer with viewport clamping | a wired lateral playlist submenu cascade with filtering/keyboard activation exists, but exact upstream cascade animation/icons, upstream action breadth and ellipses-menu anchoring remain incomplete |
+| overlays | shortcut help/palette are centered/modal and fullscreen uses split artwork/lyrics/transport layout | wired modals now use product-level cyclic Tab/Shift+Tab trapping with initial focus and base-shortcut suppression; upstream dialog inventory, transitions and richer object dialogs remain partial |
+| transitions | Blood motion preference adapts when unfocused | shelf non-drag target changes now use Blood motion springs, but exact upstream physics constants, hover easing and full transition choreography are not replicated |
 
 ## Architecture/platform boundary
 
@@ -118,7 +118,7 @@ Structurally closed items visible in the final captures include leading circular
 
 | Upstream surface | Status | Remaining gap |
 |---|---|---|
-| Home quick access/shelves/cards | **partial OFFLINE/fixture** | horizontal quick-access tiles mirror upstream geometry, populate the upstream eight-tile fixture invariant and open their target; Home cards now form a one-row paged shelf using upstream fixed-card dimensions/spacing and available-width capacity math; card bodies open objects and hover reveals playback. Continuous horizontal drag, Shift-wheel scrolling and app-level horizontal-dx handling, partial overflow, exact fixed-card geometry and hover paging arrows are implemented offline; the pinned Linux X11 host currently emits vertical wheel buttons 4/5 only, so native sideways wheel buttons 6/7 cannot reach app code there. Kinetic glide/trackpad pixel-perfect animation, recent-context tile selection, pause-state-aware playback, personalized recommendations and Made-for-you backend remain absent. |
+| Home quick access/shelves/cards | **partial OFFLINE/fixture** | horizontal quick-access tiles mirror upstream geometry, populate the upstream eight-tile fixture invariant and open their target; Home cards now form a one-row paged shelf using upstream fixed-card dimensions/spacing and available-width capacity math; card bodies open objects and hover reveals playback. Continuous horizontal direct drag, motion-gliding Shift-wheel/arrow target changes, app-level horizontal-dx handling, partial overflow, exact fixed-card geometry and hover paging arrows are implemented offline; the pinned Linux X11 host currently emits vertical wheel buttons 4/5 only, so native sideways wheel buttons 6/7 cannot reach app code there. Exact upstream physics constants, trackpad pixel-perfect animation, recent-context tile selection, pause-state-aware playback, personalized recommendations and Made-for-you backend remain absent. |
 | Search categories | **partial OFFLINE/fixture** | fixture/live typed search exist, but upstream richer result ranking/actions absent. |
 | Library tabs/sorting/pinning/folders | **partial implemented** | tabs/sorting/pins/collapsible slash-name folders are wired; upstream full drag-created nested folder graph and sync are absent. |
 | Album/artist/playlist/show routes | **partial OFFLINE/fixture** | routes exist; live endpoint coverage and upstream detail density are incomplete. |
@@ -128,7 +128,7 @@ Structurally closed items visible in the final captures include leading circular
 | Empty/loading/offline/error/retry | **partial implemented** | state banner and retry are wired; not every endpoint has a distinct upstream-quality error surface. |
 | Command palette | **partial implemented** | filtered actions exist; upstream library-aware go-to palette is richer. |
 | Shortcut dialog | **implemented** | documents actual wired bindings. |
-| Focus traversal | **partial implemented** | Blood native Tab/Shift+Tab/Enter/Space path with visible application focus paint manually captured; no real screenreader validation. |
+| Focus traversal | **partial implemented** | Blood native Tab/Shift+Tab/Enter/Space path with visible application focus paint manually captured; no real screenreader validation; modal cycling is now wired for track menus/playlist cascade/palette/help. |
 | Tooltips/accessibility | **partial** | many `describe_label` labels exist; visual tooltip parity and AT-SPI validation incomplete. |
 
 ## Track rows, menus and batch operations
@@ -137,10 +137,10 @@ Structurally closed items visible in the final captures include leading circular
 |---|---|---|
 | play/like/queue/copy title/artists/link | **implemented OFFLINE/fixture** | clipboard verified with xclip in prior audit. |
 | anchored context menu | **implemented OFFLINE/fixture** | right-click row coordinates clamp inside viewport; ellipsis fallback remains centered. |
-| multiselect | **partial implemented** | row selection state and visual selection exist; exact upstream modifier-click semantics are incomplete. |
+| multiselect | **implemented OFFLINE/fixture** | plain anchor, Ctrl/Cmd toggle and Shift range selection are wired and natively captured; macOS physical Cmd validation remains unavailable on Linux X11. |
 | batch queue/like/clear | **implemented OFFLINE/fixture** | selection exposes a visible collection action bar; queue insertion remains in the queue panel; provenance and state regressions. |
 | batch playlist add/remove | **implemented OFFLINE/fixture** | visible when the selected playlist is editable; duplicate rejection, per-playlist mutation, persistence and regression tests. |
-| drag/drop | **partial/missing** | keyboard-accessible arrow reorder is the exact safe equivalent currently implemented; mouse drag and cross-panel drop are absent. |
+| drag/drop | **partial implemented OFFLINE/fixture** | playlist/queue row drag reorder and horizontal shelf card drag are implemented and captured; cross-view object payload drag/drop remains absent. |
 | song radio/hide editorial songs/presave | **missing/BLOCKED** | no public API equivalent or no implementation. |
 
 ## Playlist mutation
@@ -186,7 +186,7 @@ Still missing or partial: PageUp/PageDown/Home/End semantics outside the virtual
 
 ## Visual comparison honesty
 
-Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The current parity-close rerun provides 213 native X11 workflow actions/captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. Previously retained upstream screenshot/montage files have been withdrawn from the current tree because they redistribute real musical artwork/lyrics imagery outside the stricter synthetic-content boundary; `manual-close/upstream-comparison.json` now records source-level geometry anchors and the exact runtime blocker without embedding protected pixels.
+Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The current parity-close rerun provides 224 native X11 workflow actions/captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. Previously retained upstream screenshot/montage files have been withdrawn from the current tree because they redistribute real musical artwork/lyrics imagery outside the stricter synthetic-content boundary; `manual-close/upstream-comparison.json` now records source-level geometry anchors and the exact runtime blocker without embedding protected pixels.
 
 A true paired upstream-native runtime montage is **BLOCKED** on this host: the pinned upstream crate requires system `libpipewire-0.3` development files even for a local build. The dependency is an unconditional Linux target dependency for upstream's owned Soloist EQ/visualizer PipeWire bridge, not a Cargo feature that can be disabled while keeping an equivalent upstream build, no upstream binary is provisioned, and installing system packages requires explicit owner approval. No fake pairing is substituted. Unavoidable differences even after a build becomes possible include font shaping/fallback, GPU/API rasterization, native window chrome, scroll physics, emoji support, platform key modifier mapping and accessibility bridges.
 
@@ -204,10 +204,10 @@ A true paired upstream-native runtime montage is **BLOCKED** on this host: the p
 
 ## Large-list scalability
 
-Very large queues use Blood's Fenwick-backed `ui.VList` once they reach 1000 rows. The 10k/50k regression proves a bounded realized window, and `tools/perf_large_queue.py` measures the real native wheel-input path with synthetic duplicate metadata. This is not full upstream large-library parity: the virtualized presentation is simplified, ordinary small queues keep the richer provenance/rotation layout, drag autoscroll/scrollbar fidelity remains incomplete, and app-owned PageUp/PageDown/Home/End is intentionally scoped only to the virtualized queue because small queues use the toolkit scroll surface.
+Very large queues use Blood's Fenwick-backed `ui.VList` once they reach 1000 rows. The 10k/50k regression proves a bounded realized window, and `tools/perf_large_queue.py` measures the real native wheel-input path with synthetic duplicate metadata. This is not full upstream large-library parity: the virtualized presentation is simplified but now follows the current playback row, ordinary small queues keep the richer provenance/rotation layout, drag-edge autoscroll/scrollbar fidelity remains incomplete, and app-owned PageUp/PageDown/Home/End is intentionally scoped only to the virtualized queue because small queues use the toolkit scroll surface.
 
 ## Test/verification boundary
 
-Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 105/105 tests passing, release binary builds. `python3 tools/validate_evidence.py` reports zero missing matrix evidence paths, exactly 213 manual action rows, zero capture failures and exact clipboard contents for the copy-title/copy-artists/copy-link workflows. The final capture pass was personally inspected for continuous shelf overflow/drag, queue row reorder, editable playlist row restore, Ctrl/Shift/double-click row behavior, direct row menu opening, multiselect batch state and responsive dark/light widths. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
+Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 116/116 tests passing, release binary builds. `python3 tools/validate_evidence.py` reports zero missing matrix evidence paths, exactly 224 manual action rows, zero capture failures and exact clipboard contents for the copy-title/copy-artists/copy-link workflows. The final capture pass was personally inspected for continuous shelf overflow/drag/gliding, lateral playlist cascade filtering/Enter activation, queue resize/save-as-playlist, queue row reorder, editable playlist row restore, Ctrl/Shift/double-click row behavior, direct row menu opening, multiselect batch state and responsive dark/light widths plus semantic activation of the wrapped final palette action. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
 
-Phase B performance verdicts are exact rather than aspirational: active visible 30-minute playback CPU is 528.60 CPU-s (PASS against the 583.6 CPU-s owner threshold; 23.0% below the owner-referenced 686.57 CPU-s run and 18.2% below the feature-equivalent pre-overdraw-fix 646.17 CPU-s run), paused idle CPU is 1.03 CPU-s (PASS), 1000-key CPU is 60.57 CPU-s (PASS), while warm RSS is 163388 KiB and therefore remains FAIL/attributed rather than hidden. Full raw evidence and memory-map attribution are in `PERFORMANCE.md`.
+Current performance verdicts are exact rather than aspirational for binary SHA256 `0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300`: active visible 30-minute playback CPU is 401.26 CPU-s (PASS against the exact 449.31 CPU-s target; 24.1% below owner-pinned 528.60 CPU-s and 41.6% below the owner-referenced 686.57 CPU-s run), paused idle CPU is 0.75 CPU-s (PASS against 1.03), 1000-key CPU is 30.39 CPU-s (PASS against 60.57), and warm RSS median is 161652 KiB (PASS against 162604 KiB). 10k/50k synthetic queues survived five measured 120-event batches each without process exit; only intermittent 4 KiB allocator-page deltas appeared, with no sustained growth. Full raw evidence and memory-map attribution are in `PERFORMANCE.md`.

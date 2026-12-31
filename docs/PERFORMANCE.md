@@ -9,9 +9,9 @@ This document is generated from exact raw JSON in `docs/raw/` by `tools/render_p
 - Toolchain/build: Blood 0.0.28, release binary `build/spotiblood-release`
 - Workload: deterministic synthetic offline fixture only; no Spotify account, client ID, protected music, recordings, lyrics, external media playback or network scraping
 - Input injection: real X11 events through `xdotool`; the capture latency metric is explicitly an upper-bound proxy because it includes xdotool and ImageMagick `import` process cost
-- `LP_NUM_THREADS=2` is set once at process startup when the user has not already chosen a value, bounding Mesa lavapipe worker creation without affecting hardware Vulkan drivers
-- Final measured binary SHA256: `098fb936b5cd5b9245acd8acd144e397882e430ec93516a1ce4ef860224107a1`
-- Canonical raw inputs for this render: strict baseline `perf-1798679151.json`, strict final `perf-1798711611.json`, hidden `perf-hidden-1798713540.json`, large-queue `perf-large-queue-1798713811.json`, final soak `perf-soak-1798711674.json`
+- `LP_NUM_THREADS=1` is set once at process startup when the user has not already chosen a value, bounding Mesa lavapipe worker creation to the measured lower-overhead default without affecting hardware Vulkan drivers
+- Final measured binary SHA256: `0abf05a908e574c0abcc9a8b3190af36cabed143a9bd7d7ed87a1e6ec53ca300`
+- Canonical raw inputs for this render: strict baseline `perf-1798679151.json`, strict final `perf-1798751180.json`, hidden `perf-hidden-1798751245.json`, large-queue `perf-large-queue-1798751266.json`, final soak `perf-soak-1798751479.json`
 
 ## Baseline-to-final strict fixture comparison
 
@@ -19,28 +19,28 @@ Both rows use n=15 cold startup/input samples and a separate 1000-key stress on 
 
 | Metric | Baseline | Final | Change |
 |---|---:|---:|---:|
-| binary size bytes | 7827824 | 7903984 | +76160 |
-| startup median ms | 40.77 | 22.95 | -17.82 |
-| startup p95 ms | 74.97 | 32.44 | -42.53 |
-| at-window RSS median KiB | 28232 | 27080 | -1152 |
-| warm RSS median KiB | 163132 | 163388 | 256 (-0.2% lower) |
-| warm PSS median KiB | 92777 | 106932 | 14155 |
-| warm thread count median | 38 | 14 | -24 |
-| input capture proxy median ms | 226.41 | 126.36 | -100.05 |
-| input capture proxy p95 ms | 260.37 | 146.25 | -114.12 |
-| 1000-key wall s | 39.74 | 30.90 | -8.84 |
-| 1000-key process CPU-s | 271.61 | 60.57 | -211.04 (77.7% lower) |
-| 1000-key average CPU cores | 6.83 | 1.96 | -4.87 (71.3% lower) |
+| binary size bytes | 7827824 | 7942256 | +114432 |
+| startup median ms | 40.77 | 21.35 | -19.42 |
+| startup p95 ms | 74.97 | 35.06 | -39.90 |
+| at-window RSS median KiB | 28232 | 30052 | 1820 |
+| warm RSS median KiB | 163132 | 161652 | -1480 (0.9% lower) |
+| warm PSS median KiB | 92777 | 105858 | 13081 |
+| warm thread count median | 38 | 10 | -28 |
+| input capture proxy median ms | 226.41 | 114.55 | -111.87 |
+| input capture proxy p95 ms | 260.37 | 143.88 | -116.49 |
+| 1000-key wall s | 39.74 | 30.41 | -9.33 |
+| 1000-key process CPU-s | 271.61 | 30.39 | -241.22 (88.8% lower) |
+| 1000-key average CPU cores | 6.83 | 1.00 | -5.84 (85.4% lower) |
 | 1000-key RSS delta KiB | +68 | +160 | sustained-growth evidence, not a total footprint metric |
 | process alive after 1000 keys | True | True | no crash in either run |
 
-**Target verdict:** CPU time and average CPU-core use are reduced by far more than 25%. Warm RSS is not: the fixed lavapipe/libLLVM/wgpu/surface/font footprint dominates and the measured reduction is only about -0.2%. That unmet RSS target is reported honestly rather than hidden. PSS is shared-page/environment dependent on this host and is exact raw data, not a stable cross-machine footprint guarantee.
+Historical 25%-reduction comparison: CPU time and average CPU-core use are reduced by far more than 25%. Warm RSS reduction remains only about 0.9% because the fixed lavapipe/libLLVM/wgpu/surface/font footprint dominates; that older relative aspiration is not relabeled as met. The current owner requirement is the exact absolute <=162604 KiB threshold evaluated in the verdict table below. PSS is shared-page/environment dependent on this host and is exact raw data, not a stable cross-machine footprint guarantee.
 
-## Exact feature-equivalent strict fixture comparison
+## Strict fixture comparison before and after the hidden-overdraw fix
 
-This is the controlled app-level Phase B comparison: `perf-1798709170.json` is the n=15 strict run for commit `065a5ae` immediately before the hidden-overdraw fix, and the current row is the newest n=15 strict run for the same feature set after that fix. Both use the same host, synthetic fixture, input sequence and harness. Unlike the earlier baseline, the application feature set is equivalent; the intended difference is moving the opaque center background out from beneath the opaque sidebar.
+This controlled comparison isolates the earlier hidden-overdraw fix: `perf-1798709170.json` is the n=15 strict run for commit `065a5ae` immediately before the fix, and owner-pinned `perf-1798711611.json` is the same feature set immediately after it. The separate final row in the next section intentionally includes later interaction features and the renderer worker-bound change, so it is not claimed as a feature-invariant continuation of this pair.
 
-| Metric | Feature-equivalent baseline | Current | Delta |
+| Metric | Before hidden-overdraw fix | Owner-pinned 8eb9f592 | Delta |
 |---|---:|---:|---:|
 | binary size bytes | 7904112 | 7903984 | -128 |
 | startup median ms | 23.14 | 22.95 | -0.19 |
@@ -51,44 +51,73 @@ This is the controlled app-level Phase B comparison: `perf-1798709170.json` is t
 | 1000-key average CPU cores | 1.96 | 1.96 | 0.00 |
 | warm thread count median | 14 | 14 | 0 |
 
+## Exact same-artifact renderer worker comparison
+
+This is the strictest feature-equivalent n=15 pair available: both runs use the exact same binary SHA256 `622ab1dfcf698df6de25463de3f70a56f0a865aa25dbe1ce66358b5b2c316689` on the same host, fixture and input harness. The first uses the prior two-worker lavapipe default; the second sets `LP_NUM_THREADS=1` externally before process start. This pairing motivated making one worker the product default with user environment override preserved. It does not by itself prove the final artifact because the final artifact has a different SHA.
+
+| Metric | Same artifact, LP default 2 workers | Same artifact, LP_NUM_THREADS=1 | Delta |
+|---|---:|---:|---:|
+| startup median ms | 19.33 | 19.99 | 0.67 |
+| input capture proxy median ms | 115.84 | 110.99 | -4.85 |
+| warm RSS median KiB | 162680 | 162592 | -88 |
+| warm thread count median | 14 | 10 | -4 |
+| 1000-key wall s | 30.86 | 30.05 | -0.81 |
+| 1000-key process CPU-s | 60.60 | 29.99 | -30.61 (+50.5% lower) |
+| 1000-key average CPU cores | 1.96 | 1.00 | -0.97 |
+
+## Owner-pinned exact artifact comparison
+
+The owner-pinned starting artifact is `perf-1798711611.json` / `perf-soak-1798711674.json` for SHA256 `098fb936b5cd5b9245acd8acd144e397882e430ec93516a1ce4ef860224107a1` at commit `8eb9f592`. The current row is the newest strict n=15 run and true 30-minute soak for the final artifact on the same host, fixture and injection harness. The comparison is exactly paired in workload and host, but not feature-invariant because this round intentionally added upstream interaction parity; no unsupported claim of a feature-identical scientific control is made.
+
+| Metric | Owner-pinned 8eb9f592 | Current | Delta |
+|---|---:|---:|---:|
+| startup median ms | 22.95 | 21.35 | -1.60 |
+| input capture proxy median ms | 126.36 | 114.55 | -11.82 |
+| warm RSS median KiB | 163388 | 161652 | -1736 |
+| warm thread count median | 14 | 10 | -4 |
+| 1000-key process CPU-s | 60.57 | 30.39 | -30.18 (+49.8% lower) |
+| 30min active CPU-s | 528.60 | 401.26 | -127.34 (+24.1% lower) |
+| 30min idle CPU-s | 1.03 | 0.75 | -0.28 |
+
 ## Thirty-minute active/idle soak
 
 | Metric | Baseline active | Baseline idle | Final active | Final idle |
 |---|---:|---:|---:|---:|
-| CPU consumed CPU-s | 652.54 | 130.62 | 528.60 | 1.03 |
-| CPU-s per minute | 21.69 | 4.34 | 17.57 | 0.03 |
-| RSS delta KiB | 136 | 112 | 972 | 0 |
-| PSS delta KiB | 136 | 112 | 940 | -32 |
-| end threads | 38 | 38 | 14 | 14 |
-| samples / duration | 60 / 1805.1 s | same | 60 / 1805.1 s | same |
+| CPU consumed CPU-s | 652.54 | 130.62 | 401.26 | 0.75 |
+| CPU-s per minute | 21.69 | 4.34 | 13.34 | 0.02 |
+| RSS delta KiB | 136 | 112 | 840 | 0 |
+| PSS delta KiB | 136 | 112 | 840 | 0 |
+| end threads | 38 | 38 | 10 | 10 |
+| samples / duration | 60 / 1805.1 s | same | 60 / 1804.2 s | same |
 | process alive at end | True | True | True | True |
 
-Exact prior-final soak reference (`perf-soak-1798698084.json`, the 686.57/1.12 CPU-s evidence named in the owner request): active 686.57 CPU-s, paused idle 1.12 CPU-s. Current compared with that reference: active 528.60 CPU-s (+23.0% lower; positive is improvement), paused idle 1.03 CPU-s. Exact feature-equivalent pre-overdraw-fix soak reference (`perf-soak-1798709332.json`, commit `065a5ae` before `df6b18a`): active 646.17 CPU-s, idle 1.20 CPU-s; current is +18.2% lower active CPU versus that feature-equivalent baseline. The earliest optimization baseline remains in the table for historical attribution.
+Exact prior-final soak reference (`perf-soak-1798698084.json`, the 686.57/1.12 CPU-s evidence named in the owner request): active 686.57 CPU-s, paused idle 1.12 CPU-s. Current compared with that reference: active 401.26 CPU-s (+41.6% lower; positive is improvement), paused idle 0.75 CPU-s. Exact feature-equivalent pre-overdraw-fix soak reference (`perf-soak-1798709332.json`, commit `065a5ae` before `df6b18a`): active 646.17 CPU-s, idle 1.20 CPU-s; current is +37.9% lower active CPU versus that feature-equivalent baseline. The earliest optimization baseline remains in the table for historical attribution.
+Intermediate direct-artifact soak reference (`perf-soak-1798743543.json`, binary SHA256 `528af8ba0f11f99b2ff1800e9ad5f4644bf1e880428a595235707f1071eb3f2d` before the partial-card clip/menu/queue-capacity commits): active 496.53 CPU-s, idle 1.08 CPU-s. Current compared with that nearer reference: active +19.2% lower, idle -0.33 CPU-s. This is same-host exact raw evidence but still not a feature-invariant scientific control because later commits intentionally changed behavior.
 
 The final soak uses concurrent independent fixture processes: one active playing window and one paused idle window, sampled every 30 seconds for at least 1800 seconds. RSS/PSS deltas are growth evidence across the whole interval, not proof that every byte is uniquely owned. The baseline soak predates the final denser UI, so active CPU is not a perfectly feature-invariant comparison; idle/focus improvements and final absolute leak/crash evidence remain directly meaningful.
 
-Soak interpretation: active visible playback CPU changed by +19.0% versus the earliest optimization baseline and by +23.0% versus the exact prior-final 686.57 CPU-s reference and by +18.2% versus the feature-equivalent pre-overdraw-fix 646.17 CPU-s reference (positive means lower), while paused idle CPU changed by +99.2% versus the earliest unoptimized idle baseline. The idle improvement comes from stopping unnecessary paused/unfocused ticks; active playback still pays one full software-rasterized frame for each one-second progress/visualizer update. That is a measured continuous-redraw limitation, not a hidden success.
+Soak interpretation: active visible playback CPU changed by +38.5% versus the earliest optimization baseline and by +41.6% versus the exact prior-final 686.57 CPU-s reference and by +37.9% versus the feature-equivalent pre-overdraw-fix 646.17 CPU-s reference (positive means lower), while paused idle CPU changed by +99.4% versus the earliest unoptimized idle baseline. The idle improvement comes from stopping unnecessary paused/unfocused ticks; active playback still pays one full software-rasterized frame for each one-second progress/visualizer update. That is a measured continuous-redraw limitation, not a hidden success.
 
 ## Owner Phase B target verdicts
 
 | Requirement | Exact target | Measured | Verdict |
 |---|---:|---:|---|
-| active visible 30min CPU | <= 583.6 CPU-s (>=15% below 686.57) | 528.60 CPU-s | PASS |
-| paused idle 30min CPU | <= 1.12 CPU-s, allowing repeat jitter close to it | 1.03 CPU-s | PASS |
-| 1000-key process CPU | <= 60.92 CPU-s | 60.57 CPU-s | PASS |
-| warm RSS median | <= 162604 KiB or attribution | 163388 KiB | FAIL with memory-map attribution below |
+| active visible 30min CPU | <= 449.31 CPU-s (>=15% below 528.60) | 401.26 CPU-s | PASS |
+| paused idle 30min CPU | <= 1.03 CPU-s | 0.75 CPU-s | PASS |
+| 1000-key process CPU | <= 60.57 CPU-s | 30.39 CPU-s | PASS |
+| warm RSS median | <= 162604 KiB | 161652 KiB | PASS |
 
 No threshold is relaxed. If a target fails, the raw number remains visible here and in JSON.
 
-Leak/crash evidence: the processes were sampled for 60 samples and their end-of-run alive states are listed above. Final active RSS rose 972 KiB over the full soak but then plateaued at 164480 KiB for the final 21 samples; final idle RSS changed by 0 KiB and ended at 163804 KiB. This is evidence about sustained growth, while not a formal allocator proof.
+Leak/crash evidence: the processes were sampled for 60 samples and their end-of-run alive states are listed above. Final active RSS rose 840 KiB over the full soak but then plateaued at 162748 KiB for the final 21 samples; final idle RSS changed by 0 KiB and ended at 161620 KiB. This is evidence about sustained growth, while not a formal allocator proof.
 
 ## Renderer/hidden-window profiling
 
-- Visible/focused active 10 s probe: 2.43 CPU-s; minimized active 10 s probe: 0.47 CPU-s (80.7% lower while minimized). RSS delta visible +76 KiB, minimized +0 KiB.
-- Thread attribution in the final soak, aggregated by thread name: active `llvmpipe-1` 1.53 CPU-s/10s, active `llvmpipe-0` 1.51 CPU-s/10s, active `spotiblood-rele` 0.07 CPU-s/10s. CPU is concentrated in Mesa `llvmpipe` raster workers.
-- `LP_NUM_THREADS` comparison from the same renderer architecture before the final cosmetic UI commits: two workers used 3.70 CPU-s/10s at 14 threads; one worker used 3.71 CPU-s/10s at 10 threads, with one-worker RSS about 144 KiB lower. This supports total raster work rather than worker count as the CPU/RSS constraint.
-- Memory-map attribution for the idle soak process: RSS 163804 KiB, PSS 90647 KiB; largest RSS regions `/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1` 56676 KiB, `[heap]` 29796 KiB, `[anonymous]` 23572 KiB, `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf` 6904 KiB. Shared library/font RSS is not uniquely owned memory, so PSS remains the fairer footprint signal on this host.
-- Memory-map attribution for the active soak process: RSS 164440 KiB, PSS 91366 KiB; largest RSS regions `/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1` 56676 KiB, `[heap]` 29696 KiB, `[anonymous]` 24336 KiB, `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf` 6804 KiB. Shared library/font RSS is not uniquely owned memory, so PSS remains the fairer footprint signal on this host.
+- Visible/focused active 10 s probe: 2.84 CPU-s; minimized active 10 s probe: 0.46 CPU-s (83.8% lower while minimized). RSS delta visible +84 KiB, minimized +0 KiB.
+- Thread attribution in the final soak, aggregated by thread name: active `llvmpipe-0` 2.35 CPU-s/10s, active `spotiblood-rele` 0.02 CPU-s/10s. CPU is concentrated in Mesa `llvmpipe` raster workers.
+- `LP_NUM_THREADS` comparison from the same renderer architecture before the final cosmetic UI commits: two workers used 3.70 CPU-s/10s at 14 threads; one worker used 3.71 CPU-s/10s at 10 threads, with one-worker RSS about 144 KiB lower. This quick probe is superseded by the exact same-artifact n=15 strict pair above, which is the canonical evidence for the one-worker default.
+- Memory-map attribution for the idle soak process: RSS 161620 KiB, PSS 89130 KiB; largest RSS regions `/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1` 56676 KiB, `[heap]` 29204 KiB, `[anonymous]` 22760 KiB, `/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf` 6600 KiB. Shared library/font RSS is not uniquely owned memory, so PSS remains the fairer footprint signal on this host.
+- Memory-map attribution for the active soak process: RSS 161996 KiB, PSS 89601 KiB; largest RSS regions `/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1` 56676 KiB, `[heap]` 29444 KiB, `[anonymous]` 22764 KiB, `/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so` 6588 KiB. Shared library/font RSS is not uniquely owned memory, so PSS remains the fairer footprint signal on this host.
 - No damage/dirty-region submission API exists in the pinned Linux Blood renderer, so the app cannot redraw only the small progress/visualizer region. Renderer-level damage tracking would be upstream Blood work, not a truthful Spotiblood app-level fix.
 
 ## Minimal public-Blood redraw-floor probe
@@ -97,28 +126,28 @@ Leak/crash evidence: the processes were sampled for 60 samples and their end-of-
 
 | Probe mode | CPU-s in measured window | CPU/s | end RSS KiB | end threads | alive |
 |---|---:|---:|---:|---:|---|
-| blank | 1.78 | 0.1771 | 141264 | 12 | True |
-| static | 0.00 | 0.0000 | 143460 | 12 | True |
-| tick | 1.75 | 0.1741 | 143304 | 12 | True |
-| text | 1.80 | 0.1791 | 144968 | 12 | True |
-| cards | 1.90 | 0.1897 | 145296 | 12 | True |
-| scroll | 3.03 | 0.3015 | 146124 | 12 | True |
-| scrollfew | 3.44 | 0.3423 | 143520 | 12 | True |
-| scrollempty | 1.77 | 0.1761 | 143348 | 12 | True |
-| clipfew | 2.92 | 0.2905 | 143544 | 12 | True |
-| roundfew | 2.92 | 0.2907 | 143568 | 12 | True |
-| squarefew | 2.96 | 0.2945 | 143408 | 12 | True |
+| blank | 2.20 | 0.2189 | 141108 | 8 | True |
+| static | 0.00 | 0.0000 | 143288 | 8 | True |
+| tick | 2.12 | 0.2112 | 143404 | 8 | True |
+| text | 1.96 | 0.1953 | 145068 | 8 | True |
+| cards | 2.07 | 0.2061 | 145120 | 8 | True |
+| scroll | 3.00 | 0.2985 | 145920 | 8 | True |
+| scrollfew | 3.04 | 0.3026 | 143492 | 8 | True |
+| scrollempty | 1.79 | 0.1781 | 143344 | 8 | True |
+| clipfew | 3.47 | 0.3453 | 143396 | 8 | True |
+| roundfew | 3.21 | 0.3194 | 143424 | 8 | True |
+| squarefew | 3.18 | 0.3164 | 143556 | 8 | True |
 
-Interpretation: a one-second timer window with a small text/visualizer model change consumes 1.75 CPU-s over 10.1s while a static window consumes 0.00; comparing scroll/clip/card modes shows the additional raster cost of offscreen or clipped content. This makes Mesa llvmpipe full-frame rasterization the dominant reproducible active-playback cost, while the Spotiblood main thread remains a small fraction in the thread profile.
+Interpretation: a one-second timer window with a small text/visualizer model change consumes 2.12 CPU-s over 10.1s while a static window consumes 0.00; comparing scroll/clip/card modes shows the additional raster cost of offscreen or clipped content. This makes Mesa llvmpipe full-frame rasterization the dominant reproducible active-playback cost, while the Spotiblood main thread remains a small fraction in the thread profile.
 
 ## Large synthetic queues
 
-| Rows | launch ms | 120-wheel wall s | process CPU-s | avg cores | end RSS KiB | end PSS KiB | threads | RSS delta KiB | alive |
-|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| 10000 | 31.91 | 13.59 | 25.32 | 1.86 | 167416 | 110076 | 14 | +0 | True |
-| 50000 | 80.98 | 13.55 | 24.84 | 1.83 | 175168 | 117661 | 14 | +0 | True |
+| Rows | launch ms | measured wall s | process CPU-s | avg cores | end RSS KiB | end PSS KiB | threads | total RSS delta KiB | batch RSS deltas KiB | alive |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| 10000 | 30.08 | 67.63 | 65.38 | 0.97 | 166524 | 109000 | 10 | +8 | +4/+0/+0/+4/+0 | True |
+| 50000 | 57.11 | 67.58 | 64.45 | 0.95 | 174936 | 117686 | 10 | +8 | +0/+4/+0/+0/+4 | True |
 
-Queues at or above 1000 rows use the Fenwick-backed `ui.VList` path. Each row first performs 120 cache-warming wheel events and then measures a second identical 120-event batch; the CPU/RSS columns are the post-warmup measured batch. The 10k/50k data is synthetic duplicate metadata only and exercises layout/scrolling, not Spotify pagination or protected media.
+Queues at or above 1000 rows use the Fenwick-backed `ui.VList` path. Each row first performs 240 cache-warming wheel events and then measures five consecutive identical 120-event batches; CPU/RSS columns aggregate those measured batches, while per-batch RSS deltas expose whether an isolated allocator page is sustained growth. The 10k/50k data is synthetic generated metadata only and exercises layout/scrolling, not Spotify pagination or protected media.
 
 ## Upstream pairing status
 
