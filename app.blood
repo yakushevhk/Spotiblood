@@ -2868,7 +2868,10 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .ToggleCommandPalette => {
             s.palette_open = !s.palette_open
             s.shortcut_help = false
-            if s.palette_open { cmds.focus(palette_field_id()) }
+            if s.palette_open {
+                s.palette_query.set("")
+                cmds.focus(palette_field_id())
+            }
         }
         .PaletteChange { change } => {
             let _ = s.palette_query.apply_change(change)
