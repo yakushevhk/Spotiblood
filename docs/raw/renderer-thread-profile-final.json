@@ -1,0 +1,206 @@
+{
+  "started_unix": 1798688085.5188675,
+  "sample_seconds": 10,
+  "clock_ticks_per_second": 100,
+  "active_pid": 108250,
+  "idle_pid": 108232,
+  "rows": [
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108250,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.04
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108251,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.01
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108252,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108253,
+      "comm": "llvmpipe-0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108254,
+      "comm": "llvmpipe-1",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108255,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108256,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108257,
+      "comm": "spotibl:disk$0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108258,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.01
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108259,
+      "comm": "llvmpipe-0",
+      "cpu_seconds_in_10s": 1.81
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108260,
+      "comm": "llvmpipe-1",
+      "cpu_seconds_in_10s": 1.83
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108261,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108262,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "active",
+      "pid": 108250,
+      "tid": 108263,
+      "comm": "spotibl:disk$0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108232,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.01
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108233,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108234,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108235,
+      "comm": "llvmpipe-0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108236,
+      "comm": "llvmpipe-1",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108237,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108238,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108239,
+      "comm": "spotibl:disk$0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108240,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108241,
+      "comm": "llvmpipe-0",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108242,
+      "comm": "llvmpipe-1",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108243,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108244,
+      "comm": "spotiblood-rele",
+      "cpu_seconds_in_10s": 0.0
+    },
+    {
+      "process": "idle",
+      "pid": 108232,
+      "tid": 108245,
+      "comm": "spotibl:disk$0",
+      "cpu_seconds_in_10s": 0.0
+    }
+  ],
+  "note": "recorded during the final concurrent active/idle soak without sending X11 input"
+}

@@ -1,0 +1,32 @@
+{
+  "started_unix": 1798684520.4432588,
+  "note": "manual LP_NUM_THREADS comparison on final binary while final soak was otherwise running; process CPU deltas are comparable because total llvmpipe raster work dominates",
+  "results": {
+    "2": {
+      "at_1s": {
+        "cpu_seconds": 1.17,
+        "rss_kib": 159684,
+        "threads": 14
+      },
+      "after_10s": {
+        "cpu_seconds": 4.87,
+        "rss_kib": 159792,
+        "threads": 14
+      },
+      "cpu_delta_seconds": 3.7
+    },
+    "1": {
+      "at_1s": {
+        "cpu_seconds": 0.78,
+        "rss_kib": 159540,
+        "threads": 10
+      },
+      "after_10s": {
+        "cpu_seconds": 4.49,
+        "rss_kib": 159648,
+        "threads": 10
+      },
+      "cpu_delta_seconds": 3.71
+    }
+  }
+}

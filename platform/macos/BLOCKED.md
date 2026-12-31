@@ -17,6 +17,8 @@ The portable code that a future macOS frontend may reuse is deliberately outside
 - `api.blood` — typed Spotify/LRCLIB request and response conversion
 - `worker.blood` — background command/API orchestration, subject to macOS process and audio integration review
 - `covers.blood` — cache/download logic, subject to macOS cache-location review
+- `media.blood` — deterministic synthetic test-tone/normalization/band/crossfade primitives
+- `i18n.blood` — central interface catalog, subject to gettext/plural-engine expansion
 
 The Linux-only frontend is `app.blood`; macOS code must not imitate it through X11, Electron, WebView or a Rust GUI fallback. A real implementation should create a separate BloodKit/Metal view layer, then be built and validated on an authorized Mac before any packaging claim is made.
 

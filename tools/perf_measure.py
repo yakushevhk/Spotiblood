@@ -4,7 +4,7 @@
 This is not a Spotify live-client comparison. It measures the same binary, host,
 X11/lavapipe environment and synthetic fixture mode across repeated runs.
 """
-import json, os, subprocess, time, statistics, signal
+import json, os, shutil, subprocess, time, statistics, signal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,8 +31,12 @@ def stop(p):
             p.wait(timeout=2)
 
 def window_id(pid):
-    r = sh(f"xdotool search --pid {pid} 2>/dev/null | tail -1")
-    return r.stdout.strip()
+    r = sh("wmctrl -l -p 2>/dev/null")
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 3 and parts[2] == str(pid):
+            return parts[0]
+    return ""
 
 def wait_window(pid, timeout=5):
     t0 = time.perf_counter()
@@ -120,12 +124,13 @@ def keys_stress(count=1000):
     return {"operations":count,"wall_s":wall,"cpu_ticks_delta":(s1 or {}).get("cpu_ticks",0)-(s0 or {}).get("cpu_ticks",0),"rss_delta_kib":(s1 or {}).get("rss_kib",0)-(s0 or {}).get("rss_kib",0),"start":s0,"end":s1,"exit_before_stop":rc}
 
 def main():
+    shutil.rmtree(os.environ.get("SPOTIBLOOD_PERF_CONFIG_HOME", "/tmp/spotiblood-perf-empty-config"), ignore_errors=True)
     hz=int(os.sysconf("SC_CLK_TCK"))
     result={"binary":str(BIN),"binary_bytes":BIN.stat().st_size,"clock_ticks_per_second":hz,"host":{k:getattr(os.uname(),k) for k in ("sysname","nodename","release","version","machine")},"started_unix":time.time()}
     print("startup/input")
     result["startup_runs"]=measure_startup(15)
     vals,end=measure_input(15)
-    result["input_capture_proxy_ms"]={"values":vals,"median":statistics.median(vals),"p95":sorted(vals)[int(len(vals)*.95)-1],"note":"upper bound including xdotool key delivery and ImageMagick capture"}
+    result["input_capture_proxy_ms"]={"values":vals,"median":statistics.median(vals),"p95":sorted(vals)[max(0, min(len(vals)-1, int((len(vals)*95 + 99)//100)-1))],"note":"upper bound including xdotool key delivery and ImageMagick capture"}
     print("1000 operations")
     result["keyboard_1000"]=keys_stress(1000)
     print("writing",OUT)

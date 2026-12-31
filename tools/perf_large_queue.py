@@ -13,7 +13,7 @@ def write_config(count):
     for i in range(count):
         rows.append({'id':f'synthetic-{i}','uri':f'synthetic:track:{i}','name':f'Synthetic row {i}','artists':'Synthetic Fixture','album':'Large Queue','duration_ms':180000,'liked':False,'explicit':False,'cover':0x1ed760,'cover_url':''})
     (cfg/'queue.json').write_text(json.dumps({'queue':rows,'queue_sources':['large-queue-stress']*count,'queue_history':[]}))
-    (cfg/'ui-prefs.json').write_text(json.dumps({'light_theme':False,'russian':False,'font_zoom':1.0,'accent_choice':0,'sidebar_hidden':False,'queue_hidden':False,'queue_tab':0,'autoplay':True,'gapless':False,'normalize_volume':False,'visualizer_enabled':True}))
+    (cfg/'ui-prefs.json').write_text(json.dumps({'light_theme':False,'russian':False,'font_zoom':1.0,'accent_choice':0,'sidebar_hidden':False,'queue_hidden':False,'queue_tab':0,'sidebar_order':0,'autoplay':True,'gapless':False,'normalize_volume':False,'visualizer_enabled':True}))
     return str(base)
 
 def geom(wid):

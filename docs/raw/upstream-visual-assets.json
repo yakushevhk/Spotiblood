@@ -1,0 +1,56 @@
+{
+  "upstream_repository": "https://github.com/crmne/spotifast",
+  "upstream_sha": "2463f0208de7d80ff35203d95e1f795bebedb42a",
+  "license": "MIT as distributed in the upstream repository",
+  "note": "These are fixed-size public upstream documentation captures used for honest visual comparison; they are not runtime captures produced in this environment and are not same-fixture parity evidence.",
+  "assets": [
+    {
+      "asset": "docs/assets/images/home/home-dark.webp",
+      "sha256": "788622fb26a96ba13175b360363be06183e58773c78efc3a12e227b92dc7be8a",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/home/home-light.webp",
+      "sha256": "e97f0f1181baa05c7e8047964df7d4f02a09685a6f00491fa2d37136383521df",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/home/playlist-dark.webp",
+      "sha256": "d87cc43e990a2ee855a869a45ee9a00b18aa9073bd896e402601d78f210377b0",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/home/playlist-light.webp",
+      "sha256": "67499ff95442c84e69af3c545d92cc7fadfc6b00ddad3ceb830e58faa756fd07",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/home/devices-dark.webp",
+      "sha256": "ad22ea75ba22947974eb4e1ac8411ee9a4dc72912f7aec7c3c757dbed5de418a",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/home/devices-light.webp",
+      "sha256": "8edc6ced574d63147291836e07e7180fbd546b76fa738a78ea8afe6b8c2912a0",
+      "format": "WEBP",
+      "geometry": "1280x800"
+    },
+    {
+      "asset": "docs/assets/images/lyrics-fullscreen-dark.png",
+      "sha256": "6b4fd2822f5df36dcd9e9033027d898d0ea27771a5d401a7144d63e5cc5ef265",
+      "format": "PNG",
+      "geometry": "1240x800"
+    },
+    {
+      "asset": "docs/assets/images/lyrics-fullscreen-light.png",
+      "sha256": "21b612fccc4ee2d45fe59e55c22f765b6b80b7f0f909569032144dbfb6a6b8e5",
+      "format": "PNG",
+      "geometry": "1240x800"
+    }
+  ]
+}

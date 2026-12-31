@@ -1,0 +1,42 @@
+{
+  "binary": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
+  "binary_bytes": 7838000,
+  "started_unix": 1798684247.256282,
+  "clock_ticks_per_second": 100,
+  "visible_active": {
+    "seconds": 10,
+    "start": {
+      "cpu_ticks": 70,
+      "rss_kib": 159368,
+      "pss_kib": 80851,
+      "threads": 14
+    },
+    "end": {
+      "cpu_ticks": 435,
+      "rss_kib": 159544,
+      "pss_kib": 80984,
+      "threads": 14
+    },
+    "cpu_ticks_delta": 365,
+    "rss_delta_kib": 176
+  },
+  "minimized_active": {
+    "seconds": 10,
+    "start": {
+      "cpu_ticks": 470,
+      "rss_kib": 159544,
+      "pss_kib": 80984,
+      "threads": 14
+    },
+    "end": {
+      "cpu_ticks": 536,
+      "rss_kib": 159544,
+      "pss_kib": 80984,
+      "threads": 14
+    },
+    "cpu_ticks_delta": 66,
+    "rss_delta_kib": 0
+  },
+  "exit_before_stop": null,
+  "note": "short focused-vs-minimized profiling probe; not a substitute for the 30-minute active/idle soak"
+}

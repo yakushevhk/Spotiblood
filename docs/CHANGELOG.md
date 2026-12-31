@@ -8,26 +8,36 @@ This series began from owner-requested baseline `f1ad9ac38e6ba80be9c46a3274ce0e2
 
 - Declarative multi-window-capable `ui.app.Runner` integration with focus-aware repeating timers.
 - Light/dark themes across custom panels and kit controls, four custom accent colors, shared font zoom and a central keyed English/Russian catalog.
-- Ctrl/Cmd+K command palette, in-app shortcut help, sidebar hide/show and upstream-style playback/navigation shortcuts.
+- Ctrl/Cmd+K command palette, in-app shortcut help, sidebar hide/show plus persistent ordering controls, standard Ctrl/Cmd+=/-/0 font-zoom shortcuts and upstream-style playback/navigation shortcuts.
 - Library tabs, sorting modes, playlist pinning, persistent collapsible `Folder/Playlist` groups and atomic local-library persistence.
-- Interface preference persistence for theme, language, zoom, accent, panel visibility and playback feature gates.
+- Interface preference persistence for theme, language, zoom, accent, panel visibility, Queue/Recent tab and playback feature gates.
 - Right-click viewport-anchored track context menus with clamping.
-- Multiselect plus batch queue, like, playlist-add, playlist-remove and clear-selection actions.
-- Queue/Recent tabs, play-next insertion, provenance groups, local history, autoplay progression, repeat-one completion and current-device context.
+- Multiselect plus a visible collection batch action bar for like, playlist-add, playlist-remove and clear-selection actions, with queue insertion in the queue panel.
+- Queue/Recent tabs, play-next insertion, provenance groups, local history, restart persistence for local queue/history/state, deterministic offline shuffle succession, virtualized very large queues, scoped PageUp/PageDown/Home/End queue navigation, autoplay progression, repeat-one completion and current-device context.
 - Fullscreen player layout using explicitly synthetic placeholder lyrics only.
 - Portable synthetic media module: deterministic sine test tones, normalization, simple frequency-band gain, crossfade gapless joining and Settings-visible signal probe.
 - Batch playlist mutation with duplicate rejection and atomic persistence.
-- Queue visibility toggle and extended shortcut coverage: search/library/home/settings routes, mute/shuffle/repeat, lyrics, fullscreen, like-current, current artist/album and quit.
+- Bare-Q queue visibility toggle and extended shortcut coverage: search/library/home/settings routes, mute/shuffle/repeat, lyrics, fullscreen, like-current, current artist/album and quit.
 - Exact upstream-source anchor matrix with 110 rows in `docs/source-anchor-matrix.tsv`.
-- Strict raw performance harnesses in `tools/perf_measure.py` and `tools/perf_soak.py`.
+- Dense upstream-style sidebar playlist rows with square cover placeholders, playlist/owner metadata, indentation, click-to-open and pin controls, replacing the previous flat text-only collection list.
+- Upstream-style Home quick-access tiles with source-anchored 60-point horizontal geometry and width-derived columns and an eight-entry deterministic fixture before the square “Made for you” shelf, plus upstream fixed-card dimensions/spacing in a paged one-row Home shelf. Hovering quick tiles and shelf cards reveals wired circular playback controls, while card bodies open their playlist.
+- Visible upstream-style circular back/forward controls and bounded centered topbar search geometry backed by the existing object-aware navigation history.
+- Strict raw performance harnesses in `tools/perf_measure.py`, `tools/perf_soak.py` and `tools/perf_large_queue.py`, plus hidden-window profiling, upstream public-screenshot comparison tooling, generated performance documentation and native workflow capture/montage tooling.
 
 ### Fixed
 
+- Corrected the prior audit action count: `docs/manual-actions.tsv` has 166 data rows plus one header row; the earlier “167 actions” phrasing counted the header.
 - Unsupported pin emoji rendered as empty boxes on the audited X11 font stack; pin markers are now legible ASCII/text.
 - Retry status language ordering and nested translation-call bugs.
 - Command-palette non-navigation actions now close the palette where state transitions require it.
+- Fullscreen mode no longer labels itself as the compact mini player.
+- Shortcut-help and command-palette overlay cards are explicitly centered inside the viewport instead of appearing flush-left or clipped in native captures.
 - Default window geometry now matches upstream's documented 1240×800 default instead of a larger 1440×900 window.
-- Active software-rendered CPU in a same-host quick sample fell from about 420 centiseconds per 8 seconds to about 309 centiseconds after the geometry/runner changes (about 26%). The input-event full-rasterization problem remains open and is not hidden.
+- Correct command-palette focus/query lifecycle, Enter activation and viewport-clamped anchored context menus.
+- Offline bridge synchronization no longer overwrites restored or locally mutated offline queues with the seeded demo queue; Queue/Recent tab selection now round-trips through preferences.
+- Offline shuffle is no longer decorative: it changes deterministic fixture queue succession.
+- Paused offline timer repainting stopped; the queue panel again defaults hidden like upstream; Mesa lavapipe worker creation is bounded to two threads when the user has not configured `LP_NUM_THREADS`.
+- In final same-host n=15/1000-action measurements, 1000-key CPU fell from 271.61 CPU-s/6.83 cores to 59.32 CPU-s/1.97 cores (about 78.2% less CPU time) and threads fell from 38 to 14. Warm RSS fell only from 163132 to 158612 KiB (about 2.8%), so the requested memory reduction target remains unmet and is documented honestly in `docs/PERFORMANCE.md`.
 
 ### Still bounded or missing
 
@@ -35,7 +45,7 @@ This series began from owner-requested baseline `f1ad9ac38e6ba80be9c46a3274ce0e2
 - Real Spotify OAuth/account/Premium playback/protected media remain unused and untested.
 - MPRIS/tray/media keys, OS keyring, Windows, signed packaging/update, Cast/Sonos, Soloist, real MilkDrop/projectM/Winamp skins and real-time protected-audio DSP remain missing/BLOCKED with exact dependencies in `docs/PARITY.md`.
 - Upstream native paired performance/visual comparison remains blocked by missing system `libpipewire-0.3` development files and the owner approval required to install system packages.
-- Full 10k/50k virtualized-list parity is not yet implemented; see `docs/PERFORMANCE.md` for exact evidence and limits.
+- 10k/50k large-queue virtualization is implemented in a simplified queue presentation; full upstream large-library parity, dynamic measured row heights, scrollbar fidelity and page-key semantics outside the virtualized queue remain incomplete.
 
 ## Unreleased audit hardening — 2026-12-30/31
 
