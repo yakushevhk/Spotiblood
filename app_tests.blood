@@ -332,3 +332,12 @@ test "large queue virtual list realizes only a bounded window at 10k and 50k row
     assert window.first >= 39900u64 && window.first <= 40000u64
     assert window.end - window.first < 40u64
 }
+
+test "command palette filtering exposes theme and library actions in stable order" {
+    let theme = palette_visible_actions(false, "theme")
+    assert theme.len() == 1u64 && theme[0] == 12u64
+    let library = palette_visible_actions(false, "library")
+    assert library.len() == 1u64 && library[0] == 3u64
+    let all = palette_visible_actions(false, "")
+    assert all.len() == 14u64 && all[0] == 1u64
+}

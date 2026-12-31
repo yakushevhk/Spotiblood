@@ -38,6 +38,7 @@ pub enum Msg {
     ToggleCommandPalette
     PaletteChange { change: ui.FieldChange }
     CloseCommandPalette
+    PaletteActivate
     ToggleLightTheme
     CycleAccent
     ToggleRussian
@@ -1832,6 +1833,56 @@ pub fn shortcut_help_overlay(s: AppState, mut v: ui.View<Msg>) {
     }
 }
 
+pub fn palette_rows(russian: bool) -> Vec<(str, str, u64)> {
+    let rows: Vec<(str, str, u64)> = []
+    rows.push(("home", tt(russian, "go-to-home"), 1u64))
+    rows.push(("search", tt(russian, "go-to-search"), 2u64))
+    rows.push(("library", tt(russian, "go-to-your-library"), 3u64))
+    rows.push(("lyrics", tt(russian, "open-lyrics"), 4u64))
+    rows.push(("devices", tt(russian, "open-devices"), 5u64))
+    rows.push(("settings", tt(russian, "open-settings"), 6u64))
+    rows.push(("playpause", tt(russian, "play-or-pause"), 7u64))
+    rows.push(("next", tt(russian, "next-track"), 8u64))
+    rows.push(("previous", tt(russian, "previous-track"), 9u64))
+    rows.push(("mini", tt(russian, "toggle-mini-player"), 10u64))
+    rows.push(("sidebar", tt(russian, "toggle-sidebar"), 11u64))
+    rows.push(("theme", tt(russian, "toggle-light-theme"), 12u64))
+    rows.push(("language", tt(russian, "switch-english-russian"), 13u64))
+    rows.push(("shortcuts", tt(russian, "open-shortcut-help"), 14u64))
+    move rows
+}
+
+pub fn palette_msg(action: u64) -> Msg {
+    match action {
+        1u64 => .Nav { page: .Home }
+        2u64 => .Nav { page: .Search }
+        3u64 => .Nav { page: .Library }
+        4u64 => .Nav { page: .Lyrics }
+        5u64 => .Nav { page: .Devices }
+        6u64 => .Nav { page: .Settings }
+        7u64 => .PlayPause
+        8u64 => .Next
+        9u64 => .Previous
+        10u64 => .ToggleMini
+        11u64 => .ToggleSidebar
+        12u64 => .ToggleLightTheme
+        13u64 => .ToggleRussian
+        14u64 => .ToggleShortcutHelp
+        _ => .Noop
+    }
+}
+
+pub fn palette_visible_actions(russian: bool, query_text: str) -> Vec<u64> {
+    let query = std.text.ascii_lower_str(query_text.trim())
+    let visible: Vec<u64> = []
+    for row in palette_rows(russian) {
+        let (key, label, action) = row
+        let hay = std.text.ascii_lower_str(label)
+        if query.is_empty() || hay.contains(query) || key.contains(query) { visible.push(action) }
+    }
+    move visible
+}
+
 pub fn palette_action(mut v: ui.View<Msg>, zoom: UiLook, key: str, label: str, move msg: Msg) {
     let st = v.style(ui.Style { bg: .Some(panel_soft(zoom)), color: .Some(text_main(zoom)), radius: 9.0, pad: ui.Insets.xy(11.0, 8.0), font: ui.Font.sized(zoomed(13.0, zoom), ui.FACE_MEDIUM), border_w: 1.0, border: .Some(panel_line(zoom)) })
     v.button_box(key, label, .Fill, .Fixed(34.0), st, move msg)
@@ -1851,22 +1902,8 @@ pub fn command_palette_overlay(s: AppState, mut v: ui.View<Msg>) {
                     ui.kit.field(mut v, "palette-field", tt(s.russian, "type-a-command"), s.palette_query, kit_theme(s), |move c| .PaletteChange { change: move c })
                     let query = std.text.ascii_lower_str(s.palette_query.value.trim())
                     let shown = 0u64
-                    let entries = [
-                        ("home", tt(s.russian, "go-to-home"), 1u64)
-                        ("search", tt(s.russian, "go-to-search"), 2u64)
-                        ("library", tt(s.russian, "go-to-your-library"), 3u64)
-                        ("lyrics", tt(s.russian, "open-lyrics"), 4u64)
-                        ("devices", tt(s.russian, "open-devices"), 5u64)
-                        ("settings", tt(s.russian, "open-settings"), 6u64)
-                        ("playpause", tt(s.russian, "play-or-pause"), 7u64)
-                        ("next", tt(s.russian, "next-track"), 8u64)
-                        ("previous", tt(s.russian, "previous-track"), 9u64)
-                        ("mini", tt(s.russian, "toggle-mini-player"), 10u64)
-                        ("sidebar", tt(s.russian, "toggle-sidebar"), 11u64)
-                        ("theme", tt(s.russian, "toggle-light-theme"), 12u64)
-                        ("language", tt(s.russian, "switch-english-russian"), 13u64)
-                        ("shortcuts", tt(s.russian, "open-shortcut-help"), 14u64)
-                    ]
+                    v.key(.Enter, ui.Mods {}, .PaletteActivate)
+                    let entries = palette_rows(s.russian)
                     for i in 0..entries.len() {
                         let (key, label, action) = entries[i]
                         let hay = std.text.ascii_lower_str(label)
@@ -2834,6 +2871,13 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .CloseCommandPalette => {
             s.palette_open = false
+        }
+        .PaletteActivate => {
+            let visible = palette_visible_actions(s.russian, s.palette_query.value)
+            if visible.len() > 0u64 {
+                let command = palette_msg(visible[0])
+                cmds.send(move command)
+            }
         }
         .CycleAccent => {
             s.accent_choice = (s.accent_choice + 1u64) % 4u64
