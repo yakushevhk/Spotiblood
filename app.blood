@@ -120,6 +120,13 @@ pub struct LibraryStore {
     pub collapsed_playlist_folders: Vec<str> = []
 }
 
+@derive(std.Json)
+pub struct QueueStore {
+    pub queue: Vec<Track> = []
+    pub queue_sources: Vec<str> = []
+    pub queue_history: Vec<Track> = []
+}
+
 @derive(std.Json, Copy)
 pub struct UiPrefs {
     pub light_theme: bool = false
@@ -225,6 +232,7 @@ pub struct AppState {
     pub window_focused: bool = true
     pub chrome_revision: u64 = 0
     pub library_dirty: bool = false
+    pub queue_dirty: bool = false
 }
 
 pub fn uploaded_cover(covers: [UploadedCover], url: str) -> ui.ImageId {
@@ -382,6 +390,7 @@ pub fn apply_ui_prefs(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
         s.accent_choice = prefs.accent_choice
         s.sidebar_hidden = prefs.sidebar_hidden
         s.queue_hidden = prefs.queue_hidden
+        s.queue_tab = if prefs.queue_tab <= 1u64 { prefs.queue_tab } else { 0u64 }
         s.autoplay = prefs.autoplay
         s.gapless = prefs.gapless
         s.normalize_volume = prefs.normalize_volume
@@ -414,8 +423,36 @@ pub fn apply_library_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
     }
 }
 
+pub fn queue_store_path() -> str needs { std.sys.Env } {
+    std.path.join(config_root(), "queue.json")
+}
+
+pub fn save_queue_store(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    let store = QueueStore { queue: s.queue.clone(), queue_sources: s.queue_sources.clone(), queue_history: s.queue_history.clone() }
+    std.sys.Fs.write_atomic(queue_store_path(), std.bytes.of_str(std.json.encode<QueueStore>(store)))?
+}
+
+pub fn load_queue_store() -> Option<QueueStore> needs { std.sys.Env, std.sys.Fs } {
+    let text = try { std.sys.Fs.read_text(queue_store_path())? } catch { _err => return .None }
+    try { .Some(std.json.decode<QueueStore>(text)?) } catch { _err => .None }
+}
+
+pub fn apply_queue_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
+    if load_queue_store() is .Some(store) {
+        if !store.queue.is_empty() { s.queue = store.queue.clone() }
+        s.queue_sources = store.queue_sources.clone()
+        s.queue_history = store.queue_history.clone()
+    }
+}
+
 pub fn mark_library_dirty(mut s: AppState) {
     s.library_dirty = true
+}
+
+pub fn mark_queue_dirty(mut s: AppState) {
+    s.queue_dirty = true
 }
 
 pub fn default_state(bridge: u64) -> AppState {
@@ -2107,6 +2144,7 @@ pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
             let to = if delta_up { from - 1u64 } else { from + 1u64 }
             let item = try { s.queue.remove(from)? } catch { _err => return }
             if try { s.queue.insert(to, move item)?; true } catch { _err => false } {
+                s.queue_dirty = true
                 s.status = "Updated the queue order"
             }
         }
@@ -2166,6 +2204,7 @@ pub fn remember_current_track(mut s: AppState) {
         let duplicate = false
         for old in s.queue_history { if old.id == id { duplicate = true } }
         if !duplicate {
+            s.queue_dirty = true
             s.queue_history.push(track.clone())
             if s.queue_history.len() > 50u64 {
                 let _ = try { s.queue_history.remove(0u64)?; true } catch { _err => false }
@@ -2247,7 +2286,7 @@ pub fn clamp_volume(x: f32) -> u64 {
 
 pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
     if !(msg is .Tick) && !(msg is .WindowChange) { s.chrome_revision += 1u64 }
-    let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .CycleAccent
+    let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .SetQueueTab || msg is .CycleAccent
     match msg {
         .Quit => {
             cmds.quit()
@@ -2534,6 +2573,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if find_track_any(s, id) is .Some(track) {
                 s.queue.push(track.clone())
                 s.queue_sources.push(tt(s.russian, "manual-queue"))
+                s.queue_dirty = true
                 s.status = "Added to the queue"
             }
             if s.bridge != 0u64 && s.signed_in && !uri.is_empty() {
@@ -2545,6 +2585,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             if queue_index(s, id) is .Some(ix) {
                 if try { let _removed = s.queue.remove(ix)?; true } catch { _err => false } {
                     if ix < s.queue_sources.len() && try { let _source = s.queue_sources.remove(ix)?; true } catch { _err => false } {}
+                    s.queue_dirty = true
                     s.status = "Removed from the queue"
                 }
             }
@@ -2560,6 +2601,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .QueueClear => {
             s.queue.clear()
             s.queue_sources.clear()
+            s.queue_dirty = true
             s.status = "Cleared the queue"
         }
         .PlayPlaylist { id } => {
@@ -2795,6 +2837,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 let dest = if s.queue.len() == 0u64 { 0u64 } else { std.num.min<u64>(at + 1u64, s.queue.len()) }
                 if try { s.queue.insert(dest, track.clone())?; true } catch { _err => false } {
                     if try { s.queue_sources.insert(dest, tt(s.russian, "play-next"))?; true } catch { _err => false } {}
+                    s.queue_dirty = true
                     s.status = tt(s.russian, "the-track-will-play-next")
                 }
             }
@@ -2811,6 +2854,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                     added += 1u64
                 }
             }
+            if added > 0u64 { s.queue_dirty = true }
             s.status = if s.russian { "Добавлено в очередь: ${added}" } else { "Queued ${added} selected tracks" }
         }
         .BatchLikeSelected => {
@@ -2937,6 +2981,14 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
     }
     if pref_change {
         let _saved = try { save_ui_prefs(s)?; true } catch { _err => false }
+    }
+    if s.queue_dirty {
+        let saved_queue = try { save_queue_store(s)?; true } catch { _err => false }
+        if saved_queue {
+            s.queue_dirty = false
+        } else {
+            s.status = "Could not persist the local queue"
+        }
     }
     if s.library_dirty {
         let saved = try { save_library_store(s)?; true } catch { _err => false }
