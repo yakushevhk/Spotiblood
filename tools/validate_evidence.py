@@ -22,7 +22,7 @@ else:
     with actions_path.open() as f:
         actions=list(csv.DictReader(f,delimiter='\t'))
     print(f'manual actions={len(actions)}')
-    if len(actions)!=213:failures.append(f'expected 213 manual actions, found {len(actions)}')
+    if len(actions)!=219:failures.append(f'expected 219 manual actions, found {len(actions)}')
     bad=[row for row in actions if 'capture-failed' in row.get('evidence','')]
     if bad:failures.append(f'{len(bad)} manual actions have capture-failed evidence')
     for row in actions:

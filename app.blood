@@ -3764,8 +3764,12 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 s.status = "Saving a live Spotify queue as a playlist requires the live worker path and is not claimed here"
             } else {
                 let ordinal = s.playlists.len() + 1u64
-                let id = create_local_playlist_with_tracks(mut s, "Saved queue ${ordinal}", move s.queue.clone())
+                let name = "Saved queue ${ordinal}"
+                let id = create_local_playlist_with_tracks(mut s, name.clone(), move s.queue.clone())
                 s.selected_playlist = id.clone()
+                s.playlist_edit_loaded = id.clone()
+                s.playlist_edit_name.set(name.clone())
+                s.playlist_edit_description.set("Local demo playlist")
                 navigate_to(mut s, location_with_page(s, .Playlist))
                 s.status = "Saved the queue as a local demo playlist"
             }

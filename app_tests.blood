@@ -683,6 +683,9 @@ test "save queue as playlist clones the offline fixture queue" {
     assert s.playlists.len() == before + 1u64
     assert offline_playlist_rows(s, s.selected_playlist).len() == queued
     assert s.page == .Playlist
+    assert s.playlist_edit_loaded == s.selected_playlist
+    assert s.playlist_edit_name.value == s.playlists[s.playlists.len() - 1u64].name
+    assert s.playlist_edit_description.value == "Local demo playlist"
 }
 
 
