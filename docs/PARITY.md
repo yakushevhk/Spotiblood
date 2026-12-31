@@ -1,168 +1,149 @@
 # Spotifast ↔ Spotiblood parity matrix
 
-Audit basis: Spotiblood started at `c387c99603410217930f476cc27124a59b846cb4`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` (`main`, 2026-12-25) under the MIT License. BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`; see `REVISIONS.md`.
+Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License. BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 110 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
 
-Status vocabulary:
+This document is intentionally not a claim of 100% parity. It separates what is genuinely implemented, what is fixture-only, what is partial, and what remains blocked.
 
-- **OFFLINE/fixture** — personally exercised in the native Linux X11 fixture app with deterministic synthetic metadata. This is not Spotify live evidence.
-- **implemented/untested-live** — code path exists, but no real Spotify account, client ID, Premium playback or protected media was used.
+## Status vocabulary
+
+- **implemented** — wired in the native Blood app and covered by a unit/manual path. It does not imply live Spotify validation.
+- **OFFLINE/fixture** — personally exercised in the native Linux X11 fixture app using deterministic synthetic metadata. This is not live Spotify parity.
+- **implemented/untested-live** — the code path exists, but no real Spotify account, client ID, Premium playback or protected media was used.
 - **partial** — a narrower but real implementation exists.
 - **missing** — no implementation exists.
-- **BLOCKED** — cannot be truthfully implemented or validated in this session; the concrete dependency is named.
-- **not applicable** — upstream platform-specific surface does not exist on the audited Linux host.
+- **BLOCKED** — cannot truthfully be implemented or validated in this session; the concrete dependency is named.
 
-The manual action inventory is preserved in `manual-actions.tsv`. At this writing it contains more than 150 named actions, including repeats used to isolate bugs; every distinct reachable control found in the fixture app is represented at least once. Screenshots in `screenshots/` are genuine native captures. No screenshot is a browser mockup, an inverted image, a live Spotify account or protected media evidence.
+## Closed in this parity-close round
 
-## Platform and architecture boundary
-
-| Area | Upstream Spotifast | Spotiblood status | Evidence / dependency |
+| Area | Before | Now | Evidence |
 |---|---|---|---|
-| Portable product core | Rust models/workers/services across Linux, macOS and Windows | **partial** — portable Blood models, Spotify API types, PKCE, queue/playlist mutation helpers, cache and worker logic | `model.blood`, `api.blood`, `auth.blood`, `worker.blood`, 50 passing tests |
-| Linux native UI | Rust/egui/fastframe native Linux UI | **OFFLINE/fixture** — Blood `ui` retained GPU toolkit on Linux X11 | `app.blood`; genuine captures `home-dark-320.png`, `home-dark-768.png`, `home-dark-1280.png`, `home-dark-1440.png` |
-| macOS BloodKit/Metal frontend | Upstream macOS native app is Rust, not BloodKit | **BLOCKED/missing** — no BloodKit frontend is shipped or claimed | BloodKit requires Apple Silicon macOS 15+, Xcode CLT and a Metal device. This session is Linux; no authorized macOS runner/user Mac may be used, and subagents are forbidden. Linux X11 is not BloodKit evidence. |
-| Windows frontend | Upstream Windows native support | **missing/not applicable** | No Windows host or cross validation in this Linux session |
-| GUI technology rule | no browser engine upstream | **implemented** — no Electron/WebView/Rust GUI fallback | Blood `ui` only on Linux; no webview dependency exists in `package.blood` |
+| App runner/timers | chained one-second commands | declarative `ui.app.Runner` + focus-aware repeating timers | `app.blood`; `a75e5ee`, `cb14628` |
+| Theme | dark-only custom panels | wired dark/light custom panels and kit controls | light/native manual capture; palette tests |
+| Accent | fixed green | Spotify green, blue, purple, orange custom accents | accent test; Settings control |
+| Localization | scattered partial English/Russian pairs | central keyed EN/RU catalog covering the wired static UI strings | `i18n.blood`; catalog tests |
+| Font zoom | mostly absent | shared typography scaling through `UiLook` | zoom regression; Settings controls |
+| Shortcut help | absent | in-app overlay with actual bindings | manually reachable `?`/`Ctrl+/` |
+| Command palette | absent | Ctrl/Cmd+K filtered command overlay | manual navigation/actions |
+| Sidebar | fixed visible flat list | Ctrl/Cmd+B hide/show, pinned/sorted entries, collapsible slash-named folder tree | ordering/folder/persistence tests |
+| Library | saved categories only | tabs, sorting modes, pinning, persistent local playlist state | unit tests/manual fixture |
+| Playlist persistence | memory-only local edits | atomic `library.json` for local playlists, offline rows, pins and folder collapse | JSON round-trip tests |
+| Context menu | centered modal only | right-click row menu anchored at viewport coordinates with clamping | manual right-click capture |
+| Multiselect/batch | absent | row selection plus batch queue/like/clear | batch provenance tests |
+| Queue | append/remove/reorder/clear only | play-next, source provenance, local history, autoplay completion, current device state | unit tests/manual autoplay observation |
+| Fullscreen player/lyrics | absent | fullscreen player layout with explicitly synthetic placeholder lyrics only | manual capture planned/recorded in evidence set |
+| Keyboard | small subset | upstream-style playback/navigation keys added: F/search, L/library, H/home, comma/settings, Q queue, M/S/R/L/F/B actions | `4753098` |
+| Synthetic media | triangle visualizer only | deterministic sine test tones, normalization, band gain, crossfade gapless join, Settings probe | `media_tests.blood` |
+| Default geometry | 1440×900 | upstream-equivalent 1240×800 default | `perf_measure.py`; quick active CPU sample |
+| Performance evidence | inconsistent/manual | raw JSON harness for n=15 startup/input and 1000-key stress plus 30-minute active/idle soak harness | `tools/`, `docs/raw/` |
+
+## Architecture/platform boundary
+
+| Area | Upstream Spotifast | Spotiblood status | Exact boundary |
+|---|---|---|---|
+| Portable product core | Rust models/workers/services | **partial** | Blood models/API/auth/worker/media/i18n are real portable code, but upstream has a much larger session/cache/audio/device matrix. |
+| Linux native UI | Rust/egui/fastframe | **OFFLINE/fixture** | Blood `ui` retained GPU toolkit on Linux X11/lavapipe. It is not BloodKit. |
+| macOS BloodKit/Metal frontend | upstream macOS app is Rust, not BloodKit | **BLOCKED/missing** | BloodKit requires Apple Silicon macOS 15+, Xcode CLT and a real Metal device. This session is Linux, subagents are forbidden, no user Mac may be used, and X11 must never be labeled BloodKit. See `platform/macos/BLOCKED.md`. |
+| Windows frontend | upstream Windows support | **missing/not applicable** | no Windows host or validation. |
+| GUI technology | native, no browser engine | **implemented** | no Electron/WebView/Rust GUI fallback in Spotiblood. |
 
 ## Accounts, authorization and security
 
-| Flow | Upstream behavior | Spotiblood status | Evidence / limitation |
-|---|---|---|---|
-| Spotify app/client ID setup | User creates a Spotify developer app with loopback redirect | **implemented/untested-live** | Settings validates the 32-hex client ID and documents exact redirect `http://127.0.0.1:8989/login`; no real client ID used in audit |
-| Authorization Code + PKCE | Browser consent, loopback callback, token exchange | **implemented/untested-live** | PKCE S256 vector, state parsing and form body unit tests; deterministic in-memory HTTP stub tests token exchange |
-| OAuth state/CSRF | Callback must match generated state | **implemented** | `parse_redirect_line` exact-state regression coverage; mismatched/malformed state rejected |
-| Token persistence | Protected OS storage upstream | **partial** — owner-only atomic file, not OS keyring | Fixed from `0644`-capable atomic staging to explicit `0600` `AtomicFile`; regression verifies mode, malformed JSON and removal. Keyring integration is missing. |
-| Token refresh/revocation/expiry | Refresh expired tokens and fail closed on revocation | **partial** | deterministic mock tests cover refresh request shape, malformed response and `400 invalid_grant`; live revocation untested. Refresh token is preserved when Spotify omits rotation. |
-| Secret logging/redaction | upstream redacts credentials/proxy data | **partial** | Spotiblood does not print token values in normal paths; formal log-redaction audit is limited because the app has minimal logging |
-| Playback authorization | separate local playback approval upstream | **partial** | one Spotify session is used; librespot token handoff exists but real Premium playback is untested |
+| Flow | Status | Evidence/limit |
+|---|---|---|
+| Spotify client ID validation/setup | **implemented/untested-live** | Settings validates 32-hex IDs; no real client ID used. |
+| Authorization Code + PKCE | **implemented/untested-live** | S256 vector, redirect parser, form body and in-memory HTTP stub tests. |
+| OAuth state/CSRF | **implemented** | exact-state acceptance/rejection tests. |
+| Token persistence | **partial** | explicit owner-only `0600` atomic file with malformed/expiry tests; OS keyring is still missing. |
+| Token refresh/revocation | **partial** | deterministic mock refresh, malformed response and `400 invalid_grant` tests; live refresh/revoke untested. |
+| Secret redaction | **partial** | normal paths do not print token values; no complete upstream-equivalent logging/redaction subsystem. |
 
-## Navigation and application shell
+## Navigation, views and interaction parity
 
-| Flow | Upstream behavior | Spotiblood status | Evidence |
-|---|---|---|---|
-| Home | shelves, recommendations, Made for you, playlist cards | **partial OFFLINE/fixture** | home fixture cards and Heavy rotation verified visually; no personalized recommendations or Made-for-you source |
-| Search page | full catalogue search and result categories | **partial OFFLINE/fixture** | fixture filtering across tracks/albums/artists/shows; online typed Spotify search implemented but untested-live |
-| Library | playlists/liked/songs/albums/artists/podcasts with sorting/filtering | **partial OFFLINE/fixture** | saved fixture categories exist; no shelf tabs, library sort menu, pinned ordering or folder tree |
-| Album page | tracks, save, artist/release metadata | **OFFLINE/fixture partial** | opened album, inspected rows, save control; live album endpoint implemented but untested |
-| Artist page | top tracks, liked songs by artist, releases, follow, prerelease countdown | **partial OFFLINE/fixture** | artist opened and follow toggled; prerelease countdown/radio missing |
-| Playlist page | owned/unowned playlist detail and playback | **partial OFFLINE/fixture** | fixture create/edit/add/reorder/remove verified; live API methods exist but untested |
-| Podcast show/episodes | saved shows and episode lists | **OFFLINE/fixture partial** | synthetic fixture show/episodes verified after audit fix; live endpoint implemented but untested |
-| Lyrics page | fullscreen/docked lyrics, Spotify lyrics with LRCLIB fallback | **partial OFFLINE/fixture** | synthetic fixture lyrics render and highlight; LRCLIB exact/search/cache implemented for signed-in use, but Spotify-provided lyrics are absent |
-| Devices page | device list and transfer | **OFFLINE/fixture partial** | device selection manually verified in fixture; live Connect implemented but untested |
-| Settings | broad upstream preferences | **partial OFFLINE/fixture** | client ID, redirect copy, autostart, cache, local playback/index controls verified; many settings missing |
-| Back/forward | Alt+Left/Right object-aware navigation | **implemented OFFLINE/fixture** | audit found missing behavior; implemented history with playlist/album/artist/show identity and verified visually |
-| Sidebar collapse/responsive navigation | adaptive shell upstream | **partial** | compact rail below 700px implemented during audit; no user-pinned sidebar ordering or hide/show toggle |
-| Empty/error/loading/retry/offline states | mature upstream error surfaces | **partial** | fixture empty states exist for search/show/lyrics/settings; comprehensive network retry/offline state machine is missing |
-| Command palette / Go to | Ctrl+K palette upstream | **missing** | no implementation |
-| Keyboard shortcut dialog | upstream shortcuts dialog | **missing** | shortcuts are documented in README only |
+| Upstream surface | Status | Remaining gap |
+|---|---|---|
+| Home shelves/cards | **partial OFFLINE/fixture** | no real personalized recommendations or Made-for-you backend. |
+| Search categories | **partial OFFLINE/fixture** | fixture/live typed search exist, but upstream richer result ranking/actions absent. |
+| Library tabs/sorting/pinning/folders | **partial implemented** | tabs/sorting/pins/collapsible slash-name folders are wired; upstream full drag-created nested folder graph and sync are absent. |
+| Album/artist/playlist/show routes | **partial OFFLINE/fixture** | routes exist; live endpoint coverage and upstream detail density are incomplete. |
+| Lyrics page/fullscreen | **partial OFFLINE/fixture** | LRCLIB fallback exists for signed-in use; fullscreen uses synthetic placeholder text only. Spotify-provided lyrics are absent. |
+| Devices | **partial OFFLINE/fixture** | fixture device switching works; live Connect untested. |
+| Back/forward | **implemented OFFLINE/fixture** | object-aware Alt+Left/Right; mouse extra buttons not implemented. |
+| Empty/loading/offline/error/retry | **partial implemented** | state banner and retry are wired; not every endpoint has a distinct upstream-quality error surface. |
+| Command palette | **partial implemented** | filtered actions exist; upstream library-aware go-to palette is richer. |
+| Shortcut dialog | **implemented** | documents actual wired bindings. |
+| Focus traversal | **partial implemented** | Blood native Tab/Shift+Tab/Enter/Space path; no real screenreader validation. |
+| Tooltips/accessibility | **partial** | many `describe_label` labels exist; visual tooltip parity and AT-SPI validation incomplete. |
 
-## Track lists, menus and selection
+## Track rows, menus and batch operations
 
-| Flow | Upstream behavior | Spotiblood status | Evidence |
-|---|---|---|---|
-| Track row play | row play action | **OFFLINE/fixture** | manually exercised; playback state changed in fixture |
-| Track row queue append | add one row | **OFFLINE/fixture** | plus/menu actions exercised; queue count/order inspected |
-| Track row like | save/remove liked | **OFFLINE/fixture** | exercised in fixture; live endpoint untested |
-| Track context menu | anchored menu with many actions | **partial** | right-click and ellipsis open a centered modal action sheet; it is not an anchored native context menu |
-| Copy title/artists/link | clipboard actions | **implemented OFFLINE/fixture** | verified with `xclip`: title `Rosewood`, artists `Bonobo`, link `https://open.spotify.com/track/rosewood` |
-| Multi-select rows | upstream selections and batch operations | **missing** | no row selection model |
-| Drag and drop rows/cards | drag tracks to queue/playlists, horizontal card dragging | **missing** | no drag model in Blood UI implementation |
-| Radio from song | upstream song radio | **missing** | no radio endpoint/page |
-| Hide songs in Spotify editorial playlists | upstream streaming-session capability | **missing/BLOCKED** | requires Spotify private/session interfaces beyond public Web API; not implemented |
-| Pre-save/upcoming albums | upstream prerelease countdown | **missing** | no prerelease model/page |
+| Flow | Status | Evidence/limit |
+|---|---|---|
+| play/like/queue/copy title/artists/link | **implemented OFFLINE/fixture** | clipboard verified with xclip in prior audit. |
+| anchored context menu | **implemented OFFLINE/fixture** | right-click row coordinates clamp inside viewport; ellipsis fallback remains centered. |
+| multiselect | **partial implemented** | row selection state and visual selection exist; exact upstream modifier-click semantics are incomplete. |
+| batch queue/like/clear | **implemented OFFLINE/fixture** | provenance and state regressions. |
+| batch playlist add/remove | **missing** | not yet wired. |
+| drag/drop | **partial/missing** | keyboard-accessible arrow reorder is the exact safe equivalent currently implemented; mouse drag and cross-panel drop are absent. |
+| song radio/hide editorial songs/presave | **missing/BLOCKED** | no public API equivalent or no implementation. |
 
 ## Playlist mutation
 
-| Flow | Upstream behavior | Spotiblood status | Evidence |
-|---|---|---|---|
-| Create playlist | create in account | **partial** | deterministic offline fixture creation verified; live create API implemented but untested |
-| Edit name/description | owned playlist editing | **partial** | offline fixture edit form initially missing, fixed and manually verified; live update implemented but untested |
-| Add track | add owned playlist item | **partial** | offline fixture add verified; live add implemented but untested |
-| Duplicate detection | skip duplicates when adding selection | **partial** | duplicate rejection logic exists; upstream selection batch flow absent |
-| Remove track | remove row | **partial** | offline fixture remove verified (including accidental genuine coordinate probe); live remove implemented but untested |
-| Reorder track | move rows | **partial** | offline fixture up/down verified; live move implemented but untested; drag reorder absent |
-| Playlist cover upload/choose | upstream custom/generated covers | **missing** | only downloaded/static cover rendering exists |
-| Folder tree/playlist organization | upstream playlist tree/folders | **missing** | flat sidebar list only |
-| Local playlist persistence across restarts | upstream caches account playlists | **partial** | offline-created fixture playlists are memory-only; live data comes from Spotify/cache paths |
+| Flow | Status | Limit |
+|---|---|---|
+| create/edit/add/remove/reorder offline | **implemented OFFLINE/fixture** | deterministic local implementation; live API methods untested. |
+| persistence | **implemented for local fixture state** | `library.json` persists local playlists, tracks, pins and collapsed folders; it is not a Spotify offline cache. |
+| duplicate detection | **partial** | local add rejects duplicates; upstream batch duplicate UX incomplete. |
+| playlist covers/upload/generated art | **missing/partial** | deterministic placeholder colors only. |
+| folder tree | **partial implemented** | `Folder/Name` convention, clickable collapse and persistence; no drag-created arbitrary folder graph. |
 
-## Queue
+## Queue and playback
 
-| Flow | Upstream behavior | Spotiblood status | Evidence |
-|---|---|---|---|
-| Queue panel | Queue/Recent tabs and detailed rows | **partial** | queue panel exists; no Recent tab and no source/context annotations |
-| Add to queue | append songs | **implemented OFFLINE/fixture** | row/menu/queue actions exercised |
-| Remove from queue | remove user-queued local rows when possible | **partial OFFLINE/fixture** | implemented locally during audit; Spotify Web API has no public queue-remove endpoint, so live remote mutation is honestly not claimed |
-| Reorder queue | local queue reorder | **partial OFFLINE/fixture** | move up/down implemented and manually verified; no drag reorder; no public Spotify remote reorder endpoint |
-| Clear queue | clear local queue | **partial OFFLINE/fixture** | implemented and visible in queue header; no public Spotify remote clear endpoint |
-| Play next | insert after current | **missing** | only append exists |
-| Current selection persistence | current row stays highlighted/follows device | **partial** | current fixture row highlighted; robust device-follow semantics upstream are absent |
-| Queue history/previous awareness | upstream history-aware Previous highlight | **missing** | no playback history model |
+| Flow | Status | Limit |
+|---|---|---|
+| append/remove/reorder/clear | **partial OFFLINE/fixture** | local queue mutation is real; public Spotify Web API does not expose remote remove/reorder/clear, so no false remote claim. |
+| play-next | **implemented OFFLINE/fixture** | insertion and provenance test. |
+| Recent/history/source | **partial** | local history/source vectors exist; full Queue/Recent tab UI and persistent history are incomplete. |
+| current-device state | **partial** | device name/selection reflected locally; upstream device-follow robustness absent. |
+| autoplay | **implemented OFFLINE/fixture** | automatic fixture completion observed; real playback untested. |
+| repeat one/all/off | **partial** | repeat-one completion regression; upstream remote semantics untested. |
+| EQ/normalization/gapless | **partial synthetic** | genuine portable signal functions exist and are wired to a Settings probe; no real protected audio pipeline. |
+| visualizer | **partial synthetic** | sine-amplitude visualizer, not MilkDrop/projectM or real music analysis. |
 
-## Playback and player chrome
+## Keyboard shortcut matrix
 
-| Flow | Upstream behavior | Spotiblood status | Evidence |
-|---|---|---|---|
-| Play/pause/next/previous | transport controls | **OFFLINE/fixture** | manually exercised; live Connect endpoints implemented but untested |
-| Shuffle/repeat | toggle/cycle | **OFFLINE/fixture** | manually exercised fixture state |
-| Seek | slider and keyboard seek | **OFFLINE/fixture** | slider exists; keyboard bindings added for both Linux Ctrl modifier representations |
-| Volume/mute | slider, buttons, keyboard | **OFFLINE/fixture** | mute and volume actions exercised; upstream remote-volume reconciliation absent |
-| Device transfer | choose Spotify Connect device | **implemented/untested-live** | fixture device switching manually verified; live transfer untested |
-| Local playback | librespot endpoint | **implemented/untested-live/BLOCKED-live** | start/stop/sign-in gate verified; no real Premium account or protected stream used |
-| Gapless/normalization/bitrate/EQ | upstream audio pipeline controls | **missing** | no decoded audio pipeline in Spotiblood; cannot be truthfully implemented from protected Connect audio |
-| Autoplay | upstream playback preference | **missing** | no setting |
-| Mini player | Winamp-style skinned mini player | **partial** | Spotiblood compact mini player manually exercised at multiple widths; it is not a Winamp skin renderer |
-| Fullscreen/visual player | upstream fullscreen lyrics/MilkDrop surfaces | **missing/partial** | compact mini only; no fullscreen visual window |
-| Player-bar visualizer | spectrum/waveform driven by audio | **partial synthetic** | deterministic local synthetic bars added during audit; no protected audio analysis and no claim of music-reactive parity |
-| Synthetic/nonmusical test media | required audit boundary | **implemented** | no copyrighted music, lyrics or covers are downloaded or reconstructed; fixture uses metadata/placeholders only |
+Implemented in Spotiblood: Space, Ctrl/Cmd+Left/Right previous/next, Ctrl/Cmd+Up/Down volume, Shift+Ctrl/Cmd+Left/Right seek, Alt+Left/Right navigation, Ctrl/Cmd+F and `/` search, Ctrl/Cmd+L library, Ctrl/Cmd+H home, Ctrl/Cmd+comma settings, Ctrl/Cmd+B sidebar, Ctrl/Cmd+K palette, Ctrl/Cmd+slash or `?` help, Q/Ctrl+Shift+Q queue visibility, M mute, S shuffle, R repeat, L lyrics, F fullscreen, B like-current, Tab/Shift+Tab traversal, Enter/Space activation and Escape overlay close.
 
-## Operating-system integration
+Still missing or partial: Ctrl/Cmd+Q quit, Ctrl/Cmd+W close-window semantics, Ctrl/Cmd+Shift+A current artist, Ctrl/Cmd+Shift+B current album/show, full PageUp/PageDown/Home/End list semantics, MilkDrop/Winamp shortcuts, OS media keys and mouse Extra1/Extra2 navigation.
 
-| Flow | Upstream behavior | Spotiblood status | Evidence / dependency |
-|---|---|---|---|
-| Autostart | start with computer/window/tray | **partial OFFLINE** | XDG desktop entry enable/disable manually verified; no tray-start mode |
-| Tray | keep playing, tray menu/icon | **missing/BLOCKED** | Blood Linux UI does not currently expose a tray/StatusNotifier API in the audited toolkit |
-| Media keys / MPRIS | Linux media keys and desktop control | **missing/BLOCKED** | no MPRIS binding exists in Blood `ui`; needs a Linux D-Bus/MPRIS service integration |
-| macOS menu bar/Touch Bar/notch | upstream mac integrations | **missing/not applicable** | requires real macOS frontend/host APIs |
-| Windows thumbbar/media integration | upstream Windows integration | **missing/not applicable** | no Windows host validation |
-| Clipboard | system clipboard integration | **implemented OFFLINE** | copy actions verified with `xclip` |
-| OS keyring/credential store | protected account storage upstream | **missing** | owner-only file implemented, keyring integration absent |
-| Packaging/repositories | installers, packages, updates | **partial** | local Linux desktop/install script exists; no signed repository, updater or macOS package |
+## Appearance and localization
 
-## Appearance, localization and accessibility
+| Surface | Status | Limit |
+|---|---|---|
+| dark theme | **implemented** | default. |
+| light theme | **implemented** | custom panels + kit controls manually verified. |
+| system accent/theme | **missing/partial** | Blood pinned Linux UI does not expose a desktop-wide system accent API; four custom accents are implemented instead. |
+| localization | **partial** | central EN/RU catalog covers wired static UI strings. Upstream ships many more gettext locales/plural forms; full import requires a larger gettext-compatible pipeline. |
+| font zoom | **partial implemented** | shared typography scaling; some fixed-height clipping may remain at extreme zoom. |
+| icons/typography/spacing/transitions | **partial** | hierarchy and native geometry are close in fixture captures, but not 1:1 upstream. Blood X11 uses different fonts/rendering/scrolling and cannot be represented as pixel-identical. |
 
-| Flow | Upstream behavior | Spotiblood status | Evidence / dependency |
-|---|---|---|---|
-| Dark theme | complete dark appearance | **implemented OFFLINE** | genuine dark screenshots at 320/768/1280/1440 widths |
-| Light theme/system theme/custom colors/Omarchy | full theme system upstream | **missing** | colors are hard-coded through many custom drawing helpers; no honest light screenshot exists, so none is supplied |
-| Locale/translations | complete translations for supported languages | **missing** | UI strings are English-only; no i18n catalog architecture |
-| Font choice/zoom | upstream font and zoom preferences | **missing** | fixed font sizing; responsive layout adapts but semantic zoom is absent |
-| Accessibility labels | AccessKit/AT-SPI upstream through egui/fastframe | **partial/BLOCKED-validation** | compact/icon controls received explicit `describe_label` metadata; Blood Linux notes keep AT-SPI off by default, so no screen-reader validation is claimed |
-| Focus behavior | keyboard focus across dialogs/pages | **partial** | Ctrl+L nested search-field focus bug found, fixed and verified; full focus traversal not implemented/validated |
-| Responsive 320/768/1280/1920 | adaptive upstream desktop layout | **partial OFFLINE** | 320 sidebar/playback/card clipping bugs found and fixed; 768/1280 verified; fixed 1920 capture is documented in screenshots |
-| Text clipping/typography | polished upstream layout | **partial** | compact row actions hide nonessential controls, explicit heights and text boxes reduce clipping; not all long Unicode strings are manually covered |
+## Visual comparison honesty
 
-## Network services and media-source integrations
+Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit, plus feature captures added in this round where listed in the changelog/evidence index. `upstream-spotifast-home.png` is a public upstream screenshot used only as a reference; it is **not** a same-fixture live paired capture.
 
-| Flow | Upstream behavior | Spotiblood status | Evidence / dependency |
-|---|---|---|---|
-| Spotify Web API library/search/player endpoints | broad typed API coverage | **partial implemented/untested-live** | many endpoints typed and unit-tested for JSON/wire shape; no real account calls in audit |
-| Spotify Connect push/session internals | upstream session-driven updates and private playback session behavior | **missing/BLOCKED** | public Web API polling/control only; private Spotify session internals are not implemented or bypassed |
-| Soloist | guided key setup, native audio route, EQ/visualizer integration | **missing/BLOCKED** | external Spotify Soloist service/key and platform audio routing are unavailable; no external account/installation was created without owner approval |
-| Cast discovery/control | Google Cast speakers/groups through Spotify Connect | **missing/BLOCKED** | requires network discovery plus live Spotify Connect devices; no real devices/account used |
-| Sonos behavior | volume/selection reconciliation through Connect | **missing/BLOCKED** | requires Sonos hardware/network plus live Spotify Connect account |
-| Local files | playlist local files at any sample rate, metadata/unicode correctness | **partial** | recursive MP3/MP4/M4P/FLAC index, ffprobe metadata, librespot-compatible form-encoded local URIs; no real playlist-linked local playback validated |
-| Cover art | downloaded real artwork and mosaics | **partial/BLOCKED-live** | download/decode/cache pipeline exists; audit used placeholders and did not fetch protected media |
-| Proxy support | system/manual HTTP/SOCKS proxy with protected password | **missing** | no proxy configuration in Blood HTTP layer integration |
+A true paired upstream-native montage is **BLOCKED** on this host: the pinned upstream crate requires system `libpipewire-0.3` development files even for a local build, no upstream binary is provisioned, and installing system packages requires explicit owner approval. No fake pairing is substituted. Unavoidable differences even after a build becomes possible include font shaping/fallback, GPU/API rasterization, native window chrome, scroll physics, emoji support, platform key modifier mapping and accessibility bridges.
 
-## Performance and reliability requirements
+## Platform/media integration matrix
 
-| Requirement | Result |
-|---|---|
-| Paired exact upstream/client synthetic workload, ≥15 runs | **BLOCKED** for exact pairing: upstream pinned revision does not compile on this audit image because system `libpipewire-0.3` development files are absent, and installing system packages without owner approval is prohibited. No fake pairing is claimed. |
-| Spotiblood ≥15-run startup/input/RSS evidence | measured by `bench/performance.py`; raw output in `PERFORMANCE.md` after the run completes |
-| 30-minute/1000+ action stress | 1000 keyboard-action stress is implemented in the harness; a full 30-minute soak is not claimed unless raw evidence says otherwise |
-| 10k/50k library stress | **missing** — fixture app currently loads a small deterministic library; no honest large-library evidence yet |
-| ≥25% lower CPU/RSS than upstream | **not measurable** because exact upstream binary is blocked; no claim made |
+| Integration | Status | Exact dependency/approval needed |
+|---|---|---|
+| macOS BloodKit/Metal | **BLOCKED/missing** | real Apple Silicon macOS 15+, Xcode CLT, Metal, user approval/runner; subagents currently forbidden. |
+| MPRIS/tray/media keys | **missing/BLOCKED** | Blood pinned Linux shell has no tray/MPRIS service; implementing requires a D-Bus service layer and host validation. |
+| OS keyring | **missing** | Secret Service/libsecret or zbus implementation and validation; owner-only file fallback remains. |
+| packaging/self-update | **missing/BLOCKED** | release packaging, signing, update channel and owner-approved distribution design. |
+| Windows | **missing/not applicable** | Windows host/runner. |
+| Cast/Sonos | **missing/BLOCKED** | multicast discovery plus real or high-fidelity devices; external network playback is forbidden in this audit. |
+| MilkDrop/projectM/Winamp/Soloist | **missing/BLOCKED** | large independent visual/skin/playback subsystems; Soloist touches proprietary Spotify playback infrastructure and cannot be recreated lawfully from public APIs here. |
 
-## Bottom line
+## Test/verification boundary
 
-Spotiblood is a real native Blood Linux implementation with a substantial offline-exercised core, but it is not full Spotifast parity and is not a BloodKit macOS application. Live Spotify sign-in, Premium playback, real playlist mutation, protected media and device integrations remain untested by design. The largest missing upstream subsystems are Soloist, true audio analysis/EQ, MilkDrop/projectM, Winamp skin rendering, command palette, multi-select/drag-and-drop, themes/translations, MPRIS/tray, OS keyring, Cast/Sonos validation, package repositories/updater and the macOS BloodKit frontend.
+Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 67/67 tests passing, release binary builds. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.

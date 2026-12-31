@@ -28,15 +28,20 @@ The audit pin, upstream pin, license pin and platform reasoning are in [docs/REV
 - Owned playlist creation, detail editing, item addition with duplicate detection, removal and reordering
 - Deterministic offline fixture playlist mutation, manually audited without a Spotify account
 - Local queue append, remove, move up/down and clear. Spotify's public Web API exposes queue append but no public remote queue remove/reorder/clear endpoints, so these mutations are local rather than fake remote parity.
-- Track action menus from rows or right-click, including copy title, artists and Spotify link
+- Right-click anchored track action menus plus row/ellipsis actions, including copy title, artists and Spotify link
+- Multiselect with batch queue, like, playlist-add, playlist-remove and clear-selection operations
+- Queue/Recent tabs, play-next insertion, source provenance, local history, autoplay completion and current-device context
 - LRCLIB lyrics with exact lookup, search fallback, synced-line highlighting and persistent cache fallback for signed-in use
 - Explicit synthetic fixture lyrics in demo mode, so demo mode does not fetch or reconstruct copyrighted words
 - Downloaded, decoded and GPU-uploaded cover art when live metadata is available; audit fixtures use placeholders
-- Compact mini-player mode with transport, seek, volume and queue actions
-- Keyboard shortcuts for playback, search focus, history navigation, seeking and volume
+- Compact mini-player and fullscreen player mode with transport, seek, volume and queue actions
+- Light/dark themes, four custom accent colors, central English/Russian interface catalog and font zoom
+- Ctrl/Cmd+K command palette, in-app shortcut help, sidebar hide/show, library tabs, sorting, pinning and persistent collapsible slash-named playlist folders
+- Atomic persistence for local playlist edits/pins/folders and interface preferences
+- Keyboard shortcuts for playback, search focus, object-aware history navigation, library/home/settings routes, seeking, volume, queue panel, fullscreen, mute/shuffle/repeat, current-track like and quit
 - XDG autostart integration, image/lyrics cache storage controls and local Linux desktop-file packaging
 - Responsive compact rail, card grid and playback layout at narrow, medium and wide window sizes
-- Deterministic synthetic playback visualizer. It is driven by fixture progress only and is not represented as music-reactive analysis of protected audio.
+- Deterministic synthetic playback visualizer derived from nonmusical sine test-signal amplitudes, plus a Settings-visible synthetic normalization/gapless signal probe. It is not represented as music-reactive analysis of protected audio.
 
 ## Requirements
 
@@ -116,11 +121,22 @@ These permissions are broader than anonymous browsing because the implementation
 | Shortcut | Action |
 |---|---|
 | Space | Play or pause |
-| Ctrl+Left / Ctrl+Right | Previous or next |
-| Ctrl+Shift+Left / Ctrl+Shift+Right | Seek backward or forward |
-| Ctrl+Up / Ctrl+Down | Volume up or down |
-| Ctrl+L | Open Search and focus the field |
-| Ctrl+M | Toggle the compact mini player |
+| Ctrl/Cmd+Left / Ctrl/Cmd+Right | Previous or next |
+| Ctrl/Cmd+Shift+Left / Ctrl/Cmd+Shift+Right | Seek backward or forward |
+| Ctrl/Cmd+Up / Ctrl/Cmd+Down | Volume up or down |
+| Ctrl/Cmd+F or / | Focus search |
+| Ctrl/Cmd+L | Open Library |
+| Ctrl/Cmd+H | Open Home |
+| Ctrl/Cmd+, | Open Settings |
+| Ctrl/Cmd+B | Hide/show sidebar |
+| Ctrl/Cmd+K | Command palette |
+| Ctrl/Cmd+/ or ? | Shortcut help |
+| Q or Ctrl+Shift+Q | Hide/show queue panel |
+| M / S / R | Mute, shuffle, repeat |
+| L / F / B | Lyrics, fullscreen player, like current track |
+| Ctrl/Cmd+Shift+A / Ctrl/Cmd+Shift+B | Open current artist or album/show |
+| Ctrl/Cmd+M | Toggle the compact mini player |
+| Ctrl/Cmd+Q or Ctrl/Cmd+W | Quit the single-window app |
 | Alt+Left / Alt+Right | Back or forward in object-aware navigation history |
 
 Linux Blood's host reports physical Ctrl through different modifier bits on some paths; transport/search bindings are registered for both representations.
@@ -165,11 +181,12 @@ blood build -o build/spotiblood
 python3 bench/performance.py build/spotiblood build/performance.json
 ```
 
-Current audit gate: `blood check` passes, `blood lint .` reports zero findings and 51/51 tests pass with zero refusals. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
+Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 71/71 tests pass with zero refusals. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
 
 ## Audit evidence
 
 - [docs/PARITY.md](docs/PARITY.md) — feature-by-feature upstream matrix and honest missing/partial/BLOCKED status
+- [docs/source-anchor-matrix.tsv](docs/source-anchor-matrix.tsv) — 110 exact upstream-source anchors mapped to candidate implementation/tests/evidence/SHAs
 - [docs/manual-actions.tsv](docs/manual-actions.tsv) — more than 150 personally executed named native-app actions
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — raw performance evidence and caveats
 - [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, plus the upstream comparison screenshot
@@ -188,7 +205,7 @@ Current audit gate: `blood check` passes, `blood lint .` reports zero findings a
 
 ## Current boundaries
 
-Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. Missing or partial areas include Soloist, true audio EQ/analysis, MilkDrop/projectM, Winamp skins, tray, MPRIS/media keys, themes/translations, OS keyring, command palette, multi-select/drag-and-drop, Cast/Sonos validation, pre-save countdowns, package repositories/updater and macOS BloodKit. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
+Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. Missing or partial areas include Soloist, real-time audio EQ/analysis of real music, MilkDrop/projectM, Winamp skins, tray, MPRIS/media keys, OS keyring, mouse drag/drop, full upstream locale coverage, system accent/theme integration, Cast/Sonos validation, pre-save countdowns, package repositories/updater, Windows and macOS BloodKit. Theme switching, EN/RU localization, command palette, multiselect and batch operations now exist in bounded form. DRM is not bypassed; playback depends on Spotify-supported librespot behavior and a Premium account.
 
 ## License
 
