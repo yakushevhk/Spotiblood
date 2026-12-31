@@ -312,3 +312,10 @@ test "queue store JSON preserves queue sources and recent history" {
     assert decoded.queue_history.len() == 1u64
     assert decoded.queue[0].id == decoded.queue_history[0].id
 }
+
+test "empty queue store JSON remains empty instead of falling back to the demo queue" {
+    let decoded = std.json.decode<QueueStore>(std.json.encode<QueueStore>(QueueStore {}))?
+    assert decoded.queue.len() == 0u64
+    assert decoded.queue_sources.len() == 0u64
+    assert decoded.queue_history.len() == 0u64
+}

@@ -441,7 +441,7 @@ pub fn load_queue_store() -> Option<QueueStore> needs { std.sys.Env, std.sys.Fs 
 
 pub fn apply_queue_store(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
     if load_queue_store() is .Some(store) {
-        if !store.queue.is_empty() { s.queue = store.queue.clone() }
+        s.queue = store.queue.clone()
         s.queue_sources = store.queue_sources.clone()
         s.queue_history = store.queue_history.clone()
     }
