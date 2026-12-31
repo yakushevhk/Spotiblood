@@ -5,7 +5,7 @@ The script performs real key/pointer input against a real native window. It does
 not sign in, contact Spotify or use protected media. Screenshots are evidence,
 not claims of live Spotify parity.
 """
-import json, os, subprocess, sys, time
+import json, os, signal, subprocess, sys, time
 from pathlib import Path
 
 BIN=Path(sys.argv[1] if len(sys.argv)>1 else 'build/spotiblood-release').resolve()
@@ -49,7 +49,7 @@ def shot(wid,name):
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
-    proc=subprocess.Popen([str(BIN)],env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    proc=subprocess.Popen([str(BIN)],env=ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True)
     log=[]
     try:
         wid=find_window(proc.pid);activate(wid)
@@ -109,10 +109,14 @@ def main():
         evidence=shot(wid,'settings-feature-gates')
         record('open and scroll settings feature gates','Ctrl+comma then seven wheel-down events',evidence)
     finally:
-        try:proc.terminate();proc.wait(timeout=2)
-        except Exception:
-            try:proc.kill()
-            except Exception:pass
+        if proc.poll() is None:
+            try:os.killpg(proc.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
+            try:proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                try:os.killpg(proc.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+                proc.wait(timeout=2)
     (OUT/'actions.json').write_text(json.dumps(log,indent=2)+'\n')
     with (OUT/'actions.tsv').open('w') as f:
         f.write('action\tinput\tresult\tevidence\n')
