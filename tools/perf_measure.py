@@ -4,7 +4,7 @@
 This is not a Spotify live-client comparison. It measures the same binary, host,
 X11/lavapipe environment and synthetic fixture mode across repeated runs.
 """
-import json, os, shutil, subprocess, time, statistics, signal
+import hashlib, json, os, shutil, subprocess, time, statistics, signal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -126,7 +126,7 @@ def keys_stress(count=1000):
 def main():
     shutil.rmtree(os.environ.get("SPOTIBLOOD_PERF_CONFIG_HOME", "/tmp/spotiblood-perf-empty-config"), ignore_errors=True)
     hz=int(os.sysconf("SC_CLK_TCK"))
-    result={"binary":str(BIN),"binary_bytes":BIN.stat().st_size,"clock_ticks_per_second":hz,"host":{k:getattr(os.uname(),k) for k in ("sysname","nodename","release","version","machine")},"started_unix":time.time()}
+    result={"binary":str(BIN),"binary_bytes":BIN.stat().st_size,"binary_sha256":hashlib.sha256(BIN.read_bytes()).hexdigest(),"clock_ticks_per_second":hz,"host":{k:getattr(os.uname(),k) for k in ("sysname","nodename","release","version","machine")},"started_unix":time.time()}
     print("startup/input")
     result["startup_runs"]=measure_startup(15)
     vals,end=measure_input(15)

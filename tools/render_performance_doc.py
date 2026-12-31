@@ -37,18 +37,19 @@ def main():
  strict=[]
  for p in glob.glob(str(RAW/'perf-*.json')):
   q=Path(p)
-  if q.name.startswith(('perf-large-','perf-hidden-','perf-soak-')):continue
+  if q.name.startswith(('perf-large-','perf-hidden-','perf-soak-','perf-legacy-')):continue
   if q==BASE:continue
   strict.append(p)
  if not strict:raise SystemExit('no final strict perf file')
  final=load(sorted(strict)[-1])
  bs=perf_summary(base);fs=perf_summary(final)
- large=load(latest('perf-large-queue-*.json'))
- hidden=load(latest('perf-hidden-*.json'))
- final_soak=load(latest('perf-soak-*.json'))
+ large_path=latest('perf-large-queue-*.json');large=load(large_path)
+ hidden_path=latest('perf-hidden-*.json');hidden=load(hidden_path)
+ final_soak_path=latest('perf-soak-*.json');final_soak=load(final_soak_path)
  base_soak=load(BASE_SOAK)
  bso=soak_summary(base_soak);fso=soak_summary(final_soak,final_soak.get('clock_ticks_per_second',100))
  thread=load(RAW/'renderer-thread-profile-final.json')
+ memory=load(RAW/'memory-map-profile-final.json') if (RAW/'memory-map-profile-final.json').exists() else None
  lp=load(RAW/'renderer-thread-count-probe.json') if (RAW/'renderer-thread-count-probe.json').exists() else None
  lines=[]
  A=lines.append
@@ -64,10 +65,12 @@ def main():
  A('- Workload: deterministic synthetic offline fixture only; no Spotify account, client ID, protected music, recordings, lyrics, external media playback or network scraping')
  A('- Input injection: real X11 events through `xdotool`; the capture latency metric is explicitly an upper-bound proxy because it includes xdotool and ImageMagick `import` process cost')
  A('- `LP_NUM_THREADS=2` is set once at process startup when the user has not already chosen a value, bounding Mesa lavapipe worker creation without affecting hardware Vulkan drivers')
+ A(f'- Final measured binary SHA256: `{final.get("binary_sha256","not recorded")}`')
+ A(f'- Canonical raw inputs for this render: strict baseline `{BASE.name}`, strict final `{Path(sorted(strict)[-1]).name}`, hidden `{hidden_path.name}`, large-queue `{large_path.name}`, final soak `{final_soak_path.name}`')
  A('')
  A('## Baseline-to-final strict fixture comparison')
  A('')
- A('Both rows use n=15 cold startup/input samples and a separate 1000-key stress on the same host class. The baseline is `perf-1798679151.json` before the timer/power work; final is the newest same-schema strict run after the final UI implementation. Startup is machine/page-cache sensitive and is not part of the reduction target.')
+ A('Both rows use n=15 cold startup/input samples and a separate 1000-key stress on the same host class. The baseline is `perf-1798679151.json` before the timer/power work; final is the newest same-schema strict run after the final UI implementation. Startup is machine/page-cache sensitive and is not part of the reduction target. The host, fixture data and injection mode are paired, but the baseline binary predates later parity UI work; therefore the comparison is a real optimization-round measurement, not a perfectly feature-invariant scientific A/B build.')
  A('')
  A('| Metric | Baseline | Final | Change |')
  A('|---|---:|---:|---:|')
@@ -102,7 +105,17 @@ def main():
  A(f'| samples / duration | 60 / {f(base_soak["seconds"],1)} s | same | {len(final_soak["samples"])} / {f(final_soak["seconds"],1)} s | same |')
  A(f'| process alive at end | {bso["active"]["alive"]} | {bso["idle"]["alive"]} | {fso["active"]["alive"]} | {fso["idle"]["alive"]} |')
  A('')
- A('The final soak uses concurrent independent fixture processes: one active playing window and one paused idle window, sampled every 30 seconds for at least 1800 seconds. RSS/PSS deltas are growth evidence across the whole interval, not proof that every byte is uniquely owned.')
+ A('The final soak uses concurrent independent fixture processes: one active playing window and one paused idle window, sampled every 30 seconds for at least 1800 seconds. RSS/PSS deltas are growth evidence across the whole interval, not proof that every byte is uniquely owned. The baseline soak predates the final denser UI, so active CPU is not a perfectly feature-invariant comparison; idle/focus improvements and final absolute leak/crash evidence remain directly meaningful.')
+ A('')
+ A(f'Soak interpretation: active visible playback CPU changed by {pct(bso["active"]["cpu_s"],fso["active"]["cpu_s"]):+.1f}% (positive means lower), while paused idle CPU changed by {pct(bso["idle"]["cpu_s"],fso["idle"]["cpu_s"]):+.1f}%. The idle improvement comes from stopping unnecessary paused/unfocused ticks; active playback still pays one full software-rasterized frame for each one-second progress/visualizer update. That is a measured continuous-redraw limitation, not a hidden success.')
+ final_active_rss=[x['active']['rss_kib'] for x in final_soak['samples']]
+ final_idle_rss=[x['idle']['rss_kib'] for x in final_soak['samples']]
+ plateau=0
+ for value in reversed(final_active_rss):
+  if value==final_active_rss[-1]:plateau+=1
+  else:break
+ A('')
+ A(f'Leak/crash evidence: the processes were sampled for {len(final_soak["samples"])} samples and their end-of-run alive states are listed above. Final active RSS rose {fso["active"]["rss_delta"]} KiB over the full soak but then plateaued at {final_active_rss[-1]} KiB for the final {plateau} samples; final idle RSS changed by {fso["idle"]["rss_delta"]} KiB and ended at {final_idle_rss[-1]} KiB. This is evidence about sustained growth, while not a formal allocator proof.')
  A('')
  A('## Renderer/hidden-window profiling')
  A('')
@@ -117,7 +130,11 @@ def main():
   desc=', '.join(f'{proc} `{comm}` {val:.2f} CPU-s/10s' for proc,comm,val in rows)
   A(f'- Thread attribution in the final soak, aggregated by thread name: {desc}. CPU is concentrated in Mesa `llvmpipe` raster workers.')
  if lp:
-  A(f'- `LP_NUM_THREADS` comparison: two workers used {lp["results"]["2"]["cpu_delta_seconds"]:.2f} CPU-s/10s at {lp["results"]["2"]["after_10s"]["threads"]} threads; one worker used {lp["results"]["1"]["cpu_delta_seconds"]:.2f} CPU-s/10s at {lp["results"]["1"]["after_10s"]["threads"]} threads, with only about {lp["results"]["1"]["after_10s"]["rss_kib"]-lp["results"]["2"]["after_10s"]["rss_kib"]} KiB RSS difference. This supports total raster work rather than worker count as the CPU/RSS constraint.')
+  A(f'- `LP_NUM_THREADS` comparison from the same renderer architecture before the final cosmetic UI commits: two workers used {lp["results"]["2"]["cpu_delta_seconds"]:.2f} CPU-s/10s at {lp["results"]["2"]["after_10s"]["threads"]} threads; one worker used {lp["results"]["1"]["cpu_delta_seconds"]:.2f} CPU-s/10s at {lp["results"]["1"]["after_10s"]["threads"]} threads, with one-worker RSS about {lp["results"]["2"]["after_10s"]["rss_kib"]-lp["results"]["1"]["after_10s"]["rss_kib"]} KiB lower. This supports total raster work rather than worker count as the CPU/RSS constraint.')
+ if memory:
+  for proc in memory['processes']:
+   top=', '.join(f"`{x['region']}` {x['rss_kib']} KiB" for x in proc['top_regions_by_rss'][:4])
+   A(f"- Memory-map attribution for the {proc['process']} soak process: RSS {proc['totals']['rss_kib']} KiB, PSS {proc['totals']['pss_kib']} KiB; largest RSS regions {top}. Shared library/font RSS is not uniquely owned memory, so PSS remains the fairer footprint signal on this host.")
  A('- No damage/dirty-region submission API exists in the pinned Linux Blood renderer, so the app cannot redraw only the small progress/visualizer region. Renderer-level damage tracking would be upstream Blood work, not a truthful Spotiblood app-level fix.')
  A('')
  A('## Large synthetic queues')
@@ -134,6 +151,8 @@ def main():
  A('')
  A('Exact upstream runtime pairing remains **BLOCKED**. In pinned Spotifast, Linux `pipewire = "0.10.1"` is an unconditional target dependency for its Soloist/PipeWire audio path, so even `cargo build --release --no-default-features --features demo` requires system `libpipewire-0.3` development files. Those files are absent and owner approval is required before installing system packages. There is no documented feature combination in the pinned tree that removes this dependency while remaining an equivalent upstream build; therefore no upstream startup/CPU/RSS pairing is faked.')
  A('')
+ A('The obsolete initial-audit top-level `docs/performance-latest.json` was renamed to `docs/raw/perf-legacy-initial-audit.json` so stale binary/schema measurements cannot masquerade as latest evidence. Canonical current measurements are the raw strict `perf-*.json`, hidden, large-queue and soak files referenced above.')
+ A('')
  A('## Reproduce')
  A('')
  A('```sh')
@@ -144,6 +163,7 @@ def main():
  A('python3 tools/perf_large_queue.py')
  A('python3 tools/perf_hidden_probe.py')
  A('python3 tools/perf_soak.py')
+ A('python3 tools/profile_memory_map.py <binary-sha256>  # while the two soak processes are running')
  A('python3 tools/render_performance_doc.py')
  A('```')
  A('')

@@ -14,11 +14,11 @@ This series began from owner-requested baseline `f1ad9ac38e6ba80be9c46a3274ce0e2
 - Right-click viewport-anchored track context menus with clamping.
 - Multiselect plus a visible collection batch action bar for like, playlist-add, playlist-remove and clear-selection actions, with queue insertion in the queue panel.
 - Queue/Recent tabs, play-next insertion, provenance groups, local history, restart persistence for local queue/history/state, deterministic offline shuffle succession, virtualized very large queues, scoped PageUp/PageDown/Home/End queue navigation, autoplay progression, repeat-one completion and current-device context.
-- Fullscreen player layout using explicitly synthetic placeholder lyrics only.
+- Split fullscreen player layout with large left artwork/context actions, right scrolling explicitly synthetic placeholder lyrics and bottom centered transport/seek/volume controls.
 - Portable synthetic media module: deterministic sine test tones, normalization, simple frequency-band gain, crossfade gapless joining and Settings-visible signal probe.
 - Batch playlist mutation with duplicate rejection and atomic persistence.
 - Bare-Q queue visibility toggle and extended shortcut coverage: search/library/home/settings routes, mute/shuffle/repeat, lyrics, fullscreen, like-current, current artist/album and quit.
-- Exact upstream-source anchor matrix with 110 rows in `docs/source-anchor-matrix.tsv`.
+- Exact upstream-source anchor matrix with 127 rows in `docs/source-anchor-matrix.tsv`.
 - Dense upstream-style sidebar playlist rows with square cover placeholders, playlist/owner metadata, indentation, click-to-open and pin controls, replacing the previous flat text-only collection list.
 - Upstream-style Home quick-access tiles with source-anchored 60-point horizontal geometry and width-derived columns and an eight-entry deterministic fixture before the square “Made for you” shelf, plus upstream fixed-card dimensions/spacing in a paged one-row Home shelf. Hovering quick tiles and shelf cards reveals wired circular playback controls, while card bodies open their playlist.
 - Visible upstream-style circular back/forward controls and bounded centered topbar search geometry backed by the existing object-aware navigation history.
@@ -36,8 +36,13 @@ This series began from owner-requested baseline `f1ad9ac38e6ba80be9c46a3274ce0e2
 - Correct command-palette focus/query lifecycle, Enter activation and viewport-clamped anchored context menus.
 - Offline bridge synchronization no longer overwrites restored or locally mutated offline queues with the seeded demo queue; Queue/Recent tab selection now round-trips through preferences.
 - Offline shuffle is no longer decorative: it changes deterministic fixture queue succession.
+- Offline album save, artist follow and podcast-show save controls are no longer dead demo UI: they mutate deterministic local fixture state and persist those exclusions atomically.
+- Queued-track context menus now lay move-up/move-down/remove actions on separate full-width rows instead of clipping horizontal pill text, and editable queued menus reserve the correct height.
+- Playlist ownership metadata uses singular/plural track-count grammar, so a one-track playlist reads `1 track`.
+- Keyboard focus on native navigation and compact controls is visibly inspectable through explicit focus-state paint rather than being hidden by custom backgrounds; manual evidence shows Tab/Shift+Tab movement and Enter activation.
 - Paused offline timer repainting stopped; the queue panel again defaults hidden like upstream; Mesa lavapipe worker creation is bounded to two threads when the user has not configured `LP_NUM_THREADS`.
-- In final same-host n=15/1000-action measurements, 1000-key CPU fell from 271.61 CPU-s/6.83 cores to 59.32 CPU-s/1.97 cores (about 78.2% less CPU time) and threads fell from 38 to 14. Warm RSS fell only from 163132 to 158612 KiB (about 2.8%), so the requested memory reduction target remains unmet and is documented honestly in `docs/PERFORMANCE.md`.
+- Playlist copy-link affordances now use a glyph present in the audited Linux font stack, plain Ctrl/Cmd+L follows upstream to Liked Songs, Ctrl/Cmd+Shift+L remains the additional Library route, and the shortcut overlay now documents those exact destinations.
+- In final same-host n=15/1000-action measurements for binary SHA256 `9e35b65c95a464b05a42e232fb73e22b6c304327427faead1086cdd5ed21e6c7`, startup median fell from 40.77 to 24.13 ms, input-capture proxy median fell from 226.41 to 138.84 ms, 1000-key CPU fell from 271.61 CPU-s/6.83 cores to 60.92 CPU-s/1.97 cores (77.6% less CPU time) and threads fell from 38 to 14. Warm RSS fell only from 163132 to 162604 KiB (0.3%), so the requested memory reduction target remains unmet and is documented honestly in `docs/PERFORMANCE.md`. The true 30-minute final soak kept both processes alive for 60/60 samples: active playback used 686.57 CPU-s (5.2% above the earlier leaner baseline because every progress tick still rasterizes the full software-rendered window and the final UI is denser), while paused idle CPU fell 99.1% to 1.12 CPU-s; active RSS rose 1036 KiB then plateaued for the final 9 samples and idle RSS stayed flat.
 
 ### Still bounded or missing
 

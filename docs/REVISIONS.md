@@ -6,7 +6,7 @@ Audit baseline requested by the owner:
 |---|---|
 | Spotiblood parity-close baseline | `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e` (the earlier audit baseline was `c387c99603410217930f476cc27124a59b846cb4`) |
 | Upstream Spotifast | `2463f0208de7d80ff35203d95e1f795bebedb42a` (`main`, 2026-12-25, verified against `github.com/crmne/spotifast.git`) |
-| Upstream license | MIT License, copyright Carmine Paolino, as recorded in `LICENSE` at the pinned upstream revision |
+| Upstream license | MIT License, copyright Carmine Paolino, as recorded in `LICENSE` at the pinned upstream revision; exact text retained in `docs/UPSTREAM-SPOTIFAST-LICENSE` |
 | BloodKit reference | `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9` (`Migrate to Blood 0.0.28`) |
 | Blood toolchain used here | `blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)` |
 

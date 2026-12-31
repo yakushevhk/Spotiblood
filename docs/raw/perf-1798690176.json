@@ -1,0 +1,297 @@
+{
+  "binary": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
+  "binary_bytes": 7858096,
+  "binary_sha256": "731204b104275e20833e36e9bb4061eaf5bfc8adecd2259bbd7d704ad4017969",
+  "clock_ticks_per_second": 100,
+  "host": {
+    "sysname": "Linux",
+    "nodename": "devin-box",
+    "release": "6.8.0-1060-aws",
+    "version": "#63~22.04.1-Ubuntu SMP Tue Jun 30 02:32:53 UTC 2026",
+    "machine": "x86_64"
+  },
+  "started_unix": 1798690176.2798412,
+  "startup_runs": [
+    {
+      "startup_ms": 35.868306000338634,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 2,
+        "rss_kib": 36792,
+        "pss_kib": 22531,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 105,
+        "rss_kib": 163028,
+        "pss_kib": 106956,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 23.714234001090517,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 35900,
+        "pss_kib": 21856,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 77,
+        "rss_kib": 162648,
+        "pss_kib": 106627,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.91104400056065,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 22880,
+        "pss_kib": 14907,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 84,
+        "rss_kib": 162632,
+        "pss_kib": 106813,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 19.203658997867024,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 20276,
+        "pss_kib": 13517,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 87,
+        "rss_kib": 162840,
+        "pss_kib": 106922,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.917391000286443,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 28472,
+        "pss_kib": 18928,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 77,
+        "rss_kib": 162792,
+        "pss_kib": 106914,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.48737200270989,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 26260,
+        "pss_kib": 17560,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 84,
+        "rss_kib": 162540,
+        "pss_kib": 106759,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.97018000090611,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 26272,
+        "pss_kib": 17406,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 81,
+        "rss_kib": 162760,
+        "pss_kib": 106832,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.576008998934412,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 0,
+        "rss_kib": 19704,
+        "pss_kib": 13275,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 85,
+        "rss_kib": 163044,
+        "pss_kib": 106848,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.8453609989665,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 21552,
+        "pss_kib": 14416,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 81,
+        "rss_kib": 162572,
+        "pss_kib": 106781,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 27.214884001296014,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 2,
+        "rss_kib": 61308,
+        "pss_kib": 29896,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 77,
+        "rss_kib": 162884,
+        "pss_kib": 106935,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 27.105524997750763,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 15092,
+        "pss_kib": 10182,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 80,
+        "rss_kib": 162700,
+        "pss_kib": 106833,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 17.726854999637,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 0,
+        "rss_kib": 21904,
+        "pss_kib": 14517,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 80,
+        "rss_kib": 162496,
+        "pss_kib": 106678,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 19.284800000605173,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 0,
+        "rss_kib": 21456,
+        "pss_kib": 14343,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 82,
+        "rss_kib": 163072,
+        "pss_kib": 107229,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 17.31337499950314,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 1,
+        "rss_kib": 21940,
+        "pss_kib": 14610,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 84,
+        "rss_kib": 162724,
+        "pss_kib": 106904,
+        "threads": 14
+      }
+    },
+    {
+      "startup_ms": 18.635003001691075,
+      "window": true,
+      "at_window": {
+        "cpu_ticks": 0,
+        "rss_kib": 22488,
+        "pss_kib": 14932,
+        "threads": 3
+      },
+      "warm_after_1s": {
+        "cpu_ticks": 94,
+        "rss_kib": 162128,
+        "pss_kib": 106572,
+        "threads": 14
+      }
+    }
+  ],
+  "input_capture_proxy_ms": {
+    "values": [
+      122.42833399795927,
+      143.9522830005444,
+      132.473261000996,
+      117.38235800294206,
+      129.26950099790702,
+      131.0579559976759,
+      121.43340600232477,
+      113.33998100235476,
+      114.0335989985033,
+      114.73368099905201,
+      114.30143399775261,
+      119.18656000125338,
+      119.65510299705784,
+      179.93843300064327,
+      139.7611290012719
+    ],
+    "median": 121.43340600232477,
+    "p95": 179.93843300064327,
+    "note": "upper bound including xdotool key delivery and ImageMagick capture"
+  },
+  "keyboard_1000": {
+    "operations": 1000,
+    "wall_s": 29.99455997399855,
+    "cpu_ticks_delta": 5908,
+    "rss_delta_kib": 220,
+    "start": {
+      "cpu_ticks": 75,
+      "rss_kib": 162160,
+      "pss_kib": 106383,
+      "threads": 14
+    },
+    "end": {
+      "cpu_ticks": 5983,
+      "rss_kib": 162380,
+      "pss_kib": 106603,
+      "threads": 14
+    },
+    "exit_before_stop": null
+  }
+}

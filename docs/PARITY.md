@@ -1,6 +1,6 @@
 # Spotifast ↔ Spotiblood parity matrix
 
-Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License. BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
+Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License (exact text in `UPSTREAM-SPOTIFAST-LICENSE`). BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
 
 The candidate SHA column names the latest app implementation commit (`7881827cae4cd662bad5496383cfa147410c154c`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
 
@@ -33,7 +33,7 @@ This document is intentionally not a claim of 100% parity. It separates what is 
 | Multiselect/batch | absent | row selection plus visible batch queue/like/playlist/clear operations | batch provenance/manual action-bar tests |
 | Queue | append/remove/reorder/clear only | Queue/Recent tabs, play-next, source provenance, restart-persistent local queue/history, deterministic offline shuffle succession, virtualized >=1000-row large queues with scoped PageUp/PageDown/Home/End, autoplay completion, current device state | unit tests/manual autoplay observation |
 | Fullscreen player/lyrics | absent | fullscreen player layout with explicitly synthetic placeholder lyrics only | native manual captures in `docs/manual-close/` |
-| Keyboard/focus | small subset | upstream-style playback/navigation keys added: F/search, Ctrl/Cmd+L Liked Songs, Ctrl/Cmd+Shift+L library, H/home, comma/settings, Q queue, M/S/R/L/F/B actions; visible native Tab/Shift+Tab focus states and Enter activation manually captured | `4753098`; `3fb9a69`; `7881827` |
+| Keyboard/focus | small subset | upstream-style playback/navigation keys added: Ctrl/Cmd+F search, Ctrl/Cmd+L Liked Songs, Ctrl/Cmd+Shift+L library, Ctrl/Cmd+H home, Ctrl/Cmd+comma settings, Q queue, M/S/R/L/F/B actions; visible native Tab/Shift+Tab focus states and Enter activation manually captured | `4753098`; `3fb9a69`; `7881827` |
 | Synthetic media | triangle visualizer only | deterministic sine test tones, normalization, band gain, crossfade gapless join, Settings probe | `media_tests.blood` |
 | Default geometry | 1440×900 | upstream-equivalent 1240×800 default | `perf_measure.py`; quick active CPU sample |
 | Performance evidence | inconsistent/manual | raw JSON harness for n=15 startup/input and 1000-key stress plus 30-minute active/idle soak harness | `tools/`, `docs/raw/` |
@@ -179,4 +179,4 @@ Very large queues use Blood's Fenwick-backed `ui.VList` once they reach 1000 row
 
 ## Test/verification boundary
 
-Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 92/92 tests passing, release binary builds. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
+Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 92/92 tests passing, release binary builds. `python3 tools/validate_evidence.py` reports zero missing matrix evidence paths, exactly 202 manual action rows and zero capture failures. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.

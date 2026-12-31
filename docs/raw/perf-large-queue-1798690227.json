@@ -1,0 +1,49 @@
+{
+  "started_unix": 1798690257.389067,
+  "results": [
+    {
+      "rows": 10000,
+      "launch_ms": 29.303885999979684,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 13.541485844998533,
+      "cpu_seconds": 26.02,
+      "start": {
+        "cpu_ticks": 83,
+        "rss_kib": 166600,
+        "pss_kib": 109822,
+        "threads": 14
+      },
+      "end": {
+        "cpu_ticks": 2685,
+        "rss_kib": 166816,
+        "pss_kib": 110038,
+        "threads": 14
+      },
+      "screenshot": "docs/raw/large-queue-10000.png",
+      "note": "120 real X11 wheel events against the virtualized >=1000-row queue path; synthetic duplicate metadata only"
+    },
+    {
+      "rows": 50000,
+      "launch_ms": 81.03980099986074,
+      "window": true,
+      "process_alive": true,
+      "wall_s": 13.569069915,
+      "cpu_seconds": 25.42,
+      "start": {
+        "cpu_ticks": 97,
+        "rss_kib": 173808,
+        "pss_kib": 117220,
+        "threads": 14
+      },
+      "end": {
+        "cpu_ticks": 2639,
+        "rss_kib": 174028,
+        "pss_kib": 117440,
+        "threads": 14
+      },
+      "screenshot": "docs/raw/large-queue-50000.png",
+      "note": "120 real X11 wheel events against the virtualized >=1000-row queue path; synthetic duplicate metadata only"
+    }
+  ]
+}

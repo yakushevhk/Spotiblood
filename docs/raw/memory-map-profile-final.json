@@ -1,0 +1,237 @@
+{
+  "started_unix": 1798699492.6708174,
+  "binary_sha256": "9e35b65c95a464b05a42e232fb73e22b6c304327427faead1086cdd5ed21e6c7",
+  "note": "Linux /proc/pid/smaps aggregation captured during the final concurrent active/idle soak; shared library RSS is not uniquely owned memory",
+  "processes": [
+    {
+      "totals": {
+        "rss_kib": 162900,
+        "pss_kib": 90244,
+        "shared_clean_kib": 98224,
+        "shared_dirty_kib": 0,
+        "private_clean_kib": 340,
+        "private_dirty_kib": 64336,
+        "anonymous_kib": 64336
+      },
+      "top_regions_by_rss": [
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1",
+          "rss_kib": 56676,
+          "pss_kib": 19713
+        },
+        {
+          "region": "[heap]",
+          "rss_kib": 29464,
+          "pss_kib": 29464
+        },
+        {
+          "region": "[anonymous]",
+          "rss_kib": 23504,
+          "pss_kib": 23504
+        },
+        {
+          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "rss_kib": 6728,
+          "pss_kib": 166
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so",
+          "rss_kib": 6588,
+          "pss_kib": 1880
+        },
+        {
+          "region": "/usr/local/lib/libwgpu_native.so",
+          "rss_kib": 5972,
+          "pss_kib": 3110
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_lvp.so",
+          "rss_kib": 5808,
+          "pss_kib": 3024
+        },
+        {
+          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "rss_kib": 4536,
+          "pss_kib": 260
+        },
+        {
+          "region": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
+          "rss_kib": 4396,
+          "pss_kib": 2352
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel.so",
+          "rss_kib": 2048,
+          "pss_kib": 1150
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_radeon.so",
+          "rss_kib": 2044,
+          "pss_kib": 1142
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+          "rss_kib": 1816,
+          "pss_kib": 48
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel_hasvk.so",
+          "rss_kib": 1812,
+          "pss_kib": 1026
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30",
+          "rss_kib": 1464,
+          "pss_kib": 129
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_virtio.so",
+          "rss_kib": 828,
+          "pss_kib": 444
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.20704.0",
+          "rss_kib": 812,
+          "pss_kib": 235
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.18.1",
+          "rss_kib": 696,
+          "pss_kib": 142
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.7200.4",
+          "rss_kib": 628,
+          "pss_kib": 318
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+          "rss_kib": 612,
+          "pss_kib": 31
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1",
+          "rss_kib": 552,
+          "pss_kib": 316
+        }
+      ],
+      "process": "idle",
+      "pid": 145363
+    },
+    {
+      "totals": {
+        "rss_kib": 163588,
+        "pss_kib": 91127,
+        "shared_clean_kib": 98012,
+        "shared_dirty_kib": 0,
+        "private_clean_kib": 360,
+        "private_dirty_kib": 65216,
+        "anonymous_kib": 65216
+      },
+      "top_regions_by_rss": [
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libLLVM-15.so.1",
+          "rss_kib": 56676,
+          "pss_kib": 19713
+        },
+        {
+          "region": "[heap]",
+          "rss_kib": 29500,
+          "pss_kib": 29500
+        },
+        {
+          "region": "[anonymous]",
+          "rss_kib": 24348,
+          "pss_kib": 24348
+        },
+        {
+          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+          "rss_kib": 6676,
+          "pss_kib": 161
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so",
+          "rss_kib": 6588,
+          "pss_kib": 1880
+        },
+        {
+          "region": "/usr/local/lib/libwgpu_native.so",
+          "rss_kib": 5972,
+          "pss_kib": 3110
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_lvp.so",
+          "rss_kib": 5808,
+          "pss_kib": 3024
+        },
+        {
+          "region": "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+          "rss_kib": 4504,
+          "pss_kib": 267
+        },
+        {
+          "region": "/home/ubuntu/repos/Spotiblood/build/spotiblood-release",
+          "rss_kib": 4492,
+          "pss_kib": 2448
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel.so",
+          "rss_kib": 2048,
+          "pss_kib": 1150
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_radeon.so",
+          "rss_kib": 2044,
+          "pss_kib": 1142
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+          "rss_kib": 1816,
+          "pss_kib": 48
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_intel_hasvk.so",
+          "rss_kib": 1812,
+          "pss_kib": 1026
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libstdc++.so.6.0.30",
+          "rss_kib": 1464,
+          "pss_kib": 129
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libvulkan_virtio.so",
+          "rss_kib": 828,
+          "pss_kib": 444
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libharfbuzz.so.0.20704.0",
+          "rss_kib": 700,
+          "pss_kib": 153
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libfreetype.so.6.18.1",
+          "rss_kib": 696,
+          "pss_kib": 142
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libglib-2.0.so.0.7200.4",
+          "rss_kib": 628,
+          "pss_kib": 318
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libicuuc.so.70.1",
+          "rss_kib": 552,
+          "pss_kib": 316
+        },
+        {
+          "region": "/usr/lib/x86_64-linux-gnu/libGLdispatch.so.0.0.0",
+          "rss_kib": 512,
+          "pss_kib": 139
+        }
+      ],
+      "process": "active",
+      "pid": 145381
+    }
+  ]
+}

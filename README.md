@@ -185,8 +185,12 @@ blood build -o build/spotiblood
 blood build --release -o build/spotiblood-release
 python3 tools/perf_measure.py
 python3 tools/perf_large_queue.py
+python3 tools/perf_hidden_probe.py
+python3 tools/perf_soak.py
 python3 tools/manual_capture.py build/spotiblood-release docs/manual-close
 python3 tools/build_visual_evidence.py docs/manual-close
+python3 tools/build_upstream_comparison.py docs/manual-close /path/to/spotifast
+python3 tools/validate_evidence.py
 ```
 
 Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 92/92 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
@@ -218,4 +222,4 @@ Spotiblood is not a feature-complete clone of every mature Spotifast subsystem. 
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Upstream Spotifast is also MIT-licensed; its exact audited revision and copyright are recorded in [docs/REVISIONS.md](docs/REVISIONS.md).
+MIT. See [LICENSE](LICENSE). Upstream Spotifast is also MIT-licensed; its exact audited revision and copyright are recorded in [docs/REVISIONS.md](docs/REVISIONS.md), and the pinned upstream license text is retained at [docs/UPSTREAM-SPOTIFAST-LICENSE](docs/UPSTREAM-SPOTIFAST-LICENSE) for the upstream public screenshot/reference material.
