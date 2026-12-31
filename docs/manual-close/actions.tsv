@@ -1,0 +1,203 @@
+action	input	result	evidence
+dark Home responsive width 320	wmctrl resize 320x800	native-x11-captured	shots/width-320-dark-home.png
+dark Home responsive width 768	wmctrl resize 768x800	native-x11-captured	shots/width-768-dark-home.png
+dark Home responsive width 1280	wmctrl resize 1280x800	native-x11-captured	shots/width-1280-dark-home.png
+dark Home responsive width 1440	wmctrl resize 1440x800	native-x11-captured	shots/width-1440-dark-home.png
+dark Home responsive width 1920	wmctrl resize 1920x800	native-x11-captured	shots/width-1920-dark-home.png
+move keyboard focus to first native control	Tab from fresh Home window	native-x11-captured	shots/focus-tab-home.png
+move keyboard focus to next native control	second Tab in sidebar traversal order	native-x11-captured	shots/focus-tab-search.png
+move keyboard focus backward	Shift+Tab after forward traversal	native-x11-captured	shots/focus-shift-tab-back-home.png
+activate focused Search navigation control	Tab then Enter on keyboard-focused native button	native-x11-captured	shots/focus-enter-activated-search.png
+restore Home after keyboard focus activation	Ctrl+H	native-x11-captured	shots/focus-activation-home-restored.png
+open sidebar destination home	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-home.png
+open sidebar destination search	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-search.png
+open sidebar destination library	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-library.png
+open sidebar destination lyrics	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-lyrics.png
+open sidebar destination devices	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-devices.png
+open sidebar destination settings	mouse click left navigation destination	native-x11-captured	shots/sidebar-destination-settings.png
+open sidebar playlist liked-songs	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-liked-songs.png
+open sidebar playlist discover-weekly	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-discover-weekly.png
+open sidebar playlist late-night-focus	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-late-night-focus.png
+open sidebar playlist sunday-morning	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-sunday-morning.png
+open sidebar playlist running-2026	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-running-2026.png
+open sidebar playlist release-radar	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-release-radar.png
+open sidebar playlist berlin-nights	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-berlin-nights.png
+open sidebar playlist morning-commute	mouse click dense playlist collection row	native-x11-captured	shots/sidebar-playlist-morning-commute.png
+reveal quick-access tile hover playback control	mouse hover first horizontal quick tile	native-x11-captured	shots/home-quick-tile-hover-play.png
+open Late night focus Home quick-access tile	mouse click on the third horizontal quick tile matching the upstream public playlist reference	native-x11-captured	shots/home-quick-tile-open-playlist.png
+reveal shelf card hover playback control	mouse hover first fixed-width shelf card	native-x11-captured	shots/home-card-hover-play.png
+page Home card shelf right	mouse click circular shelf right arrow	native-x11-captured	shots/home-shelf-page-two.png
+page Home card shelf left	mouse click circular shelf left arrow	native-x11-captured	shots/home-shelf-page-one-restored.png
+open playlist from shelf card body	mouse click first shelf card outside hover play control	native-x11-captured	shots/home-card-open-playlist.png
+open Home quick-access tile liked-songs	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-liked-songs.png
+open Home quick-access tile discover-weekly	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-discover-weekly.png
+open Home quick-access tile late-night-focus	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-late-night-focus.png
+open Home quick-access tile sunday-morning	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-sunday-morning.png
+open Home quick-access tile running-2026	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-running-2026.png
+open Home quick-access tile release-radar	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-release-radar.png
+open Home quick-access tile berlin-nights	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-berlin-nights.png
+open Home quick-access tile morning-commute	mouse click quick-access tile body	native-x11-captured	shots/quick-tile-open-morning-commute.png
+open command palette	Ctrl+K	native-x11-captured	shots/palette-open.png
+switch to light theme through palette	Ctrl+K, type theme, Enter	native-x11-captured	shots/light-home-after-palette-theme.png
+light Home responsive width 320	wmctrl resize 320x800	native-x11-captured	shots/width-320-light-home.png
+light Home responsive width 768	wmctrl resize 768x800	native-x11-captured	shots/width-768-light-home.png
+light Home responsive width 1280	wmctrl resize 1280x800	native-x11-captured	shots/width-1280-light-home.png
+light Home responsive width 1440	wmctrl resize 1440x800	native-x11-captured	shots/width-1440-light-home.png
+light Home responsive width 1920	wmctrl resize 1920x800	native-x11-captured	shots/width-1920-light-home.png
+open Late night focus Home quick-access tile in light theme	mouse click on the third horizontal quick tile while light theme active	native-x11-captured	shots/light-quick-tile-open-playlist.png
+restore dark theme through palette	Ctrl+K, type theme, Enter	native-x11-captured	shots/dark-restored.png
+switch interface to Russian through palette	Ctrl+K, type language, Enter	native-x11-captured	shots/russian-home-after-palette-language.png
+restore English interface through palette	Ctrl+K, type language, Enter	native-x11-captured	shots/english-restored-after-palette-language.png
+search route	ctrl+f	native-x11-captured	shots/search-route.png
+library route	ctrl+shift+l	native-x11-captured	shots/library-route.png
+home route	ctrl+h	native-x11-captured	shots/home-route.png
+settings route	ctrl+comma	native-x11-captured	shots/settings-route.png
+shortcut help	ctrl+slash	native-x11-captured	shots/shortcut-help.png
+filter command palette to library	Ctrl+K, type library	native-x11-captured	shots/palette-filtered-library.png
+navigate using palette result	Enter on first matching command	native-x11-captured	shots/palette-navigated-library.png
+pause/play transport	space	native-x11-captured	shots/pause-play-transport.png
+mini player	ctrl+m	native-x11-captured	shots/mini-player.png
+mini like off	mouse click inside real mini player control surface	native-x11-captured	shots/mini-like-off.png
+mini like restored	mouse click inside real mini player control surface	native-x11-captured	shots/mini-like-restored.png
+mini copy link	mouse click inside real mini player control surface	native-x11-captured	logs/clipboard-mini-copy-link.txt
+mini add to queue	mouse click inside real mini player control surface	native-x11-captured	shots/mini-add-to-queue.png
+mini shuffle toggle	mouse click inside real mini player control surface	native-x11-captured	shots/mini-shuffle-toggle.png
+mini previous	mouse click inside real mini player control surface	native-x11-captured	shots/mini-previous.png
+mini play pause	mouse click inside real mini player control surface	native-x11-captured	shots/mini-play-pause.png
+mini play pause restore	mouse click inside real mini player control surface	native-x11-captured	shots/mini-play-pause-restore.png
+mini next	mouse click inside real mini player control surface	native-x11-captured	shots/mini-next.png
+mini repeat cycle	mouse click inside real mini player control surface	native-x11-captured	shots/mini-repeat-cycle.png
+mini seek middle	mouse click inside real mini player control surface	native-x11-captured	shots/mini-seek-middle.png
+mini mute on	mouse click inside real mini player control surface	native-x11-captured	shots/mini-mute-on.png
+mini mute off	mouse click inside real mini player control surface	native-x11-captured	shots/mini-mute-off.png
+mini volume low	mouse click inside real mini player control surface	native-x11-captured	shots/mini-volume-low.png
+leave mini player	ctrl+m	native-x11-captured	shots/leave-mini-player.png
+fullscreen player	f	native-x11-captured	shots/fullscreen-player.png
+fullscreen player in light theme	Ctrl+K, type theme, Enter while fullscreen	native-x11-captured	shots/light-fullscreen-player.png
+restore fullscreen player dark theme	Ctrl+K, type theme, Enter while fullscreen	native-x11-captured	shots/fullscreen-dark-restored.png
+leave fullscreen player	f	native-x11-captured	shots/leave-fullscreen-player.png
+mute toggle	m	native-x11-captured	shots/mute-toggle.png
+shuffle toggle	s	native-x11-captured	shots/shuffle-toggle.png
+repeat cycle	r	native-x11-captured	shots/repeat-cycle.png
+lyrics route	l	native-x11-captured	shots/lyrics-route.png
+queue panel show	q	native-x11-captured	shots/queue-panel-show.png
+play queue row 1	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-1-play.png
+play queue row 2	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-2-play.png
+play queue row 3	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-3-play.png
+play queue row 4	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-4-play.png
+play queue row 5	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-5-play.png
+play queue row 6	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-6-play.png
+play queue row 7	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-7-play.png
+play queue row 8	mouse click Play in visible queue row	native-x11-captured	shots/queue-row-8-play.png
+open queue row context menu	right click first visible next-up queue row	native-x11-captured	shots/queue-context-menu-opened.png
+move queue row down from context menu	mouse click Move down in queue	native-x11-captured	shots/queue-move-down-activated.png
+remove queue row from context menu	right click moved row then mouse click Remove from queue	native-x11-captured	shots/queue-row-remove-activated.png
+queue panel hide	q	native-x11-captured	shots/queue-panel-hide.png
+sidebar hide	ctrl+b	native-x11-captured	shots/sidebar-hide.png
+sidebar show	ctrl+b	native-x11-captured	shots/sidebar-show.png
+font zoom in	ctrl+equal	native-x11-captured	shots/font-zoom-in.png
+font zoom out	ctrl+minus	native-x11-captured	shots/font-zoom-out.png
+font zoom reset	ctrl+0	native-x11-captured	shots/font-zoom-reset.png
+current artist route	ctrl+shift+a	native-x11-captured	shots/current-artist-route.png
+current album route	ctrl+shift+b	native-x11-captured	shots/current-album-route.png
+back navigation	alt+Left	native-x11-captured	shots/back-navigation.png
+forward navigation	alt+Right	native-x11-captured	shots/forward-navigation.png
+volume down	ctrl+Down	native-x11-captured	shots/volume-down.png
+volume up	ctrl+Up	native-x11-captured	shots/volume-up.png
+plain Shift seek backward	shift+Left	native-x11-captured	shots/plain-Shift-seek-backward.png
+plain Shift seek forward	shift+Right	native-x11-captured	shots/plain-Shift-seek-forward.png
+seek backward	ctrl+shift+Left	native-x11-captured	shots/seek-backward.png
+seek forward	ctrl+shift+Right	native-x11-captured	shots/seek-forward.png
+next track	ctrl+Right	native-x11-captured	shots/next-track.png
+previous track	ctrl+Left	native-x11-captured	shots/previous-track.png
+mouse current like off	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-current-like-off.png
+mouse current like restored	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-current-like-restored.png
+mouse shuffle on	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-shuffle-on.png
+mouse shuffle off	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-shuffle-off.png
+mouse previous	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-previous.png
+mouse pause	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-pause.png
+mouse play	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-play.png
+mouse next	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-next.png
+mouse repeat cycle first	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-repeat-cycle-first.png
+mouse repeat cycle second	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-repeat-cycle-second.png
+mouse repeat cycle third	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-repeat-cycle-third.png
+mouse seek early	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-seek-early.png
+mouse seek middle	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-seek-middle.png
+mouse mute on	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-mute-on.png
+mouse mute off	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-mute-off.png
+mouse volume reduced	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-volume-reduced.png
+mouse volume increased	mouse click or drag-equivalent click in bottom playback bar	native-x11-captured	shots/mouse-volume-increased.png
+scroll Home main content down	one mouse wheel-down event over the primary content surface	native-x11-captured	shots/home-main-scroll-down.png
+restore Home main scroll position	one mouse wheel-up event over the primary content surface	native-x11-captured	shots/home-main-scroll-restored.png
+open Library playlists tab	mouse click playlists tab	native-x11-captured	shots/library-tab-playlists.png
+open Library albums tab	mouse click albums tab	native-x11-captured	shots/library-tab-albums.png
+open Library artists tab	mouse click artists tab	native-x11-captured	shots/library-tab-artists.png
+open Library podcasts tab	mouse click podcasts tab	native-x11-captured	shots/library-tab-podcasts.png
+open Library all tab	mouse click all tab	native-x11-captured	shots/library-tab-all.png
+cycle Library sorting mode	mouse click Sort control	native-x11-captured	shots/library-sort-changed.png
+toggle playlist pin from sidebar	mouse click Liked Songs pin control	native-x11-captured	shots/library-pin-toggled.png
+open Liked Songs with upstream Ctrl+L chord	Ctrl+L	native-x11-captured	shots/shortcut-liked-songs-route.png
+type offline playlist name	mouse focus New playlist name then type Parity local	native-x11-captured	shots/playlist-create-name-entered.png
+create offline playlist	mouse click Create playlist	native-x11-captured	shots/playlist-created-empty.png
+edit offline playlist details	mouse focus edit fields, Ctrl+A, type replacement text	native-x11-captured	shots/playlist-edit-fields-entered.png
+save offline playlist details	mouse click Save details	native-x11-captured	shots/playlist-edit-saved.png
+type ASCII search query	Ctrl+F then type bonobo	native-x11-captured	shots/search-query-bonobo.png
+type empty-result search query	Ctrl+A then type zzzz	native-x11-captured	shots/search-empty-results.png
+type Cyrillic search query	Ctrl+A then type чарт with delayed xdotool input	native-x11-captured	shots/search-cyrillic-query.png
+clear search query	Ctrl+A then Backspace	native-x11-captured	shots/search-query-cleared.png
+select two search result rows for batch playlist mutation	click first and second row selection checkboxes	native-x11-captured	shots/search-batch-selected.png
+batch add selected search rows to selected playlist	click + Playlist in batch action bar	native-x11-captured	shots/batch-add-selected-to-playlist.png
+batch remove selected search row from selected playlist	reselect first row then click − Playlist in batch action bar	native-x11-captured	shots/batch-remove-selected-from-playlist.png
+batch re-add selected search row to selected playlist	click + Playlist after removal so reorder evidence has two rows	native-x11-captured	shots/batch-readd-selected-to-playlist.png
+clear selection after batch playlist add	click Clear selection in batch action bar	native-x11-captured	shots/batch-clear-after-playlist-add.png
+open mutated local playlist from sidebar folder	mouse click local playlist sidebar row	native-x11-captured	shots/playlist-after-batch-add.png
+collapse sidebar playlist folder	mouse click Parity folder header	native-x11-captured	shots/sidebar-folder-collapsed.png
+expand sidebar playlist folder	mouse click collapsed Parity folder header	native-x11-captured	shots/sidebar-folder-expanded.png
+move second playlist row up	click up arrow on second editable playlist row	native-x11-captured	shots/playlist-move-second-up.png
+move first playlist row down	click down arrow on first editable playlist row	native-x11-captured	shots/playlist-move-first-down.png
+remove second playlist row	click remove control on second editable playlist row	native-x11-captured	shots/playlist-remove-second-row.png
+toggle album saved state	Ctrl+Shift+B then click Saved/Save album control	native-x11-captured	shots/album-save-toggled.png
+toggle artist following state	Ctrl+Shift+A then click Following/Follow control	native-x11-captured	shots/artist-follow-toggled.png
+open saved podcast show	Library Podcasts tab then click Compiler Notes card	native-x11-captured	shots/podcast-show-opened.png
+toggle podcast saved state	click Saved/Save show control	native-x11-captured	shots/podcast-save-toggled.png
+queue first visible podcast episode	click episode add-to-queue control	native-x11-captured	shots/podcast-episode-queued.png
+switch playback device to Pixel phone	click Use on Pixel phone row	native-x11-captured	shots/device-pixel-selected.png
+switch playback device to living room speaker	click Use on living room speaker row	native-x11-captured	shots/device-speaker-selected.png
+restore playback device to this computer	click Use on This computer row	native-x11-captured	shots/device-computer-restored.png
+copy redirect URI	click Copy redirect URI then inspect xclip clipboard	native-x11-captured	logs/clipboard-redirect-uri.txt
+reject malformed Spotify client ID	type bad then click Connect Spotify	native-x11-captured	shots/settings-invalid-client-validation.png
+activate disconnect control in demo state	click Disconnect without a live account	native-x11-captured	shots/settings-disconnect-demo.png
+open Recent queue history tab	mouse click Recent in queue panel	native-x11-captured	shots/queue-recent-tab.png
+restore Queue tab	mouse click Queue in queue panel	native-x11-captured	shots/queue-tab-restored.png
+clear local queue through queue panel	mouse click Clear in queue panel	native-x11-captured	shots/queue-clear-clicked.png
+open anchored track context menu	right click first visible track row	native-x11-captured	shots/anchored-track-context-menu.png
+activate Play next from anchored context menu	mouse click Play next menu action	native-x11-captured	shots/context-play-next-activated.png
+context menu copy title	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-title.txt
+context menu copy artists	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-artists.txt
+context menu copy link	right click row then click menu action; verify xclip clipboard	native-x11-captured	logs/clipboard-track-copy-link.txt
+copy track link from direct row icon	click track-row copy-link icon; verify xclip clipboard	native-x11-captured	logs/clipboard-track-row-copy-link.txt
+toggle multiselect on first row	click first visible row batch-selection checkbox	native-x11-captured	shots/multiselect-first-row.png
+extend multiselect to second row after batch bar appears	click second visible row batch-selection checkbox	native-x11-captured	shots/multiselect-second-row.png
+apply like to selected rows	click Like selected in batch action bar	native-x11-captured	shots/batch-like-selected.png
+clear batch selection	click Clear selection in batch action bar	native-x11-captured	shots/batch-clear-selection.png
+open Devices route in light theme	palette theme toggle then mouse click Devices sidebar destination	native-x11-captured	shots/devices-route-light.png
+open Devices route through sidebar	mouse click Devices sidebar destination	native-x11-captured	shots/devices-route-sidebar-click.png
+attempt settings keyboard paging in native scroll surface	Ctrl+comma then PageDown x4; capture shows the current bounded toolkit focus behavior	native-x11-captured	shots/settings-interface-after-page-scroll.png
+continue settings scroll with mouse wheel	eight wheel-down events near the settings scroll edge	native-x11-captured	shots/settings-feature-gates.png
+scroll settings interface controls into view	two wheel-up events after playback settings	native-x11-captured	shots/settings-interface-controls-visible.png
+cycle custom accent to blue	mouse click accent control in Settings interface section	native-x11-captured	shots/settings-accent-blue.png
+cycle custom accent to purple	mouse click accent control in Settings interface section	native-x11-captured	shots/settings-accent-purple.png
+cycle custom accent to orange	mouse click accent control in Settings interface section	native-x11-captured	shots/settings-accent-orange.png
+cycle custom accent to spotify-green-restored	mouse click accent control in Settings interface section	native-x11-captured	shots/settings-accent-spotify-green-restored.png
+move Settings up in sidebar ordering	mouse click up arrow on Settings order row	native-x11-captured	shots/settings-sidebar-order-moved-up.png
+move Settings back down in sidebar ordering	mouse click down arrow on moved Settings order row	native-x11-captured	shots/settings-sidebar-order-restored.png
+toggle playback setting autoplay-off	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-autoplay-off.png
+toggle playback setting autoplay-on	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-autoplay-on.png
+toggle playback setting gapless-on	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-gapless-on.png
+toggle playback setting gapless-off	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-gapless-off.png
+toggle playback setting normalize-on	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-normalize-on.png
+toggle playback setting normalize-off	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-normalize-off.png
+toggle playback setting visualizer-off	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-visualizer-off.png
+toggle playback setting visualizer-on	mouse click playback feature-gate control in Settings	native-x11-captured	shots/settings-visualizer-on.png
+restart native app with same isolated configuration	SIGTERM then relaunch deterministic binary	native-x11-captured	process-restart
+verify local library persistence after restart	relaunch then Ctrl+Shift+L library inspection	native-x11-captured	shots/library-persistence-after-restart.png

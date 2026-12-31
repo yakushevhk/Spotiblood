@@ -1,0 +1,1214 @@
+[
+  {
+    "action": "dark Home responsive width 320",
+    "input": "wmctrl resize 320x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-320-dark-home.png"
+  },
+  {
+    "action": "dark Home responsive width 768",
+    "input": "wmctrl resize 768x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-768-dark-home.png"
+  },
+  {
+    "action": "dark Home responsive width 1280",
+    "input": "wmctrl resize 1280x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1280-dark-home.png"
+  },
+  {
+    "action": "dark Home responsive width 1440",
+    "input": "wmctrl resize 1440x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1440-dark-home.png"
+  },
+  {
+    "action": "dark Home responsive width 1920",
+    "input": "wmctrl resize 1920x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1920-dark-home.png"
+  },
+  {
+    "action": "move keyboard focus to first native control",
+    "input": "Tab from fresh Home window",
+    "result": "native-x11-captured",
+    "evidence": "shots/focus-tab-home.png"
+  },
+  {
+    "action": "move keyboard focus to next native control",
+    "input": "second Tab in sidebar traversal order",
+    "result": "native-x11-captured",
+    "evidence": "shots/focus-tab-search.png"
+  },
+  {
+    "action": "move keyboard focus backward",
+    "input": "Shift+Tab after forward traversal",
+    "result": "native-x11-captured",
+    "evidence": "shots/focus-shift-tab-back-home.png"
+  },
+  {
+    "action": "activate focused Search navigation control",
+    "input": "Tab then Enter on keyboard-focused native button",
+    "result": "native-x11-captured",
+    "evidence": "shots/focus-enter-activated-search.png"
+  },
+  {
+    "action": "restore Home after keyboard focus activation",
+    "input": "Ctrl+H",
+    "result": "native-x11-captured",
+    "evidence": "shots/focus-activation-home-restored.png"
+  },
+  {
+    "action": "open sidebar destination home",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-home.png"
+  },
+  {
+    "action": "open sidebar destination search",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-search.png"
+  },
+  {
+    "action": "open sidebar destination library",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-library.png"
+  },
+  {
+    "action": "open sidebar destination lyrics",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-lyrics.png"
+  },
+  {
+    "action": "open sidebar destination devices",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-devices.png"
+  },
+  {
+    "action": "open sidebar destination settings",
+    "input": "mouse click left navigation destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-destination-settings.png"
+  },
+  {
+    "action": "open sidebar playlist liked-songs",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-liked-songs.png"
+  },
+  {
+    "action": "open sidebar playlist discover-weekly",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-discover-weekly.png"
+  },
+  {
+    "action": "open sidebar playlist late-night-focus",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-late-night-focus.png"
+  },
+  {
+    "action": "open sidebar playlist sunday-morning",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-sunday-morning.png"
+  },
+  {
+    "action": "open sidebar playlist running-2026",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-running-2026.png"
+  },
+  {
+    "action": "open sidebar playlist release-radar",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-release-radar.png"
+  },
+  {
+    "action": "open sidebar playlist berlin-nights",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-berlin-nights.png"
+  },
+  {
+    "action": "open sidebar playlist morning-commute",
+    "input": "mouse click dense playlist collection row",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-playlist-morning-commute.png"
+  },
+  {
+    "action": "reveal quick-access tile hover playback control",
+    "input": "mouse hover first horizontal quick tile",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-quick-tile-hover-play.png"
+  },
+  {
+    "action": "open Late night focus Home quick-access tile",
+    "input": "mouse click on the third horizontal quick tile matching the upstream public playlist reference",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-quick-tile-open-playlist.png"
+  },
+  {
+    "action": "reveal shelf card hover playback control",
+    "input": "mouse hover first fixed-width shelf card",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-card-hover-play.png"
+  },
+  {
+    "action": "page Home card shelf right",
+    "input": "mouse click circular shelf right arrow",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-shelf-page-two.png"
+  },
+  {
+    "action": "page Home card shelf left",
+    "input": "mouse click circular shelf left arrow",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-shelf-page-one-restored.png"
+  },
+  {
+    "action": "open playlist from shelf card body",
+    "input": "mouse click first shelf card outside hover play control",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-card-open-playlist.png"
+  },
+  {
+    "action": "open Home quick-access tile liked-songs",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-liked-songs.png"
+  },
+  {
+    "action": "open Home quick-access tile discover-weekly",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-discover-weekly.png"
+  },
+  {
+    "action": "open Home quick-access tile late-night-focus",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-late-night-focus.png"
+  },
+  {
+    "action": "open Home quick-access tile sunday-morning",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-sunday-morning.png"
+  },
+  {
+    "action": "open Home quick-access tile running-2026",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-running-2026.png"
+  },
+  {
+    "action": "open Home quick-access tile release-radar",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-release-radar.png"
+  },
+  {
+    "action": "open Home quick-access tile berlin-nights",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-berlin-nights.png"
+  },
+  {
+    "action": "open Home quick-access tile morning-commute",
+    "input": "mouse click quick-access tile body",
+    "result": "native-x11-captured",
+    "evidence": "shots/quick-tile-open-morning-commute.png"
+  },
+  {
+    "action": "open command palette",
+    "input": "Ctrl+K",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-open.png"
+  },
+  {
+    "action": "switch to light theme through palette",
+    "input": "Ctrl+K, type theme, Enter",
+    "result": "native-x11-captured",
+    "evidence": "shots/light-home-after-palette-theme.png"
+  },
+  {
+    "action": "light Home responsive width 320",
+    "input": "wmctrl resize 320x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-320-light-home.png"
+  },
+  {
+    "action": "light Home responsive width 768",
+    "input": "wmctrl resize 768x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-768-light-home.png"
+  },
+  {
+    "action": "light Home responsive width 1280",
+    "input": "wmctrl resize 1280x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1280-light-home.png"
+  },
+  {
+    "action": "light Home responsive width 1440",
+    "input": "wmctrl resize 1440x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1440-light-home.png"
+  },
+  {
+    "action": "light Home responsive width 1920",
+    "input": "wmctrl resize 1920x800",
+    "result": "native-x11-captured",
+    "evidence": "shots/width-1920-light-home.png"
+  },
+  {
+    "action": "open Late night focus Home quick-access tile in light theme",
+    "input": "mouse click on the third horizontal quick tile while light theme active",
+    "result": "native-x11-captured",
+    "evidence": "shots/light-quick-tile-open-playlist.png"
+  },
+  {
+    "action": "restore dark theme through palette",
+    "input": "Ctrl+K, type theme, Enter",
+    "result": "native-x11-captured",
+    "evidence": "shots/dark-restored.png"
+  },
+  {
+    "action": "switch interface to Russian through palette",
+    "input": "Ctrl+K, type language, Enter",
+    "result": "native-x11-captured",
+    "evidence": "shots/russian-home-after-palette-language.png"
+  },
+  {
+    "action": "restore English interface through palette",
+    "input": "Ctrl+K, type language, Enter",
+    "result": "native-x11-captured",
+    "evidence": "shots/english-restored-after-palette-language.png"
+  },
+  {
+    "action": "search route",
+    "input": "ctrl+f",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-route.png"
+  },
+  {
+    "action": "library route",
+    "input": "ctrl+shift+l",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-route.png"
+  },
+  {
+    "action": "home route",
+    "input": "ctrl+h",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-route.png"
+  },
+  {
+    "action": "settings route",
+    "input": "ctrl+comma",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-route.png"
+  },
+  {
+    "action": "shortcut help",
+    "input": "ctrl+slash",
+    "result": "native-x11-captured",
+    "evidence": "shots/shortcut-help.png"
+  },
+  {
+    "action": "filter command palette to library",
+    "input": "Ctrl+K, type library",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-filtered-library.png"
+  },
+  {
+    "action": "navigate using palette result",
+    "input": "Enter on first matching command",
+    "result": "native-x11-captured",
+    "evidence": "shots/palette-navigated-library.png"
+  },
+  {
+    "action": "pause/play transport",
+    "input": "space",
+    "result": "native-x11-captured",
+    "evidence": "shots/pause-play-transport.png"
+  },
+  {
+    "action": "mini player",
+    "input": "ctrl+m",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-player.png"
+  },
+  {
+    "action": "mini like off",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-like-off.png"
+  },
+  {
+    "action": "mini like restored",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-like-restored.png"
+  },
+  {
+    "action": "mini copy link",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-mini-copy-link.txt"
+  },
+  {
+    "action": "mini add to queue",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-add-to-queue.png"
+  },
+  {
+    "action": "mini shuffle toggle",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-shuffle-toggle.png"
+  },
+  {
+    "action": "mini previous",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-previous.png"
+  },
+  {
+    "action": "mini play pause",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-play-pause.png"
+  },
+  {
+    "action": "mini play pause restore",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-play-pause-restore.png"
+  },
+  {
+    "action": "mini next",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-next.png"
+  },
+  {
+    "action": "mini repeat cycle",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-repeat-cycle.png"
+  },
+  {
+    "action": "mini seek middle",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-seek-middle.png"
+  },
+  {
+    "action": "mini mute on",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-mute-on.png"
+  },
+  {
+    "action": "mini mute off",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-mute-off.png"
+  },
+  {
+    "action": "mini volume low",
+    "input": "mouse click inside real mini player control surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/mini-volume-low.png"
+  },
+  {
+    "action": "leave mini player",
+    "input": "ctrl+m",
+    "result": "native-x11-captured",
+    "evidence": "shots/leave-mini-player.png"
+  },
+  {
+    "action": "fullscreen player",
+    "input": "f",
+    "result": "native-x11-captured",
+    "evidence": "shots/fullscreen-player.png"
+  },
+  {
+    "action": "fullscreen player in light theme",
+    "input": "Ctrl+K, type theme, Enter while fullscreen",
+    "result": "native-x11-captured",
+    "evidence": "shots/light-fullscreen-player.png"
+  },
+  {
+    "action": "restore fullscreen player dark theme",
+    "input": "Ctrl+K, type theme, Enter while fullscreen",
+    "result": "native-x11-captured",
+    "evidence": "shots/fullscreen-dark-restored.png"
+  },
+  {
+    "action": "leave fullscreen player",
+    "input": "f",
+    "result": "native-x11-captured",
+    "evidence": "shots/leave-fullscreen-player.png"
+  },
+  {
+    "action": "mute toggle",
+    "input": "m",
+    "result": "native-x11-captured",
+    "evidence": "shots/mute-toggle.png"
+  },
+  {
+    "action": "shuffle toggle",
+    "input": "s",
+    "result": "native-x11-captured",
+    "evidence": "shots/shuffle-toggle.png"
+  },
+  {
+    "action": "repeat cycle",
+    "input": "r",
+    "result": "native-x11-captured",
+    "evidence": "shots/repeat-cycle.png"
+  },
+  {
+    "action": "lyrics route",
+    "input": "l",
+    "result": "native-x11-captured",
+    "evidence": "shots/lyrics-route.png"
+  },
+  {
+    "action": "queue panel show",
+    "input": "q",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-panel-show.png"
+  },
+  {
+    "action": "play queue row 1",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-1-play.png"
+  },
+  {
+    "action": "play queue row 2",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-2-play.png"
+  },
+  {
+    "action": "play queue row 3",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-3-play.png"
+  },
+  {
+    "action": "play queue row 4",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-4-play.png"
+  },
+  {
+    "action": "play queue row 5",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-5-play.png"
+  },
+  {
+    "action": "play queue row 6",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-6-play.png"
+  },
+  {
+    "action": "play queue row 7",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-7-play.png"
+  },
+  {
+    "action": "play queue row 8",
+    "input": "mouse click Play in visible queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-8-play.png"
+  },
+  {
+    "action": "open queue row context menu",
+    "input": "right click first visible next-up queue row",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-context-menu-opened.png"
+  },
+  {
+    "action": "move queue row down from context menu",
+    "input": "mouse click Move down in queue",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-move-down-activated.png"
+  },
+  {
+    "action": "remove queue row from context menu",
+    "input": "right click moved row then mouse click Remove from queue",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-row-remove-activated.png"
+  },
+  {
+    "action": "queue panel hide",
+    "input": "q",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-panel-hide.png"
+  },
+  {
+    "action": "sidebar hide",
+    "input": "ctrl+b",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-hide.png"
+  },
+  {
+    "action": "sidebar show",
+    "input": "ctrl+b",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-show.png"
+  },
+  {
+    "action": "font zoom in",
+    "input": "ctrl+equal",
+    "result": "native-x11-captured",
+    "evidence": "shots/font-zoom-in.png"
+  },
+  {
+    "action": "font zoom out",
+    "input": "ctrl+minus",
+    "result": "native-x11-captured",
+    "evidence": "shots/font-zoom-out.png"
+  },
+  {
+    "action": "font zoom reset",
+    "input": "ctrl+0",
+    "result": "native-x11-captured",
+    "evidence": "shots/font-zoom-reset.png"
+  },
+  {
+    "action": "current artist route",
+    "input": "ctrl+shift+a",
+    "result": "native-x11-captured",
+    "evidence": "shots/current-artist-route.png"
+  },
+  {
+    "action": "current album route",
+    "input": "ctrl+shift+b",
+    "result": "native-x11-captured",
+    "evidence": "shots/current-album-route.png"
+  },
+  {
+    "action": "back navigation",
+    "input": "alt+Left",
+    "result": "native-x11-captured",
+    "evidence": "shots/back-navigation.png"
+  },
+  {
+    "action": "forward navigation",
+    "input": "alt+Right",
+    "result": "native-x11-captured",
+    "evidence": "shots/forward-navigation.png"
+  },
+  {
+    "action": "volume down",
+    "input": "ctrl+Down",
+    "result": "native-x11-captured",
+    "evidence": "shots/volume-down.png"
+  },
+  {
+    "action": "volume up",
+    "input": "ctrl+Up",
+    "result": "native-x11-captured",
+    "evidence": "shots/volume-up.png"
+  },
+  {
+    "action": "plain Shift seek backward",
+    "input": "shift+Left",
+    "result": "native-x11-captured",
+    "evidence": "shots/plain-Shift-seek-backward.png"
+  },
+  {
+    "action": "plain Shift seek forward",
+    "input": "shift+Right",
+    "result": "native-x11-captured",
+    "evidence": "shots/plain-Shift-seek-forward.png"
+  },
+  {
+    "action": "seek backward",
+    "input": "ctrl+shift+Left",
+    "result": "native-x11-captured",
+    "evidence": "shots/seek-backward.png"
+  },
+  {
+    "action": "seek forward",
+    "input": "ctrl+shift+Right",
+    "result": "native-x11-captured",
+    "evidence": "shots/seek-forward.png"
+  },
+  {
+    "action": "next track",
+    "input": "ctrl+Right",
+    "result": "native-x11-captured",
+    "evidence": "shots/next-track.png"
+  },
+  {
+    "action": "previous track",
+    "input": "ctrl+Left",
+    "result": "native-x11-captured",
+    "evidence": "shots/previous-track.png"
+  },
+  {
+    "action": "mouse current like off",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-current-like-off.png"
+  },
+  {
+    "action": "mouse current like restored",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-current-like-restored.png"
+  },
+  {
+    "action": "mouse shuffle on",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-shuffle-on.png"
+  },
+  {
+    "action": "mouse shuffle off",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-shuffle-off.png"
+  },
+  {
+    "action": "mouse previous",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-previous.png"
+  },
+  {
+    "action": "mouse pause",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-pause.png"
+  },
+  {
+    "action": "mouse play",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-play.png"
+  },
+  {
+    "action": "mouse next",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-next.png"
+  },
+  {
+    "action": "mouse repeat cycle first",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-repeat-cycle-first.png"
+  },
+  {
+    "action": "mouse repeat cycle second",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-repeat-cycle-second.png"
+  },
+  {
+    "action": "mouse repeat cycle third",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-repeat-cycle-third.png"
+  },
+  {
+    "action": "mouse seek early",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-seek-early.png"
+  },
+  {
+    "action": "mouse seek middle",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-seek-middle.png"
+  },
+  {
+    "action": "mouse mute on",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-mute-on.png"
+  },
+  {
+    "action": "mouse mute off",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-mute-off.png"
+  },
+  {
+    "action": "mouse volume reduced",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-volume-reduced.png"
+  },
+  {
+    "action": "mouse volume increased",
+    "input": "mouse click or drag-equivalent click in bottom playback bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/mouse-volume-increased.png"
+  },
+  {
+    "action": "scroll Home main content down",
+    "input": "one mouse wheel-down event over the primary content surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-main-scroll-down.png"
+  },
+  {
+    "action": "restore Home main scroll position",
+    "input": "one mouse wheel-up event over the primary content surface",
+    "result": "native-x11-captured",
+    "evidence": "shots/home-main-scroll-restored.png"
+  },
+  {
+    "action": "open Library playlists tab",
+    "input": "mouse click playlists tab",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-tab-playlists.png"
+  },
+  {
+    "action": "open Library albums tab",
+    "input": "mouse click albums tab",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-tab-albums.png"
+  },
+  {
+    "action": "open Library artists tab",
+    "input": "mouse click artists tab",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-tab-artists.png"
+  },
+  {
+    "action": "open Library podcasts tab",
+    "input": "mouse click podcasts tab",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-tab-podcasts.png"
+  },
+  {
+    "action": "open Library all tab",
+    "input": "mouse click all tab",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-tab-all.png"
+  },
+  {
+    "action": "cycle Library sorting mode",
+    "input": "mouse click Sort control",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-sort-changed.png"
+  },
+  {
+    "action": "toggle playlist pin from sidebar",
+    "input": "mouse click Liked Songs pin control",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-pin-toggled.png"
+  },
+  {
+    "action": "open Liked Songs with upstream Ctrl+L chord",
+    "input": "Ctrl+L",
+    "result": "native-x11-captured",
+    "evidence": "shots/shortcut-liked-songs-route.png"
+  },
+  {
+    "action": "type offline playlist name",
+    "input": "mouse focus New playlist name then type Parity local",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-create-name-entered.png"
+  },
+  {
+    "action": "create offline playlist",
+    "input": "mouse click Create playlist",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-created-empty.png"
+  },
+  {
+    "action": "edit offline playlist details",
+    "input": "mouse focus edit fields, Ctrl+A, type replacement text",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-edit-fields-entered.png"
+  },
+  {
+    "action": "save offline playlist details",
+    "input": "mouse click Save details",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-edit-saved.png"
+  },
+  {
+    "action": "type ASCII search query",
+    "input": "Ctrl+F then type bonobo",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-query-bonobo.png"
+  },
+  {
+    "action": "type empty-result search query",
+    "input": "Ctrl+A then type zzzz",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-empty-results.png"
+  },
+  {
+    "action": "type Cyrillic search query",
+    "input": "Ctrl+A then type \u0447\u0430\u0440\u0442 with delayed xdotool input",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-cyrillic-query.png"
+  },
+  {
+    "action": "clear search query",
+    "input": "Ctrl+A then Backspace",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-query-cleared.png"
+  },
+  {
+    "action": "select two search result rows for batch playlist mutation",
+    "input": "click first and second row selection checkboxes",
+    "result": "native-x11-captured",
+    "evidence": "shots/search-batch-selected.png"
+  },
+  {
+    "action": "batch add selected search rows to selected playlist",
+    "input": "click + Playlist in batch action bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-add-selected-to-playlist.png"
+  },
+  {
+    "action": "batch remove selected search row from selected playlist",
+    "input": "reselect first row then click \u2212 Playlist in batch action bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-remove-selected-from-playlist.png"
+  },
+  {
+    "action": "batch re-add selected search row to selected playlist",
+    "input": "click + Playlist after removal so reorder evidence has two rows",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-readd-selected-to-playlist.png"
+  },
+  {
+    "action": "clear selection after batch playlist add",
+    "input": "click Clear selection in batch action bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-clear-after-playlist-add.png"
+  },
+  {
+    "action": "open mutated local playlist from sidebar folder",
+    "input": "mouse click local playlist sidebar row",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-after-batch-add.png"
+  },
+  {
+    "action": "collapse sidebar playlist folder",
+    "input": "mouse click Parity folder header",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-folder-collapsed.png"
+  },
+  {
+    "action": "expand sidebar playlist folder",
+    "input": "mouse click collapsed Parity folder header",
+    "result": "native-x11-captured",
+    "evidence": "shots/sidebar-folder-expanded.png"
+  },
+  {
+    "action": "move second playlist row up",
+    "input": "click up arrow on second editable playlist row",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-move-second-up.png"
+  },
+  {
+    "action": "move first playlist row down",
+    "input": "click down arrow on first editable playlist row",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-move-first-down.png"
+  },
+  {
+    "action": "remove second playlist row",
+    "input": "click remove control on second editable playlist row",
+    "result": "native-x11-captured",
+    "evidence": "shots/playlist-remove-second-row.png"
+  },
+  {
+    "action": "toggle album saved state",
+    "input": "Ctrl+Shift+B then click Saved/Save album control",
+    "result": "native-x11-captured",
+    "evidence": "shots/album-save-toggled.png"
+  },
+  {
+    "action": "toggle artist following state",
+    "input": "Ctrl+Shift+A then click Following/Follow control",
+    "result": "native-x11-captured",
+    "evidence": "shots/artist-follow-toggled.png"
+  },
+  {
+    "action": "open saved podcast show",
+    "input": "Library Podcasts tab then click Compiler Notes card",
+    "result": "native-x11-captured",
+    "evidence": "shots/podcast-show-opened.png"
+  },
+  {
+    "action": "toggle podcast saved state",
+    "input": "click Saved/Save show control",
+    "result": "native-x11-captured",
+    "evidence": "shots/podcast-save-toggled.png"
+  },
+  {
+    "action": "queue first visible podcast episode",
+    "input": "click episode add-to-queue control",
+    "result": "native-x11-captured",
+    "evidence": "shots/podcast-episode-queued.png"
+  },
+  {
+    "action": "switch playback device to Pixel phone",
+    "input": "click Use on Pixel phone row",
+    "result": "native-x11-captured",
+    "evidence": "shots/device-pixel-selected.png"
+  },
+  {
+    "action": "switch playback device to living room speaker",
+    "input": "click Use on living room speaker row",
+    "result": "native-x11-captured",
+    "evidence": "shots/device-speaker-selected.png"
+  },
+  {
+    "action": "restore playback device to this computer",
+    "input": "click Use on This computer row",
+    "result": "native-x11-captured",
+    "evidence": "shots/device-computer-restored.png"
+  },
+  {
+    "action": "copy redirect URI",
+    "input": "click Copy redirect URI then inspect xclip clipboard",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-redirect-uri.txt"
+  },
+  {
+    "action": "reject malformed Spotify client ID",
+    "input": "type bad then click Connect Spotify",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-invalid-client-validation.png"
+  },
+  {
+    "action": "activate disconnect control in demo state",
+    "input": "click Disconnect without a live account",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-disconnect-demo.png"
+  },
+  {
+    "action": "open Recent queue history tab",
+    "input": "mouse click Recent in queue panel",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-recent-tab.png"
+  },
+  {
+    "action": "restore Queue tab",
+    "input": "mouse click Queue in queue panel",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-tab-restored.png"
+  },
+  {
+    "action": "clear local queue through queue panel",
+    "input": "mouse click Clear in queue panel",
+    "result": "native-x11-captured",
+    "evidence": "shots/queue-clear-clicked.png"
+  },
+  {
+    "action": "open anchored track context menu",
+    "input": "right click first visible track row",
+    "result": "native-x11-captured",
+    "evidence": "shots/anchored-track-context-menu.png"
+  },
+  {
+    "action": "activate Play next from anchored context menu",
+    "input": "mouse click Play next menu action",
+    "result": "native-x11-captured",
+    "evidence": "shots/context-play-next-activated.png"
+  },
+  {
+    "action": "context menu copy title",
+    "input": "right click row then click menu action; verify xclip clipboard",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-track-copy-title.txt"
+  },
+  {
+    "action": "context menu copy artists",
+    "input": "right click row then click menu action; verify xclip clipboard",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-track-copy-artists.txt"
+  },
+  {
+    "action": "context menu copy link",
+    "input": "right click row then click menu action; verify xclip clipboard",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-track-copy-link.txt"
+  },
+  {
+    "action": "copy track link from direct row icon",
+    "input": "click track-row copy-link icon; verify xclip clipboard",
+    "result": "native-x11-captured",
+    "evidence": "logs/clipboard-track-row-copy-link.txt"
+  },
+  {
+    "action": "toggle multiselect on first row",
+    "input": "click first visible row batch-selection checkbox",
+    "result": "native-x11-captured",
+    "evidence": "shots/multiselect-first-row.png"
+  },
+  {
+    "action": "extend multiselect to second row after batch bar appears",
+    "input": "click second visible row batch-selection checkbox",
+    "result": "native-x11-captured",
+    "evidence": "shots/multiselect-second-row.png"
+  },
+  {
+    "action": "apply like to selected rows",
+    "input": "click Like selected in batch action bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-like-selected.png"
+  },
+  {
+    "action": "clear batch selection",
+    "input": "click Clear selection in batch action bar",
+    "result": "native-x11-captured",
+    "evidence": "shots/batch-clear-selection.png"
+  },
+  {
+    "action": "open Devices route in light theme",
+    "input": "palette theme toggle then mouse click Devices sidebar destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/devices-route-light.png"
+  },
+  {
+    "action": "open Devices route through sidebar",
+    "input": "mouse click Devices sidebar destination",
+    "result": "native-x11-captured",
+    "evidence": "shots/devices-route-sidebar-click.png"
+  },
+  {
+    "action": "attempt settings keyboard paging in native scroll surface",
+    "input": "Ctrl+comma then PageDown x4; capture shows the current bounded toolkit focus behavior",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-interface-after-page-scroll.png"
+  },
+  {
+    "action": "continue settings scroll with mouse wheel",
+    "input": "eight wheel-down events near the settings scroll edge",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-feature-gates.png"
+  },
+  {
+    "action": "scroll settings interface controls into view",
+    "input": "two wheel-up events after playback settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-interface-controls-visible.png"
+  },
+  {
+    "action": "cycle custom accent to blue",
+    "input": "mouse click accent control in Settings interface section",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-accent-blue.png"
+  },
+  {
+    "action": "cycle custom accent to purple",
+    "input": "mouse click accent control in Settings interface section",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-accent-purple.png"
+  },
+  {
+    "action": "cycle custom accent to orange",
+    "input": "mouse click accent control in Settings interface section",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-accent-orange.png"
+  },
+  {
+    "action": "cycle custom accent to spotify-green-restored",
+    "input": "mouse click accent control in Settings interface section",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-accent-spotify-green-restored.png"
+  },
+  {
+    "action": "move Settings up in sidebar ordering",
+    "input": "mouse click up arrow on Settings order row",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-sidebar-order-moved-up.png"
+  },
+  {
+    "action": "move Settings back down in sidebar ordering",
+    "input": "mouse click down arrow on moved Settings order row",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-sidebar-order-restored.png"
+  },
+  {
+    "action": "toggle playback setting autoplay-off",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-autoplay-off.png"
+  },
+  {
+    "action": "toggle playback setting autoplay-on",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-autoplay-on.png"
+  },
+  {
+    "action": "toggle playback setting gapless-on",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-gapless-on.png"
+  },
+  {
+    "action": "toggle playback setting gapless-off",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-gapless-off.png"
+  },
+  {
+    "action": "toggle playback setting normalize-on",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-normalize-on.png"
+  },
+  {
+    "action": "toggle playback setting normalize-off",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-normalize-off.png"
+  },
+  {
+    "action": "toggle playback setting visualizer-off",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-visualizer-off.png"
+  },
+  {
+    "action": "toggle playback setting visualizer-on",
+    "input": "mouse click playback feature-gate control in Settings",
+    "result": "native-x11-captured",
+    "evidence": "shots/settings-visualizer-on.png"
+  },
+  {
+    "action": "restart native app with same isolated configuration",
+    "input": "SIGTERM then relaunch deterministic binary",
+    "result": "native-x11-captured",
+    "evidence": "process-restart"
+  },
+  {
+    "action": "verify local library persistence after restart",
+    "input": "relaunch then Ctrl+Shift+L library inspection",
+    "result": "native-x11-captured",
+    "evidence": "shots/library-persistence-after-restart.png"
+  }
+]

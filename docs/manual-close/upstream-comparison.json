@@ -1,0 +1,95 @@
+{
+  "upstream_reference": "published screenshot assets in pinned crmne/spotifast 2463f0208de7d80ff35203d95e1f795bebedb42a",
+  "runtime_pairing": "BLOCKED: upstream Linux build requires absent system libpipewire-0.3 development files; assets are fixed-size public captures, not same-fixture runtime output",
+  "pairs": [
+    {
+      "screen": "home-dark",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/home-dark.webp",
+      "spotiblood_capture": "docs/manual-close/shots/width-1280-dark-home.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "18371.9 (0.280337)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "home-light",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/home-light.webp",
+      "spotiblood_capture": "docs/manual-close/shots/width-1280-light-home.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "21185.3 (0.323266)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "playlist-dark",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/playlist-dark.webp",
+      "spotiblood_capture": "docs/manual-close/shots/home-quick-tile-open-playlist.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "13992.2 (0.213507)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "playlist-light",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/playlist-light.webp",
+      "spotiblood_capture": "docs/manual-close/shots/light-quick-tile-open-playlist.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "14012.9 (0.213823)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "devices-dark",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/devices-dark.webp",
+      "spotiblood_capture": "docs/manual-close/shots/devices-route-sidebar-click.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "15034 (0.229404)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "devices-light",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/home/devices-light.webp",
+      "spotiblood_capture": "docs/manual-close/shots/devices-route-light.png",
+      "available": true,
+      "upstream_dimensions": "1280 x 800",
+      "spotiblood_dimensions": "1280 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "17341.4 (0.264612)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "lyrics-fullscreen-dark",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/lyrics-fullscreen-dark.png",
+      "spotiblood_capture": "docs/manual-close/shots/fullscreen-player.png",
+      "available": true,
+      "upstream_dimensions": "1240 x 800",
+      "spotiblood_dimensions": "1240 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "15029.5 (0.229336)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    },
+    {
+      "screen": "lyrics-fullscreen-light",
+      "upstream_asset": "/home/ubuntu/repos/spotifast/docs/assets/images/lyrics-fullscreen-light.png",
+      "spotiblood_capture": "docs/manual-close/shots/light-fullscreen-player.png",
+      "available": true,
+      "upstream_dimensions": "1240 x 800",
+      "spotiblood_dimensions": "1240 x 800",
+      "dimension_match": true,
+      "whole_image_rmse_stderr": "45428.1 (0.693188)",
+      "interpretation": "coarse pixel difference only; not a layout score because upstream artwork/metadata/text differ"
+    }
+  ],
+  "montage": "upstream-comparison-montage.png"
+}

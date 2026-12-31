@@ -47,22 +47,32 @@ def metrics():
  return rows
 def montage():
  inputs=[]
- labels=[]
  for name,up_name,our_name in PAIRS:
   up=(UPSTREAM/'docs/assets/images/home'/up_name).resolve();ours=OUT/'shots'/our_name
-  if up.exists():inputs.append(str(up));labels.append(f'upstream {name}')
-  if ours.exists():inputs.append(str(ours));labels.append(f'spotiblood {name}')
+  if up.exists():inputs.append((up,f'upstream {name}'))
+  if ours.exists():inputs.append((ours,f'spotiblood {name}'))
  if not inputs:return False
  mont=OUT/'upstream-comparison-montage.png'
- # Label files directly because montage %-label expansion is unreliable across IM6 builds.
- labeled=[]
- for i,(src,label) in enumerate(zip(inputs,labels)):
-  dst=OUT/'shots'/f'labeled-upstream-comparison-{i}.png'
-  run(['convert',src,'-resize','640x400','-background','#ffffff','-gravity','north','-splice','0x24','-fill','black','-font','DejaVu-Sans','-pointsize','13','-annotate','+0+4',label,str(dst)])
-  if dst.exists():labeled.append(str(dst))
- cmd=['montage',*labeled,'-tile','2x','-geometry','+8+8','-background','#ffffff',str(mont)]
- r=run(cmd)
- return r.returncode==0 and mont.exists()
+ from PIL import Image,ImageDraw,ImageFont
+ font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',14)
+ title_font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',20)
+ cell_w,cell_h,gap,pad,label_h=640,400,24,40,20
+ cols=2; rows_n=(len(inputs)+cols-1)//cols
+ title_h=24; row_h=label_h+12+cell_h
+ canvas=Image.new('RGB',(pad*2+cols*cell_w+(cols-1)*gap,pad*2+title_h+12+rows_n*row_h+(rows_n-1)*gap),'white')
+ draw=ImageDraw.Draw(canvas,'RGBA')
+ draw.text((pad,pad),'Upstream public captures versus final native Spotiblood',fill='black',font=title_font)
+ for i,(src,label) in enumerate(inputs):
+  col=i%cols; row=i//cols
+  x0=pad+col*(cell_w+gap); y0=pad+title_h+12+row*(row_h+gap)
+  bbox=draw.textbbox((0,0),label,font=font)
+  draw.text((x0+(cell_w-(bbox[2]-bbox[0]))//2,y0),label,fill='black',font=font)
+  im=Image.open(src).convert('RGB'); im.thumbnail((cell_w,cell_h),Image.Resampling.LANCZOS)
+  ix=x0+(cell_w-im.width)//2; iy=y0+label_h+12+(cell_h-im.height)//2
+  canvas.paste(im,(ix,iy))
+  draw.rectangle((ix,iy,ix+im.width-1,iy+im.height-1),outline=(0,0,0,31),width=1)
+ canvas.save(mont)
+ return mont.exists()
 def main():
  rows=metrics();ok=montage()
  data={'upstream_reference':'published screenshot assets in pinned crmne/spotifast 2463f0208de7d80ff35203d95e1f795bebedb42a','runtime_pairing':'BLOCKED: upstream Linux build requires absent system libpipewire-0.3 development files; assets are fixed-size public captures, not same-fixture runtime output','pairs':rows,'montage':'upstream-comparison-montage.png' if ok else None}

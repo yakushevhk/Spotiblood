@@ -1,6 +1,8 @@
 # Spotifast ↔ Spotiblood parity matrix
 
-Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License. BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 110 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
+Audit/implementation basis: Spotiblood parity-close round started at `f1ad9ac38e6ba80be9c46a3274ce0e27b1a5a54e`; upstream Spotifast is pinned at `2463f0208de7d80ff35203d95e1f795bebedb42a` under the MIT License. BloodKit is pinned for reference at `b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9`. The detailed machine-readable anchor table is [`source-anchor-matrix.tsv`](source-anchor-matrix.tsv): 127 rows mapping upstream source files, views, functions, controls, shortcuts and state machines to Spotiblood candidates, regression evidence, exact upstream SHA and exact candidate SHA.
+
+The candidate SHA column names the latest app implementation commit (`7881827cae4cd662bad5496383cfa147410c154c`). A commit cannot contain the hash of the later evidence commit that records it, so this column is implementation provenance rather than a self-referential final-evidence SHA.
 
 This document is intentionally not a claim of 100% parity. It separates what is genuinely implemented, what is fixture-only, what is partial, and what remains blocked.
 
@@ -26,12 +28,12 @@ This document is intentionally not a claim of 100% parity. It separates what is 
 | Command palette | absent | Ctrl/Cmd+K filtered command overlay | manual navigation/actions |
 | Sidebar | fixed visible flat list | Ctrl/Cmd+B hide/show, persistent six-destination ordering controls, pinned/sorted entries, collapsible slash-named folder tree | ordering/folder/persistence tests |
 | Library | saved categories only | tabs, sorting modes, pinning, persistent local playlist state | unit tests/manual fixture |
-| Playlist persistence | memory-only local edits | atomic `library.json` for local playlists, offline rows, pins and folder collapse | JSON round-trip tests |
-| Context menu | centered modal only | right-click row menu anchored at viewport coordinates with clamping | manual right-click capture |
+| Playlist/library persistence | memory-only local edits | atomic `library.json` for local playlists, offline rows, pins, folder collapse and fixture album/artist/show save exclusions | JSON round-trip and toggle regressions |
+| Context menu | centered modal only | right-click row menu anchored at viewport coordinates with clamping, including untruncated queue move/remove actions | manual right-click capture |
 | Multiselect/batch | absent | row selection plus visible batch queue/like/playlist/clear operations | batch provenance/manual action-bar tests |
 | Queue | append/remove/reorder/clear only | Queue/Recent tabs, play-next, source provenance, restart-persistent local queue/history, deterministic offline shuffle succession, virtualized >=1000-row large queues with scoped PageUp/PageDown/Home/End, autoplay completion, current device state | unit tests/manual autoplay observation |
 | Fullscreen player/lyrics | absent | fullscreen player layout with explicitly synthetic placeholder lyrics only | native manual captures in `docs/manual-close/` |
-| Keyboard | small subset | upstream-style playback/navigation keys added: F/search, L/library, H/home, comma/settings, Q queue, M/S/R/L/F/B actions | `4753098` |
+| Keyboard/focus | small subset | upstream-style playback/navigation keys added: F/search, Ctrl/Cmd+L Liked Songs, Ctrl/Cmd+Shift+L library, H/home, comma/settings, Q queue, M/S/R/L/F/B actions; visible native Tab/Shift+Tab focus states and Enter activation manually captured | `4753098`; `3fb9a69`; `7881827` |
 | Synthetic media | triangle visualizer only | deterministic sine test tones, normalization, band gain, crossfade gapless join, Settings probe | `media_tests.blood` |
 | Default geometry | 1440×900 | upstream-equivalent 1240×800 default | `perf_measure.py`; quick active CPU sample |
 | Performance evidence | inconsistent/manual | raw JSON harness for n=15 startup/input and 1000-key stress plus 30-minute active/idle soak harness | `tools/`, `docs/raw/` |
@@ -43,6 +45,24 @@ The final manual harness captures the same deterministic Spotiblood fixture at 3
 This is deliberately not represented as exact runtime pairing. Upstream cannot be built in this environment because its unconditional Linux PipeWire development dependency is absent, and upstream publishes fixed 1280x800/1440x900 captures rather than deterministic captures at every requested width. Therefore upstream comparison at 320/768/1440/1920 is unavailable, not hidden. The coarse whole-image RMSE values are evidence of difference magnitude only: upstream screenshots contain different real metadata, artwork, fonts, platform widgets and signed-in state, so RMSE is not a layout correctness score.
 
 Structurally closed items visible in the final captures include leading circular history controls, bounded centered search, horizontal quick-access tiles with hover playback, a paged upstream-style fixed-width card shelf with hover playback, dark/light panel inversion, responsive compact rail and object routes. Remaining unavoidable or still-partial differences include real cover art versus deterministic placeholders, upstream personalized ordering/context, real signed-in/device indicators, exact typeface and font rasterization, native window controls, hover/transition animation timing, circular artist artwork, upstream hover-only pin chrome and exact sidebar iconography, drag/drop, and platform-specific shell behavior. Linux X11/lavapipe evidence is never labeled BloodKit/Metal.
+
+### Dimension-by-dimension visual/interaction comparison
+
+| Dimension | Closest current match | Remaining difference |
+|---|---|---|
+| hierarchy | three-pane shell, quick access, one-row card shelf, dense library rows, bottom player | upstream integrates Library filters directly into the left panel and has more personalized shelves; Spotiblood keeps additional sidebar destinations |
+| geometry | 1240x800 default, quick tiles 60pt, cards 172px wide/148px art/7px gap, shelf arrows 32px | upstream smooth horizontal shelf shows partial overflow cards; Spotiblood uses discrete pages and conservative width estimation |
+| typography | bold section titles, semibold card titles, smaller dim metadata, shared zoom scaling | different font shaping/fallback, ellipsis behavior, emoji/bidi coverage and rasterization |
+| spacing | quick grid 10px gaps, card rows 7px gaps, shelf/card padding modeled from upstream constants | row heights and sidebar spacing are approximate where Blood box layout differs from egui painters |
+| icons | circular playback controls and navigation controls are wired | upstream vector icon set, device/settings/topbar icons and exact glyph geometry are incomplete |
+| app chrome | leading back/forward, centered bounded search, command/help controls, native Linux window | upstream signed-in device/status pill, user avatar/menu and richer top-right action chrome are absent in demo mode |
+| scrolling | vertical page scroll and large-queue virtualization work; horizontal card shelf pages through arrows | no smooth horizontal drag/trackpad shelf scrolling in pinned Blood UI; PageUp/Home outside virtualized queue is toolkit-limited |
+| focus | Tab/Shift+Tab traversal and Enter activation are wired and visibly captured through explicit focus paint states | upstream-equivalent focus-ring shape, complete dialog trapping and AT-SPI/screenreader validation remain absent |
+| tooltips/accessibility | many controls expose `describe_label` names | visual tooltip timing/positioning and platform accessibility-tree parity remain partial |
+| keyboard | upstream-style playback/navigation/action shortcuts listed below are wired | MilkDrop/Winamp/OS media keys, mouse extra buttons and some close-window semantics remain absent |
+| menu anchoring | right-click track menu anchors at pointer with viewport clamping | exact submenu cascades, icons, upstream action breadth and ellipses-menu anchoring remain incomplete |
+| overlays | shortcut help/palette are centered/modal and fullscreen uses split artwork/lyrics/transport layout | upstream dialog focus trapping, transitions and richer object dialogs remain partial |
+| transitions | Blood motion preference adapts when unfocused | upstream shelf glide, hover easing and full transition choreography are not replicated |
 
 ## Architecture/platform boundary
 
@@ -73,13 +93,13 @@ Structurally closed items visible in the final captures include leading circular
 | Search categories | **partial OFFLINE/fixture** | fixture/live typed search exist, but upstream richer result ranking/actions absent. |
 | Library tabs/sorting/pinning/folders | **partial implemented** | tabs/sorting/pins/collapsible slash-name folders are wired; upstream full drag-created nested folder graph and sync are absent. |
 | Album/artist/playlist/show routes | **partial OFFLINE/fixture** | routes exist; live endpoint coverage and upstream detail density are incomplete. |
-| Lyrics page/fullscreen | **partial OFFLINE/fixture** | LRCLIB fallback exists for signed-in use; fullscreen uses synthetic placeholder text only. Spotify-provided lyrics are absent. |
+| Lyrics page/fullscreen | **partial OFFLINE/fixture** | LRCLIB fallback exists for signed-in use; fullscreen now uses a split artwork/context plus scrolling synthetic-lyrics layout. Spotify-provided lyrics, exact synced animation and persistent-player-bar chrome are absent. |
 | Devices | **partial OFFLINE/fixture** | fixture device switching works; live Connect untested. |
 | Back/forward | **implemented OFFLINE/fixture** | object-aware Alt+Left/Right plus visible circular topbar buttons; mouse extra buttons not implemented. |
 | Empty/loading/offline/error/retry | **partial implemented** | state banner and retry are wired; not every endpoint has a distinct upstream-quality error surface. |
 | Command palette | **partial implemented** | filtered actions exist; upstream library-aware go-to palette is richer. |
 | Shortcut dialog | **implemented** | documents actual wired bindings. |
-| Focus traversal | **partial implemented** | Blood native Tab/Shift+Tab/Enter/Space path; no real screenreader validation. |
+| Focus traversal | **partial implemented** | Blood native Tab/Shift+Tab/Enter/Space path with visible application focus paint manually captured; no real screenreader validation. |
 | Tooltips/accessibility | **partial** | many `describe_label` labels exist; visual tooltip parity and AT-SPI validation incomplete. |
 
 ## Track rows, menus and batch operations
@@ -99,7 +119,7 @@ Structurally closed items visible in the final captures include leading circular
 | Flow | Status | Limit |
 |---|---|---|
 | create/edit/add/remove/reorder offline | **implemented OFFLINE/fixture** | deterministic local implementation; live API methods untested. |
-| persistence | **implemented for local fixture state** | `library.json` persists local playlists, tracks, pins and collapsed folders; it is not a Spotify offline cache. |
+| persistence | **implemented for local fixture state** | `library.json` persists local playlists, tracks, pins, collapsed folders and deterministic album/artist/show save exclusions; it is not a Spotify offline cache. |
 | duplicate detection | **partial** | local add rejects duplicates; upstream batch duplicate UX incomplete. |
 | playlist covers/upload/generated art | **missing/partial** | deterministic placeholder colors only. |
 | folder tree | **partial implemented** | `Folder/Name` convention, clickable collapse and persistence; no drag-created arbitrary folder graph. |
@@ -120,7 +140,7 @@ Structurally closed items visible in the final captures include leading circular
 
 ## Keyboard shortcut matrix
 
-Implemented in Spotiblood: Space, Ctrl/Cmd+Left/Right previous/next, Ctrl/Cmd+Up/Down volume, Shift+Left/Right seek (Ctrl/Cmd+Shift variants also accepted), Alt+Left/Right navigation, Ctrl/Cmd+F and `/` search, Ctrl/Cmd+L library, Ctrl/Cmd+H home, Ctrl/Cmd+comma settings, Ctrl/Cmd+B sidebar, Ctrl/Cmd+K palette, Ctrl/Cmd+slash or `?` help, Ctrl/Cmd+=/-/0 font zoom, Q queue visibility, M mute, S shuffle, R repeat, L lyrics, F fullscreen, B like-current, Ctrl/Cmd+Shift+A current artist, Ctrl/Cmd+Shift+B current album/show, Ctrl/Cmd+Q/W quit, Tab/Shift+Tab traversal, Enter/Space activation and Escape overlay close. PageUp/PageDown/Home/End are registered only when the visible queue uses the virtualized large-list surface.
+Implemented in Spotiblood: Space, Ctrl/Cmd+Left/Right previous/next, Ctrl/Cmd+Up/Down volume, Shift+Left/Right seek (Ctrl/Cmd+Shift variants also accepted), Alt+Left/Right navigation, Ctrl/Cmd+F and `/` search, Ctrl/Cmd+L Liked Songs, Ctrl/Cmd+Shift+L library, Ctrl/Cmd+H home, Ctrl/Cmd+comma settings, Ctrl/Cmd+B sidebar, Ctrl/Cmd+K palette, Ctrl/Cmd+slash or `?` help, Ctrl/Cmd+=/-/0 font zoom, Q queue visibility, M mute, S shuffle, R repeat, L lyrics, F fullscreen, B like-current, Ctrl/Cmd+Shift+A current artist, Ctrl/Cmd+Shift+B current album/show, Ctrl/Cmd+Q/W quit, Tab/Shift+Tab traversal, Enter/Space activation and Escape overlay close. PageUp/PageDown/Home/End are registered only when the visible queue uses the virtualized large-list surface.
 
 Still missing or partial: PageUp/PageDown/Home/End semantics outside the virtualized queue surface, exact single-window close semantics on platforms where Ctrl+W differs from app quit, MilkDrop/Winamp shortcuts, OS media keys and mouse Extra1/Extra2 navigation. Upstream's non-macOS Ctrl+Shift+Q queue chord is unreachable in the pinned Blood Linux shell because the shell owns primary-modifier+Q as application quit before app dispatch; bare Q remains the wired queue toggle rather than a dead registration.
 
@@ -137,7 +157,7 @@ Still missing or partial: PageUp/PageDown/Home/End semantics outside the virtual
 
 ## Visual comparison honesty
 
-Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The parity-close rerun additionally provides 50 native X11 workflow captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. `upstream-spotifast-home.png` and the upstream website screenshot assets are public upstream references; `manual-close/upstream-comparison-montage.png` compares them honestly with our captures but is **not** a same-fixture live paired runtime capture.
+Genuine Spotiblood native captures exist in `screenshots/` at 320/768/1280/1440/1920 widths from the prior audit. The parity-close rerun additionally provides 202 native X11 workflow actions/captures in `manual-close/shots/`, a labeled same-fixture dark/light montage at `manual-close/responsive-theme-montage.png`, per-width same-app dark/light RMSE files and `manual-close/visual-diff-metrics.json`. These are real native Spotiblood fixture comparisons, not upstream-native comparisons. `upstream-spotifast-home.png` and the upstream website screenshot assets are public upstream references; `manual-close/upstream-comparison-montage.png` compares them honestly with our captures but is **not** a same-fixture live paired runtime capture.
 
 A true paired upstream-native runtime montage is **BLOCKED** on this host: the pinned upstream crate requires system `libpipewire-0.3` development files even for a local build. The dependency is an unconditional Linux target dependency for upstream's owned Soloist EQ/visualizer PipeWire bridge, not a Cargo feature that can be disabled while keeping an equivalent upstream build, no upstream binary is provisioned, and installing system packages requires explicit owner approval. No fake pairing is substituted. Unavoidable differences even after a build becomes possible include font shaping/fallback, GPU/API rasterization, native window chrome, scroll physics, emoji support, platform key modifier mapping and accessibility bridges.
 
@@ -159,4 +179,4 @@ Very large queues use Blood's Fenwick-backed `ui.VList` once they reach 1000 row
 
 ## Test/verification boundary
 
-Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 88/88 tests passing, release binary builds. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.
+Current automated gate in this round: `blood check` clean, `blood lint .` zero findings, 92/92 tests passing, release binary builds. Fixture UI actions are genuine native X11 actions, but no real Spotify account/OAuth/Premium playback/protected media was used. This is the maximum truthful parity claim; it is not production-ready live-client parity.

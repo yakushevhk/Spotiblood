@@ -34,7 +34,7 @@ The audit pin, upstream pin, license pin and platform reasoning are in [docs/REV
 - LRCLIB lyrics with exact lookup, search fallback, synced-line highlighting and persistent cache fallback for signed-in use
 - Explicit synthetic fixture lyrics in demo mode, so demo mode does not fetch or reconstruct copyrighted words
 - Downloaded, decoded and GPU-uploaded cover art when live metadata is available; audit fixtures use placeholders
-- Compact mini-player and fullscreen player mode with transport, seek, volume and queue actions
+- Compact mini-player and split fullscreen player/lyrics mode with transport, seek, volume and queue actions
 - Light/dark themes, four custom accent colors, central English/Russian interface catalog and font zoom
 - Upstream-style Home quick-access tiles before square shelves, Ctrl/Cmd+K command palette, in-app shortcut help, persistent sidebar hide/show and ordering controls, library tabs, sorting, pinning and persistent collapsible slash-named playlist folders
 - Atomic persistence for local playlist edits/pins/folders and interface preferences
@@ -125,7 +125,8 @@ These permissions are broader than anonymous browsing because the implementation
 | Shift+Left / Shift+Right | Seek backward or forward (Ctrl/Cmd+Shift variants also accepted) |
 | Ctrl/Cmd+Up / Ctrl/Cmd+Down | Volume up or down |
 | Ctrl/Cmd+F or / | Focus search |
-| Ctrl/Cmd+L | Open Library |
+| Ctrl/Cmd+L | Open Liked Songs |
+| Ctrl/Cmd+Shift+L | Open Library |
 | Ctrl/Cmd+H | Open Home |
 | Ctrl/Cmd+, | Open Settings |
 | Ctrl/Cmd+B | Hide/show sidebar |
@@ -136,7 +137,7 @@ These permissions are broader than anonymous browsing because the implementation
 | M / S / R | Mute, shuffle, repeat |
 | L / F / B | Lyrics, fullscreen player, like current track |
 | Ctrl/Cmd+Shift+A / Ctrl/Cmd+Shift+B | Open current artist or album/show |
-| Ctrl/Cmd+M | Toggle the compact mini player |
+| Ctrl/Cmd+M | Toggle the compact mini player (upstream reserves this chord for Winamp on non-macOS; Winamp remains blocked) |
 | Ctrl/Cmd+Q or Ctrl/Cmd+W | Quit the single-window app |
 | Alt+Left / Alt+Right | Back or forward in object-aware navigation history |
 
@@ -188,14 +189,14 @@ python3 tools/manual_capture.py build/spotiblood-release docs/manual-close
 python3 tools/build_visual_evidence.py docs/manual-close
 ```
 
-Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 88/88 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
+Current parity-close gate: `blood check` passes, `blood lint .` reports zero findings and 92/92 tests pass with zero refusals. No pre-existing `.github` CI workflow exists in this repository, so these local gates are the exact available CI-equivalent checks. Test coverage includes OAuth/PKCE/state/form security paths, owner-only token persistence, malformed/rejected mock token responses, Spotify JSON and request conversion, playlist editing bodies, podcasts, LRCLIB parsing/cache invariants, local URI encoding, queue mutation, offline playlist behavior, navigation identity, responsive card columns and synthetic fixture boundaries.
 
 ## Audit evidence
 
 - [docs/PARITY.md](docs/PARITY.md) — feature-by-feature upstream matrix and honest missing/partial/BLOCKED status
-- [docs/source-anchor-matrix.tsv](docs/source-anchor-matrix.tsv) — 110 exact upstream-source anchors mapped to candidate implementation/tests/evidence/SHAs
+- [docs/source-anchor-matrix.tsv](docs/source-anchor-matrix.tsv) — 127 exact upstream-source anchors mapped to candidate implementation/tests/evidence/SHAs
 - [docs/manual-actions.tsv](docs/manual-actions.tsv) — 166 personally executed named native-app action rows from the prior audit round
-- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 50 newly captured parity-close native X11 workflow actions; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; [docs/manual-close/upstream-comparison-montage.png](docs/manual-close/upstream-comparison-montage.png) honestly compares available upstream public screenshots without claiming runtime pairing
+- [docs/manual-close/actions.tsv](docs/manual-close/actions.tsv) — 202 newly captured parity-close native X11 workflow actions; [docs/manual-close/responsive-theme-montage.png](docs/manual-close/responsive-theme-montage.png) is the labeled same-fixture dark/light width montage; [docs/manual-close/upstream-comparison-montage.png](docs/manual-close/upstream-comparison-montage.png) honestly compares available upstream public screenshots without claiming runtime pairing
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — raw performance evidence and caveats
 - [docs/screenshots/](docs/screenshots/) — genuine native screenshots at multiple sizes, plus the upstream comparison screenshot
 
