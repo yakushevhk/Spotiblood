@@ -236,3 +236,12 @@ test "folder collapse state round trips through the library store shape" {
     assert decoded.collapsed_playlist_folders.len() == 1u64
     assert decoded.collapsed_playlist_folders[0] == "Metal"
 }
+
+test "ui prefs JSON preserves appearance playback and panel choices" {
+    let prefs = UiPrefs { light_theme: true, russian: true, font_zoom: 1.2, accent_choice: 2u64, sidebar_hidden: true, queue_hidden: true, autoplay: false, gapless: true, normalize_volume: true, visualizer_enabled: false }
+    let decoded = std.json.decode<UiPrefs>(std.json.encode<UiPrefs>(prefs))?
+    assert decoded.light_theme && decoded.russian && decoded.sidebar_hidden && decoded.queue_hidden
+    assert decoded.font_zoom == 1.2
+    assert decoded.accent_choice == 2u64
+    assert !decoded.autoplay && decoded.gapless && decoded.normalize_volume && !decoded.visualizer_enabled
+}

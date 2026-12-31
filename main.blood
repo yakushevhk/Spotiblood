@@ -11,6 +11,7 @@ pub fn main() -> u8 {
                 defer runner.close()
                 let state = default_state(bridge)
                 apply_library_store(mut state)
+                apply_ui_prefs(mut state)
                 while runner.next(mut state, app_shell, app_draw, app_update) {
                     state.window_host = runner.window_handle(ui.app.MAIN)
                 }

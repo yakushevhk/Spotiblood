@@ -114,6 +114,20 @@ pub struct LibraryStore {
     pub collapsed_playlist_folders: Vec<str> = []
 }
 
+@derive(std.Json, Copy)
+pub struct UiPrefs {
+    pub light_theme: bool = false
+    pub russian: bool = false
+    pub font_zoom: f32 = 1.0
+    pub accent_choice: u64 = 0
+    pub sidebar_hidden: bool = false
+    pub queue_hidden: bool = false
+    pub autoplay: bool = true
+    pub gapless: bool = false
+    pub normalize_volume: bool = false
+    pub visualizer_enabled: bool = true
+}
+
 pub struct Location {
     pub page: Page = .Home
     pub playlist: str = ""
@@ -327,6 +341,45 @@ pub fn panel_soft(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 
 pub fn panel_line(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0xd5ddd6u32 } else { 0x292e33u32 }, 1.0) }
 pub fn text_main(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0x121712u32 } else { 0xf4f5f2u32 }, 1.0) }
 pub fn text_dim(look: UiLook) -> ui.Color { ui.Color.from_rgb(if look.light { 0x5d6960u32 } else { 0xa8b0adu32 }, 1.0) }
+
+pub fn ui_prefs_path() -> str needs { std.sys.Env } {
+    std.path.join(config_root(), "ui-prefs.json")
+}
+
+pub fn save_ui_prefs(s: AppState) needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let root = config_root()
+    std.sys.Fs.make_dir_all(root)?
+    let prefs = UiPrefs {
+        light_theme: s.light_theme
+        russian: s.russian
+        font_zoom: s.font_zoom
+        accent_choice: s.accent_choice
+        sidebar_hidden: s.sidebar_hidden
+        queue_hidden: s.queue_hidden
+        autoplay: s.autoplay
+        gapless: s.gapless
+        normalize_volume: s.normalize_volume
+        visualizer_enabled: s.visualizer_enabled
+    }
+    std.sys.Fs.write_atomic(ui_prefs_path(), std.bytes.of_str(std.json.encode<UiPrefs>(prefs)))?
+}
+
+pub fn apply_ui_prefs(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
+    let text = try { std.sys.Fs.read_text(ui_prefs_path())? } catch { _err => return }
+    let prefs = try { std.json.decode<UiPrefs>(text)? } catch { _err => return }
+    {
+        s.light_theme = prefs.light_theme
+        s.russian = prefs.russian
+        s.font_zoom = prefs.font_zoom
+        s.accent_choice = prefs.accent_choice
+        s.sidebar_hidden = prefs.sidebar_hidden
+        s.queue_hidden = prefs.queue_hidden
+        s.autoplay = prefs.autoplay
+        s.gapless = prefs.gapless
+        s.normalize_volume = prefs.normalize_volume
+        s.visualizer_enabled = prefs.visualizer_enabled
+    }
+}
 
 pub fn library_store_path() -> str needs { std.sys.Env } {
     std.path.join(config_root(), "library.json")
@@ -2109,6 +2162,7 @@ pub fn clamp_volume(x: f32) -> u64 {
 
 pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.WindowHost, std.sys.Env, std.sys.Fs } {
     if !(msg is .Tick) && !(msg is .WindowChange) { s.chrome_revision += 1u64 }
+    let pref_change = msg is .ToggleLightTheme || msg is .ToggleRussian || msg is .FontZoomIn || msg is .FontZoomOut || msg is .FontZoomReset || msg is .ToggleAutoplay || msg is .ToggleGapless || msg is .ToggleNormalize || msg is .ToggleVisualizer || msg is .ToggleSidebar || msg is .ToggleQueuePanel || msg is .CycleAccent
     match msg {
         .Nav { page } => {
             s.palette_open = false
@@ -2725,6 +2779,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             }
         }
         .Noop => ()
+    }
+    if pref_change {
+        let _saved = try { save_ui_prefs(s)?; true } catch { _err => false }
     }
     if s.library_dirty {
         let saved = try { save_library_store(s)?; true } catch { _err => false }
