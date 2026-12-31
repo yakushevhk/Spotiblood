@@ -18,6 +18,11 @@ pub enum Msg {
     SelectShow { id: str }
     PlayAlbum { id: str }
     HomeShelfPage { down: bool }
+    HomeShelfScroll { dx: f32 }
+    HomeShelfDragStart
+    HomeShelfDragMove { dx: f32 }
+    HomeShelfDragEnd { dx: f32 }
+    HomeShelfDragCancel
     ToggleLike { id: str }
     ToggleLikeCurrent
     QueueTrack { id: str }
@@ -34,6 +39,8 @@ pub enum Msg {
     CopyTrackArtists { id: str }
     OpenTrackMenu { id: str }
     OpenTrackMenuAt { id: str, x: f32, y: f32 }
+    ToggleTrackMenuPlaylistPicker
+    PlaylistAddTrackTo { playlist_id: str, track_id: str }
     CloseTrackMenu
     ToggleSidebar
     ToggleQueuePanel
@@ -56,13 +63,17 @@ pub enum Msg {
     ToggleFullscreen
     QueuePlayNext { id: str }
     ToggleTrackSelected { id: str }
+    SelectTrackOnly { id: str }
+    SelectTrackRange { id: str }
     BatchQueueSelected
+    BatchPlayNextSelected
     BatchLikeSelected
     BatchPlaylistAddSelected
     BatchPlaylistRemoveSelected
     BatchClearSelection
     CycleLibraryTab
     CycleLibrarySort
+    LibraryFilterChange { change: ui.FieldChange }
     SetLibraryTab { tab: u64 }
     TogglePlaylistPinned { id: str }
     TogglePlaylistFolder { name: str }
@@ -75,6 +86,14 @@ pub enum Msg {
     PlaylistAdd { id: str }
     PlaylistRemove { id: str }
     PlaylistMove { from: u64, to: u64 }
+    PlaylistDragStart { ix: u64 }
+    PlaylistDragMove { ix: u64, dy: f32 }
+    PlaylistDragEnd { ix: u64, dy: f32 }
+    PlaylistDragCancel
+    QueueDragStart { ix: u64 }
+    QueueDragMove { ix: u64, dy: f32 }
+    QueueDragEnd { ix: u64, dy: f32 }
+    QueueDragCancel
     ToggleSaveAlbum { id: str }
     ToggleFollowArtist { id: str }
     ToggleSaveShow { id: str }
@@ -198,6 +217,7 @@ pub struct AppState {
     pub pre_mute_volume: u64 = 70
     pub window_host: u64 = 0
     pub search: ui.TextField = ui.TextField {}
+    pub library_filter: ui.TextField = ui.TextField {}
     pub client_id: ui.TextField = ui.TextField {}
     pub playlist_name: ui.TextField = ui.TextField {}
     pub playlist_edit_name: ui.TextField = ui.TextField {}
@@ -230,6 +250,7 @@ pub struct AppState {
     pub selected_artist: str = ""
     pub selected_show: str = ""
     pub track_menu_id: str = ""
+    pub track_menu_playlist_picker: bool = false
     pub back_locations: Vec<Location> = []
     pub forward_locations: Vec<Location> = []
     pub offline_playlists: Vec<OfflinePlaylist> = []
@@ -252,7 +273,16 @@ pub struct AppState {
     pub queue_history: Vec<Track> = []
     pub queue_sources: Vec<str> = []
     pub selected_tracks: Vec<str> = []
+    pub selection_anchor: str = ""
+    pub playlist_drag_active: bool = false
+    pub playlist_drag_ix: u64 = 0
+    pub playlist_drag_dy: f32 = 0.0
+    pub queue_drag_active: bool = false
+    pub queue_drag_ix: u64 = 0
+    pub queue_drag_dy: f32 = 0.0
     pub home_shelf_page: u64 = 0
+    pub home_shelf_offset: f32 = 0.0
+    pub home_shelf_drag_origin: f32 = 0.0
     pub window_width: f32 = 1240.0
     pub library_tab: u64 = 0
     pub library_sort: u64 = 0
@@ -301,6 +331,71 @@ pub fn kit_theme(s: AppState) -> ui.tokens.Theme {
 pub fn track_selected(s: AppState, id: str) -> bool {
     for selected in s.selected_tracks { if selected == id { return true } }
     false
+}
+
+pub fn track_ids_from(tracks: [Track], limit: u64) -> Vec<str> {
+    let out: Vec<str> = []
+    let count = if limit == 0u64 { tracks.len() } else { std.num.min<u64>(limit, tracks.len()) }
+    for i in 0..count { out.push(tracks[i].id.clone()) }
+    move out
+}
+
+pub fn selection_row_ids(s: AppState) -> Vec<str> {
+    match s.page {
+        .Playlist => {
+            let rows = offline_playlist_rows(s, s.selected_playlist)
+            track_ids_from(rows.view_of(), 0u64)
+        }
+        .Album => {
+            let rows = if s.signed_in && s.album_tracks.len() > 0u64 { s.album_tracks.clone() } else { s.tracks.clone() }
+            track_ids_from(rows.view_of(), 0u64)
+        }
+        .Artist => {
+            let rows = if s.signed_in && s.artist_tracks.len() > 0u64 { s.artist_tracks.clone() } else { s.tracks.clone() }
+            track_ids_from(rows.view_of(), 10u64)
+        }
+        .Show => {
+            let rows = if s.signed_in && s.show_episodes.len() > 0u64 { s.show_episodes.clone() } else { s.tracks.clone() }
+            track_ids_from(rows.view_of(), 0u64)
+        }
+        .Search => {
+            let rows = if s.signed_in && !s.search.value.trim().is_empty() && s.search_results.len() > 0u64 { s.search_results.clone() } else { filter_tracks(s.tracks.view_of(), s.search.value) }
+            track_ids_from(rows.view_of(), 0u64)
+        }
+        .Home => track_ids_from(s.tracks.view_of(), 6u64)
+        _ => track_ids_from(s.tracks.view_of(), 8u64)
+    }
+}
+
+pub fn string_index(items: [str], value: str) -> Option<u64> {
+    for i in 0..items.len() { if items[i] == value { return .Some(i) } }
+    .None
+}
+
+pub fn select_track_only(mut s: AppState, id: str) {
+    s.selected_tracks.clear()
+    s.selected_tracks.push(id.clone())
+    s.selection_anchor = id.clone()
+}
+
+pub fn select_track_range(mut s: AppState, id: str) {
+    if s.selection_anchor.is_empty() {
+        select_track_only(mut s, id)
+        return
+    }
+    let ids = selection_row_ids(s)
+    let .Some(anchor_ix) = string_index(ids.view_of(), s.selection_anchor) else {
+        select_track_only(mut s, id)
+        return
+    }
+    let .Some(target_ix) = string_index(ids.view_of(), id) else {
+        select_track_only(mut s, id)
+        return
+    }
+    let first = std.num.min<u64>(anchor_ix, target_ix)
+    let last = std.num.max<u64>(anchor_ix, target_ix)
+    s.selected_tracks.clear()
+    for i in first..last + 1u64 { s.selected_tracks.push(ids[i].clone()) }
 }
 
 pub fn playlist_pinned(s: AppState, id: str) -> bool {
@@ -686,6 +781,7 @@ pub fn artist_card_row(mut v: ui.View<Msg>, zoom: UiLook, key: str, artists: [Ar
 pub fn section_title(mut v: ui.View<Msg>, zoom: UiLook, title: str, detail: str) {
     let title_st = font_style(mut v, zoom, 22.0, ui.FACE_BOLD, text_main(zoom))
     v.text("title", title, title_st)
+    v.describe_heading()
     if !detail.is_empty() {
         let detail_st = font_style(mut v, zoom, 12.5, ui.FACE_REGULAR, text_dim(zoom))
         v.text("detail", detail, detail_st)
@@ -764,6 +860,12 @@ pub fn quick_playlist_tile(mut v: ui.View<Msg>, zoom: UiLook, playlist: Playlist
         clip_children: true
     })
     v.stack_ix(ix, ui.Box { style: tile_st, w: .Fixed(tile_w), h: .Fixed(60.0) }) { mut v =>
+        let open_tile_id = playlist.id.clone()
+        v.on_input_masked(ui.InputMask.of(.Down)) { move e =>
+            if e.kind is .Down { button, clicks } && button is .Left {
+                if clicks >= 1u32 && e.x < tile_w - 52.0 { .Send(.SelectPlaylist { id: open_tile_id.clone() }) } else { .Pass }
+            } else { .Pass }
+        }
         let tile_id = v.scope_id()
         let hot = v.hover_within(tile_id)
         v.row("content", ui.Box { w: .Fill, h: .Fill, align: .Center, gap: 12.0 }) { mut v =>
@@ -816,28 +918,63 @@ pub fn playlist_cards_grid(mut v: ui.View<Msg>, zoom: UiLook, key: str, area_wid
 }
 
 
-pub fn home_shelf_max_page(count: u64, per: u64) -> u64 {
-    if count == 0u64 || per == 0u64 || count <= per { return 0u64 }
-    ((count + per - 1u64) / per) - 1u64
+pub fn home_shelf_content_width(count: u64) -> f32 {
+    if count == 0u64 { return 0.0 }
+    count.to_f32() * 172.0 + (count - 1u64).to_f32() * 7.0
 }
 
-pub fn home_shelf_page_start(page: u64, count: u64, per: u64) -> u64 {
-    let max_page = home_shelf_max_page(count, per)
-    std.num.min<u64>(page, max_page) * per
+pub fn home_shelf_max_offset(count: u64, viewport_width: f32) -> f32 {
+    std.f32.max(0.0, home_shelf_content_width(count) - std.f32.max(0.0, viewport_width))
 }
 
-pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], page: u64) {
+pub fn clamp_home_shelf_offset(offset: f32, count: u64, viewport_width: f32) -> f32 {
+    if !std.f32.is_finite(offset) { return 0.0 }
+    std.f32.clamp(offset, 0.0, home_shelf_max_offset(count, viewport_width))
+}
+
+pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], offset: f32) {
     if playlists.len() == 0u64 { return }
-    let per = card_columns(area_width)
-    let max_page = home_shelf_max_page(playlists.len(), per)
-    let clamped = std.num.min<u64>(page, max_page)
-    let start = home_shelf_page_start(page, playlists.len(), per)
-    let end = std.num.min<u64>(start + per, playlists.len())
+    let viewport_w = std.f32.max(172.0, area_width)
+    let max_offset = home_shelf_max_offset(playlists.len(), viewport_w)
+    let clamped = clamp_home_shelf_offset(offset, playlists.len(), viewport_w)
     v.stack("home-card-shelf", ui.Box { w: .Fill, h: .Fixed(229.0) }) { mut v =>
-        v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0 }) { mut v =>
-            for i in start..end { playlist_card(mut v, zoom, playlists[i], i, covers) }
+        let shelf_id = v.scope_id()
+        let hot = v.hover_within(shelf_id)
+        let clip_st = v.style(ui.Style { clip_children: true })
+        v.row("clip", ui.Box { style: clip_st, w: .Fill, h: .Fill }) { mut v =>
+            if clamped > 0.001 {
+                // A trailing spacer plus end justification gives Blood a nonnegative
+                // layout expression for the negative horizontal lead a scrolling shelf needs.
+                v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0, justify: .End }) { mut v =>
+                    for i in 0..playlists.len() { playlist_card(mut v, zoom, playlists[i], i, covers) }
+                    v.spacer("tail", .Fixed(std.f32.max(0.0, max_offset - clamped)), .Fixed(1.0))
+                }
+            } else {
+                v.row("cards", ui.Box { w: .Fill, h: .Fill, gap: 7.0 }) { mut v =>
+                    for i in 0..playlists.len() { playlist_card(mut v, zoom, playlists[i], i, covers) }
+                }
+            }
         }
-        if max_page > 0u64 {
+        v.on_input_masked(ui.InputMask.of(.Wheel)) { move e =>
+            match e.kind {
+                .Wheel { dx, dy, .. } => {
+                    let horizontal = dx
+                    let shifted = if e.mods.shift { dy } else { 0.0 }
+                    let delta = horizontal + shifted
+                    if delta != 0.0 { .Send(.HomeShelfScroll { dx: delta }) } else { .Pass }
+                }
+                _ => .Pass
+            }
+        }
+        v.on_drag { e =>
+            match e.kind {
+                .Start => .Some(.HomeShelfDragStart)
+                .Move => .Some(.HomeShelfDragMove { dx: e.dx })
+                .End => .Some(.HomeShelfDragEnd { dx: e.dx })
+                .Cancel => .Some(.HomeShelfDragCancel)
+            }
+        }
+        if max_offset > 1.0 && hot {
             v.row("shelf-arrows", ui.Box { w: .Fill, h: .Fill, align: .Center }) { mut v =>
                 let arrow_st = v.style(ui.Style {
                     bg: .Some(ui.Color.over_srgb(panel_black(zoom), panel_soft(zoom), 0.72))
@@ -847,14 +984,14 @@ pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playl
                     border: .Some(panel_line(zoom))
                     font: ui.Font.aligned(zoomed(18.0, zoom), ui.FACE_BOLD, .Center)
                 })
-                if clamped > 0u64 {
+                if clamped > 1.0 {
                     v.button_box("shelf-left", "‹", .Fixed(32.0), .Fixed(32.0), arrow_st, .HomeShelfPage { down: false })
                     v.describe_label("Scroll shelf left")
                 } else {
                     v.spacer("left-space", .Fixed(32.0), .Fixed(32.0))
                 }
                 v.space()
-                if clamped < max_page {
+                if clamped < max_offset - 1.0 {
                     v.button_box("shelf-right", "›", .Fixed(32.0), .Fixed(32.0), arrow_st, .HomeShelfPage { down: true })
                     v.describe_label("Scroll shelf right")
                 } else {
@@ -902,33 +1039,40 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
             quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden)
             section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
-            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_page)
+            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_offset)
             section_title(mut v, zoom, tt(s.russian, "heavy-rotation"), tt(s.russian, "tracks-from-the-current-collection"))
             v.col("tracks", ui.Box { gap: 3.0 }) { mut v =>
                 for i in 0..std.num.min<u64>(6u64, s.tracks.len()) {
-                    track_row(mut v, zoom, s.tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.tracks[i].id))
+                    track_row(mut v, zoom, s.tracks[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, s.tracks[i].id))
                 }
             }
             if s.signed_in && s.top_tracks.len() > 0u64 {
                 section_title(mut v, zoom, tt(s.russian, "your-top-tracks"), tt(s.russian, "most-played-over-the-last-several-months"))
                 v.col("top-rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(5u64, s.top_tracks.len()) { track_row(mut v, zoom, s.top_tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.top_tracks[i].id)) }
+                    for i in 0..std.num.min<u64>(5u64, s.top_tracks.len()) { track_row(mut v, zoom, s.top_tracks[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, s.top_tracks[i].id)) }
                 }
             }
             if s.signed_in && s.recent_tracks.len() > 0u64 {
                 section_title(mut v, zoom, tt(s.russian, "recently-played-2"), tt(s.russian, "jump-back-into-what-you-just-heard"))
                 v.col("recent-rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(5u64, s.recent_tracks.len()) { track_row(mut v, zoom, s.recent_tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.recent_tracks[i].id)) }
+                    for i in 0..std.num.min<u64>(5u64, s.recent_tracks.len()) { track_row(mut v, zoom, s.recent_tracks[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, s.recent_tracks[i].id)) }
                 }
             }
         }
     }
 }
 
-pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false, selected: bool = false) {
+
+pub fn track_rows_dense(s: AppState) -> bool {
+    let sidebar_w = if s.sidebar_hidden { 0.0 } else { if s.window_width < 700.0 { 62.0 } else { 254.0 } }
+    let queue_w = if s.window_width >= 1200.0 && !s.queue_hidden { 306.0 } else { 0.0 }
+    s.window_width - sidebar_w - queue_w < 860.0
+}
+
+pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playback: Playback, compact: bool, covers: [UploadedCover], edit_playlist: bool = false, playlist_target: bool = false, selected: bool = false, drag_reorder: u64 = 0u64, dragging: bool = false) {
     let dense = compact || v.width() < 900.0
     let is_current = if playback.track is .Some(current) { current.id == track.id } else { false }
-    let row_bg = if is_current { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.10) } else if selected { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.16) } else { ui.Color.clear() }
+    let row_bg = if dragging { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.28) } else if is_current { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.10) } else if selected { ui.Color.over_srgb(panel_soft(zoom), spotify_green(zoom), 0.16) } else { ui.Color.clear() }
     let row_st = v.style(ui.Style {
         bg: .Some(row_bg)
         radius: 8.0
@@ -978,15 +1122,51 @@ pub fn track_row(mut v: ui.View<Msg>, zoom: UiLook, track: Track, ix: u64, playb
         tiny_button(mut v, zoom, "play", if is_current && playback.playing { "Pause" } else { "Play" }, is_current, .PlayTrack { id: track.id.clone() })
     }
     let menu_track_id = track.id.clone()
+    let range_track_id = track.id.clone()
+    let toggle_track_id = track.id.clone()
+    let only_track_id = track.id.clone()
+    let play_track_id = track.id.clone()
     v.on_input { move e =>
-        if e.kind is .Down { button, .. } && button is .Right {
-            .Send(.OpenTrackMenuAt { id: menu_track_id.clone(), x: e.rect.x + e.x, y: e.rect.y + e.y })
+        if e.kind is .Down { button, clicks } {
+            if button is .Right {
+                .Send(.OpenTrackMenuAt { id: menu_track_id.clone(), x: e.rect.x + e.x, y: e.rect.y + e.y })
+            } else if button is .Left {
+                if clicks >= 2u32 {
+                    .Send(.PlayTrack { id: play_track_id.clone() })
+                } else if e.mods.shift {
+                    .Send(.SelectTrackRange { id: range_track_id.clone() })
+                } else if e.mods.cmd || e.mods.ctrl {
+                    .Send(.ToggleTrackSelected { id: toggle_track_id.clone() })
+                } else {
+                    .Pass
+                }
+            } else { .Pass }
         } else { .Pass }
     }
+    if drag_reorder != 0u64 {
+        v.on_drag { e =>
+            if drag_reorder == 1u64 {
+                match e.kind {
+                    .Start => .Some(.PlaylistDragStart { ix })
+                    .Move => .Some(.PlaylistDragMove { ix, dy: e.dy })
+                    .End => .Some(.PlaylistDragEnd { ix, dy: e.dy })
+                    .Cancel => .Some(.PlaylistDragCancel)
+                }
+            } else {
+                match e.kind {
+                    .Start => .Some(.QueueDragStart { ix })
+                    .Move => .Some(.QueueDragMove { ix, dy: e.dy })
+                    .End => .Some(.QueueDragEnd { ix, dy: e.dy })
+                    .Cancel => .Some(.QueueDragCancel)
+                }
+            }
+        }
+    }
+    v.on_click(.SelectTrackOnly { id: only_track_id })
 }
 
-pub fn track_menu_height(editable: bool, queued: bool) -> f32 {
-    392.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 117.0 } else { 0.0 })
+pub fn track_menu_height(editable: bool, queued: bool, picker_open: bool = false, picker_rows: u64 = 0u64) -> f32 {
+    431.0 + (if editable { 39.0 } else { 0.0 }) + (if queued { 117.0 } else { 0.0 }) + (if picker_open { 39.0 * picker_rows.to_f32() } else { 0.0 })
 }
 
 pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
@@ -995,7 +1175,9 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
     if find_track_any(s, s.track_menu_id) is .Some(track) {
         let editable = selected_playlist_editable(s)
         let queued = queue_index(s, track.id) is .Some(_)
-        let menu_h = track_menu_height(editable, queued)
+        let editable_targets = editable_playlist_indices(s)
+        let picker_rows = if s.track_menu_playlist_picker { std.num.max(1u64, std.num.min<u64>(5u64, editable_targets.len())) } else { 0u64 }
+        let menu_h = track_menu_height(editable, queued, s.track_menu_playlist_picker, picker_rows)
         let x = if s.menu_x > 0.0 { s.menu_x + 4.0 } else { (v.width() - 310.0) / 2.0 }
         let y = if s.menu_y > 0.0 { s.menu_y + 4.0 } else { (v.height() - menu_h) / 2.0 }
         x = std.f32.clamp(x, 0.0, std.f32.max(0.0, v.width() - 318.0))
@@ -1016,6 +1198,17 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
                         tiny_button(mut v, zoom, "play", "Play", false, .PlayTrack { id: track.id.clone() })
                         tiny_button(mut v, zoom, "queue", "Add to queue", false, .QueueTrack { id: track.id.clone() })
                         tiny_button(mut v, zoom, "play-next", "Play next", false, .QueuePlayNext { id: track.id.clone() })
+                        tiny_button(mut v, zoom, "add-to-playlist", if s.track_menu_playlist_picker { "Add to playlist ▾" } else { "Add to playlist ▸" }, s.track_menu_playlist_picker, .ToggleTrackMenuPlaylistPicker)
+                        if s.track_menu_playlist_picker {
+                            if editable_targets.len() == 0u64 {
+                                let none_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
+                                v.text("no-editable-playlists", "Create a playlist first", none_st)
+                            }
+                            for target_pos in 0..std.num.min<u64>(5u64, editable_targets.len()) {
+                                let playlist = s.playlists[editable_targets[target_pos]]
+                                tiny_button(mut v, zoom, "playlist-target${target_pos}", playlist_leaf_name(playlist.name), false, .PlaylistAddTrackTo { playlist_id: playlist.id.clone(), track_id: track.id.clone() })
+                            }
+                        }
                         tiny_button(mut v, zoom, "select", if track_selected(s, track.id) { "Remove from selection" } else { "Select for batch actions" }, track_selected(s, track.id), .ToggleTrackSelected { id: track.id.clone() })
                         if editable {
                             tiny_button(mut v, zoom, "playlist", "Add to selected playlist", false, .PlaylistAdd { id: track.id.clone() })
@@ -1034,6 +1227,25 @@ pub fn track_menu_overlay(s: AppState, mut v: ui.View<Msg>) {
             }
         }
     }
+}
+
+pub fn playlist_editable_target(s: AppState, playlist: Playlist) -> bool {
+    if playlist.id == "liked" { return false }
+    if s.signed_in { return !playlist.owner_id.is_empty() && playlist.owner_id == s.profile_id }
+    playlist.owner == "You"
+}
+
+pub fn playlist_index(s: AppState, id: str) -> Option<u64> {
+    for i in 0..s.playlists.len() { if s.playlists[i].id == id { return .Some(i) } }
+    .None
+}
+
+pub fn editable_playlist_indices(s: AppState) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..s.playlists.len() {
+        if playlist_editable_target(s, s.playlists[i]) { out.push(i) }
+    }
+    move out
 }
 
 pub fn selected_playlist_editable(s: AppState) -> bool {
@@ -1078,7 +1290,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
                 ui.kit.callout(mut v, "empty", .Info, "No matches", "Try a track, artist or album name. Online Spotify search is enabled after sign-in.", kit_theme(s))
             } else {
                 v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..results.len() { track_row(mut v, zoom, results[i], i, s.playback, false, s.covers.view_of(), false, selected_playlist_editable(s), track_selected(s, results[i].id)) }
+                    for i in 0..results.len() { track_row(mut v, zoom, results[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, selected_playlist_editable(s), track_selected(s, results[i].id)) }
                 }
             }
             if albums.len() > 0u64 {
@@ -1092,7 +1304,7 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             if episodes.len() > 0u64 {
                 section_title(mut v, zoom, "Episodes", "Podcast episodes matching your search")
                 v.col("episode-rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(5u64, episodes.len()) { track_row(mut v, zoom, episodes[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, episodes[i].id)) }
+                    for i in 0..std.num.min<u64>(5u64, episodes.len()) { track_row(mut v, zoom, episodes[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, episodes[i].id)) }
                 }
             }
             if shows.len() > 0u64 {
@@ -1101,6 +1313,14 @@ pub fn search_page(s: AppState, mut v: ui.View<Msg>) {
             }
         }
     }
+}
+
+pub fn playlist_matches_filter(playlist: Playlist, query: str) -> bool {
+    let needle = std.text.ascii_lower_str(query.trim())
+    if needle.is_empty() { return true }
+    std.text.ascii_lower_str(playlist.name).contains(needle)
+        || std.text.ascii_lower_str(playlist.owner).contains(needle)
+        || std.text.ascii_lower_str(playlist.description).contains(needle)
 }
 
 pub fn playlist_folder(name: str) -> str {
@@ -1192,7 +1412,7 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             }
             if s.library_tab == 0u64 {
                 v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, zoom, s.tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.tracks[i].id)) }
+                    for i in 0..std.num.min<u64>(8u64, s.tracks.len()) { track_row(mut v, zoom, s.tracks[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, s.tracks[i].id)) }
                 }
             }
             if (s.library_tab == 0u64 || s.library_tab == 2u64) && s.albums.len() > 0u64 {
@@ -1210,7 +1430,7 @@ pub fn library_page(s: AppState, mut v: ui.View<Msg>) {
             if s.library_tab == 0u64 && s.local_tracks.len() > 0u64 {
                 section_title(mut v, zoom, "Local files", "Audio files indexed for playback through this computer")
                 v.col("local-rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(20u64, s.local_tracks.len()) { track_row(mut v, zoom, s.local_tracks[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, s.local_tracks[i].id)) }
+                    for i in 0..std.num.min<u64>(20u64, s.local_tracks.len()) { track_row(mut v, zoom, s.local_tracks[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, s.local_tracks[i].id)) }
                 }
             }
         }
@@ -1276,7 +1496,7 @@ pub fn album_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
+                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
             }
         }
     }
@@ -1313,13 +1533,13 @@ pub fn artist_page(s: AppState, mut v: ui.View<Msg>) {
             }
             section_title(mut v, zoom, "Popular", "Top tracks reported by Spotify")
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, zoom, rows[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
+                for i in 0..std.num.min<u64>(10u64, rows.len()) { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
             }
             let liked = liked_tracks_for_artist(s.tracks.view_of(), artist.name)
             if liked.len() > 0u64 {
                 section_title(mut v, zoom, "Liked songs", "Your liked songs by this artist")
                 v.col("liked-rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..std.num.min<u64>(5u64, liked.len()) { track_row(mut v, zoom, liked[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, liked[i].id)) }
+                    for i in 0..std.num.min<u64>(5u64, liked.len()) { track_row(mut v, zoom, liked[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, liked[i].id)) }
                 }
             }
             if s.artist_albums.len() > 0u64 {
@@ -1372,7 +1592,7 @@ pub fn show_page(s: AppState, mut v: ui.View<Msg>) {
                 ui.kit.callout(mut v, "empty", .Info, "No episodes loaded", "Fixture episodes appear in demo mode; connect Spotify and reopen a podcast for its live episode list.", kit_theme(s))
             } else {
                 v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                    for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, false, s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
+                    for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), false, false, track_selected(s, rows[i].id)) }
                 }
             }
         }
@@ -1417,7 +1637,7 @@ pub fn playlist_page(s: AppState, mut v: ui.View<Msg>) {
                 }
             }
             v.col("rows", ui.Box { gap: 3.0 }) { mut v =>
-                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, false, s.covers.view_of(), editable, false, track_selected(s, rows[i].id)) }
+                for i in 0..rows.len() { track_row(mut v, zoom, rows[i], i, s.playback, track_rows_dense(s), s.covers.view_of(), editable, false, track_selected(s, rows[i].id), if editable { 1u64 } else { 0u64 }, s.playlist_drag_active && s.playlist_drag_ix == i) }
             }
         }
     }
@@ -1736,23 +1956,33 @@ pub fn sidebar(s: AppState, mut v: ui.View<Msg>) {
         if !narrow {
             let head_st = font_style(mut v, zoom, 11.0, ui.FACE_BOLD, text_dim(zoom))
             v.text("playlists-title", tt(s.russian, "playlists"), head_st)
+            ui.kit.field(mut v, "library-filter", if s.russian { "Фильтр библиотеки" } else { "Filter library" }, s.library_filter, kit_theme(s), |move c| .LibraryFilterChange { change: move c })
+            let filtering = !s.library_filter.value.trim().is_empty()
             v.scroll("playlists", ui.Box { h: .Fill, w: .Fill }) { mut v =>
                 v.col("items", ui.Box { gap: 2.0 }) { mut v =>
                     let current_folder = ""
+                    let shown = 0u64
                     for i in playlist_ordered_indices(s) {
                         let p = s.playlists[i]
-                        let folder = playlist_folder(p.name)
-                        if folder != current_folder {
-                            current_folder = folder.clone()
-                            if !folder.is_empty() {
-                                let folder_st = v.style(ui.Style { color: .Some(text_dim(zoom)), pad: ui.Insets.xy(10.0, 4.0), font: ui.Font.sized(zoomed(11.0, zoom), ui.FACE_BOLD) })
-                                let marker = if folder_collapsed(s, folder) { "+ ${folder}" } else { "- ${folder}" }
-                                v.button_box("folder${i}", marker, .Fill, .Fixed(28.0), folder_st, .TogglePlaylistFolder { name: folder.clone() })
+                        if playlist_matches_filter(p, s.library_filter.value) {
+                            let folder = if filtering { "" } else { playlist_folder(p.name) }
+                            if folder != current_folder {
+                                current_folder = folder.clone()
+                                if !folder.is_empty() {
+                                    let folder_st = v.style(ui.Style { color: .Some(text_dim(zoom)), pad: ui.Insets.xy(10.0, 4.0), font: ui.Font.sized(zoomed(11.0, zoom), ui.FACE_BOLD) })
+                                    let marker = if folder_collapsed(s, folder) { "+ ${folder}" } else { "- ${folder}" }
+                                    v.button_box("folder${i}", marker, .Fill, .Fixed(28.0), folder_st, .TogglePlaylistFolder { name: folder.clone() })
+                                }
+                            }
+                            if folder.is_empty() || !folder_collapsed(s, folder) {
+                                sidebar_playlist_row(mut v, zoom, p, i, s.page is .Playlist && s.selected_playlist == p.id, playlist_pinned(s, p.id), !folder.is_empty(), s.covers.view_of())
+                                shown += 1u64
                             }
                         }
-                        if folder.is_empty() || !folder_collapsed(s, folder) {
-                            sidebar_playlist_row(mut v, zoom, p, i, s.page is .Playlist && s.selected_playlist == p.id, playlist_pinned(s, p.id), !folder.is_empty(), s.covers.view_of())
-                        }
+                    }
+                    if filtering && shown == 0u64 {
+                        let empty_st = font_style(mut v, zoom, 11.0, ui.FACE_REGULAR, text_dim(zoom))
+                        v.text("filter-empty", if s.russian { "Ничего не найдено" } else { "No library matches" }, empty_st)
                     }
                 }
             }
@@ -1855,7 +2085,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
             let at = s.queue_list.shown()
             v.list("entries", ui.Box.fill(), at) { mut v =>
                 for ix in at.first..at.end {
-                    if ix < s.queue.len() { track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of()) }
+                    if ix < s.queue.len() { track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix) }
                 }
             }
             v.on_input { move e =>
@@ -1886,7 +2116,7 @@ pub fn queue_panel(s: AppState, mut v: ui.View<Msg>) {
                             v.text("source${ix}", source, source_st)
                             last_source = source.clone()
                         }
-                        track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of())
+                        track_row(mut v, zoom, s.queue[ix], ix, s.playback, true, s.covers.view_of(), false, false, track_selected(s, s.queue[ix].id), 2u64, s.queue_drag_active && s.queue_drag_ix == ix)
                     }
                 }
                 if s.queue_history.len() > 0u64 && (s.queue_tab == 1u64 || s.queue_tab == 0u64) {
@@ -1975,12 +2205,14 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
                 let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
                 ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: seek_w }, kit_theme(s), |x| .Seek { value: x })
+                v.describe_range(s.playback.progress_ms.to_f32(), 0.0, duration, true, true)
                 v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
             }
             v.row("volume-row", ui.Box { w: .Fill, align: .Center, gap: 7.0 }) { mut v =>
                 v.space()
                 tiny_button(mut v, zoom, "vol-down", if s.playback.volume == 0u64 { "M" } else { "M" }, s.playback.volume == 0u64, .ToggleMute)
                 ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: std.f32.clamp(seek_w - 20.0, 80.0, 180.0) }, kit_theme(s), |x| .Volume { value: x })
+                v.describe_range(s.playback.volume.to_f32(), 0.0, 100.0, true, true)
                 v.space()
             }
         }
@@ -2016,6 +2248,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
                 v.text("elapsed", format_ms(s.playback.progress_ms), time_st)
                 let duration = if s.playback.track is .Some(track) { track.duration_ms.to_f32() } else { 1.0 }
                 ui.kit.slider(mut v, "seek", "Playback position", s.playback.progress_ms.to_f32(), ui.kit.SliderSpec { min: 0.0, max: duration, width: if compact { 210.0 } else { 360.0 } }, kit_theme(s), |x| .Seek { value: x })
+                v.describe_range(s.playback.progress_ms.to_f32(), 0.0, duration, true, true)
                 v.text("total", if s.playback.track is .Some(track) { format_ms(track.duration_ms) } else { "0:00" }, time_st)
             }
         }
@@ -2026,6 +2259,7 @@ pub fn playback_bar(s: AppState, mut v: ui.View<Msg>) {
             }
             tiny_button(mut v, zoom, "vol-down", if s.playback.volume == 0u64 { "M" } else { if compact { "M" } else { tt(s.russian, "mute") } }, s.playback.volume == 0u64, .ToggleMute)
             ui.kit.slider(mut v, "volume", "Volume", s.playback.volume.to_f32(), ui.kit.SliderSpec { min: 0.0, max: 100.0, width: if compact { 68.0 } else { 92.0 } }, kit_theme(s), |x| .Volume { value: x })
+            v.describe_range(s.playback.volume.to_f32(), 0.0, 100.0, true, true)
             if !compact { tiny_button(mut v, zoom, "vol-up", "+", false, .VolumeUp) }
         }
     }
@@ -2360,6 +2594,10 @@ pub fn search_field_id() -> ui.Id {
     ui.key("root").child("main").child("body").child("center").child("topbar").child("search-wrap").child("search")
 }
 
+pub fn track_menu_play_button_id() -> ui.Id {
+    ui.key("track-menu-overlay").child("position").child("center").child("menu").child("play")
+}
+
 pub fn open_current_artist(mut s: AppState) needs { std.sys.Env, std.sys.Fs } {
     if s.playback.track is .Some(track) {
         let first_artist = if (track.artists.find(",") ?? 18446744073709551615u64) < track.artists.len() { track.artists[..(track.artists.find(",") ?? 0u64)].trim().clone() } else { track.artists.clone() }
@@ -2452,6 +2690,7 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     shortcut_help_overlay(s, mut v)
     command_palette_overlay(s, mut v)
     v.key(.Space, ui.Mods {}, .PlayPause)
+    v.key(.Escape, ui.Mods {}, .BatchClearSelection)
     v.key(.Right, ui.Mods { ctrl: true }, .Next)
     v.key(.Right, ui.Mods { cmd: true }, .Next)
     v.key(.Left, ui.Mods { ctrl: true }, .Previous)
@@ -2490,6 +2729,11 @@ pub fn draw(s: AppState, mut v: ui.View<Msg>) {
     v.key(ui.KeyIn.Char { ch: 109u32 }, ui.Mods {}, .ToggleMute)
     v.key(ui.KeyIn.Char { ch: 115u32 }, ui.Mods {}, .ToggleShuffle)
     v.key(ui.KeyIn.Char { ch: 114u32 }, ui.Mods {}, .CycleRepeat)
+    v.key(ui.KeyIn.Char { ch: 81u32 }, ui.Mods { shift: true }, .BatchQueueSelected)
+    v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods { shift: true }, .BatchQueueSelected)
+    v.key(ui.KeyIn.Char { ch: 78u32 }, ui.Mods { shift: true }, .BatchPlayNextSelected)
+    v.key(ui.KeyIn.Char { ch: 110u32 }, ui.Mods { shift: true }, .BatchPlayNextSelected)
+    v.key(.Delete, ui.Mods {}, .BatchPlaylistRemoveSelected)
     // Blood's Linux shell consumes primary-modifier+Q as application quit before app dispatch,
     // so upstream's Ctrl+Shift+Q queue chord cannot be received here; bare Q remains wired.
     v.key(ui.KeyIn.Char { ch: 113u32 }, ui.Mods {}, .ToggleQueuePanel)
@@ -2603,8 +2847,47 @@ pub fn queue_index(s: AppState, id: str) -> Option<u64> {
     .None
 }
 
+pub fn drag_insert_target(from: u64, dy: f32, row_step: f32, len: u64) -> u64 {
+    if len == 0u64 || row_step <= 0.0 || !std.f32.is_finite(dy) { return from }
+    let steps = ((std.f32.abs(dy) / row_step) + 0.5).to_u64()
+    if dy > 0.0 {
+        std.num.min<u64>(len, from + steps + 1u64)
+    } else if from > steps {
+        from - steps
+    } else {
+        0u64
+    }
+}
+
+pub fn drag_position_target(from: u64, dy: f32, row_step: f32, len: u64) -> u64 {
+    if len == 0u64 || row_step <= 0.0 || !std.f32.is_finite(dy) { return from }
+    let steps = ((std.f32.abs(dy) / row_step) + 0.5).to_u64()
+    if dy > 0.0 {
+        std.num.min<u64>(len - 1u64, from + steps)
+    } else if from > steps {
+        from - steps
+    } else {
+        0u64
+    }
+}
+
 pub fn queue_source_at(s: AppState, ix: u64) -> str {
     if ix < s.queue_sources.len() { s.queue_sources[ix].clone() } else { tt(s.russian, "manual-queue") }
+}
+
+pub fn move_queue_position(mut s: AppState, from: u64, to: u64) -> bool {
+    if from == to || from >= s.queue.len() || to >= s.queue.len() { return false }
+    let item = try { s.queue.remove(from)? } catch { _err => return false }
+    if !(try { s.queue.insert(to, move item)?; true } catch { _err => false }) { return false }
+    if from < s.queue_sources.len() {
+        let source = try { s.queue_sources.remove(from)? } catch { _err => "" }
+        let source_dest = std.num.min<u64>(to, s.queue_sources.len())
+        let _ = try { s.queue_sources.insert(source_dest, move source)?; true } catch { _err => false }
+    }
+    reset_queue_list(mut s)
+    s.queue_dirty = true
+    s.status = "Updated the queue order"
+    true
 }
 
 pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
@@ -2612,12 +2895,7 @@ pub fn move_queue_item(mut s: AppState, id: str, delta_up: bool) {
         let can_move = if delta_up { from > 0u64 } else { from + 1u64 < s.queue.len() }
         if can_move {
             let to = if delta_up { from - 1u64 } else { from + 1u64 }
-            let item = try { s.queue.remove(from)? } catch { _err => return }
-            if try { s.queue.insert(to, move item)?; true } catch { _err => false } {
-                reset_queue_list(mut s)
-                s.queue_dirty = true
-                s.status = "Updated the queue order"
-            }
+            let _ = move_queue_position(mut s, from, to)
         }
     }
 }
@@ -2836,6 +3114,9 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         .ClientChange { change } => {
             let _ = s.client_id.apply_change(change)
         }
+        .LibraryFilterChange { change } => {
+            let _ = s.library_filter.apply_change(change)
+        }
         .CopyTrackLink { id } => {
             s.track_menu_id = ""
             if find_track_any(s, id) is .Some(track) {
@@ -2869,9 +3150,39 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .OpenTrackMenu { id } => {
             s.track_menu_id = id.clone()
+            s.track_menu_playlist_picker = false
+            cmds.focus(track_menu_play_button_id())
         }
         .CloseTrackMenu => {
             s.track_menu_id = ""
+            s.track_menu_playlist_picker = false
+        }
+        .ToggleTrackMenuPlaylistPicker => {
+            s.track_menu_playlist_picker = !s.track_menu_playlist_picker
+        }
+        .PlaylistAddTrackTo { playlist_id, track_id } => {
+            s.track_menu_id = ""
+            s.track_menu_playlist_picker = false
+            let playlist_ix = playlist_index(s, playlist_id)
+            if playlist_ix is .Some(pix) && playlist_editable_target(s, s.playlists[pix]) && find_track_any(s, track_id) is .Some(track) {
+                ensure_offline_playlist(mut s, playlist_id.clone())
+                if offline_playlist_index(s, playlist_id) is .Some(opix) {
+                    let duplicate = false
+                    for existing in s.offline_playlists[opix].tracks { if existing.id == track.id { duplicate = true } }
+                    if duplicate {
+                        s.status = "Track is already in that playlist"
+                    } else {
+                        s.offline_playlists[opix].tracks.push(track.clone())
+                        s.playlists[pix].track_count = s.offline_playlists[opix].tracks.len()
+                        mark_library_dirty(mut s)
+                        s.status = "Added to ${s.playlists[pix].name}"
+                        if s.bridge != 0u64 && s.signed_in {
+                            let uri = track_uri_any(s, track.id)
+                            if !uri.is_empty() { let _ = push_command(s.bridge, .PlaylistAdd { playlist_id: playlist_id.clone(), uri }) }
+                        }
+                    }
+                }
+            }
         }
         .PlaylistNameChange { change } => {
             let _ = s.playlist_name.apply_change(change)
@@ -2954,6 +3265,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 s.status = "Removing track from playlist…"
             } else if !s.signed_in && selected_playlist_editable(s) {
                 let playlist_id = s.selected_playlist.clone()
+                ensure_offline_playlist(mut s, playlist_id.clone())
                 if offline_playlist_index(s, playlist_id) is .Some(pix) {
                     let hit = 0u64
                     let found = false
@@ -2968,12 +3280,55 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
                 }
             }
         }
+        .PlaylistDragStart { ix } => {
+            s.playlist_drag_active = true
+            s.playlist_drag_ix = ix
+            s.playlist_drag_dy = 0.0
+        }
+        .PlaylistDragMove { ix, dy } => {
+            if s.playlist_drag_active && s.playlist_drag_ix == ix { s.playlist_drag_dy = dy }
+        }
+        .PlaylistDragEnd { ix, dy } => {
+            if s.playlist_drag_active && s.playlist_drag_ix == ix {
+                s.playlist_drag_active = false
+                s.playlist_drag_dy = 0.0
+                let rows = offline_playlist_rows(s, s.selected_playlist)
+                let row_h = if s.window_width < 900.0 { 52.0 } else { 60.0 }
+                let to = drag_insert_target(ix, dy, row_h + 3.0, rows.len())
+                if to != ix && to != ix + 1u64 { cmds.send(.PlaylistMove { from: ix, to }) }
+            }
+        }
+        .PlaylistDragCancel => {
+            s.playlist_drag_active = false
+            s.playlist_drag_dy = 0.0
+        }
+        .QueueDragStart { ix } => {
+            s.queue_drag_active = true
+            s.queue_drag_ix = ix
+            s.queue_drag_dy = 0.0
+        }
+        .QueueDragMove { ix, dy } => {
+            if s.queue_drag_active && s.queue_drag_ix == ix { s.queue_drag_dy = dy }
+        }
+        .QueueDragEnd { ix, dy } => {
+            if s.queue_drag_active && s.queue_drag_ix == ix {
+                s.queue_drag_active = false
+                s.queue_drag_dy = 0.0
+                let to = drag_position_target(ix, dy, 55.0, s.queue.len())
+                let _ = move_queue_position(mut s, ix, to)
+            }
+        }
+        .QueueDragCancel => {
+            s.queue_drag_active = false
+            s.queue_drag_dy = 0.0
+        }
         .PlaylistMove { from, to } => {
             if s.bridge != 0u64 && s.signed_in && !s.selected_playlist.is_empty() && from != to && from < s.playlist_tracks.len() && to <= s.playlist_tracks.len() {
                 let _ = push_command(s.bridge, .PlaylistMove { playlist_id: s.selected_playlist.clone(), from, to })
                 s.status = "Reordering playlist…"
             } else if !s.signed_in && selected_playlist_editable(s) {
                 let playlist_id = s.selected_playlist.clone()
+                ensure_offline_playlist(mut s, playlist_id.clone())
                 if offline_playlist_index(s, playlist_id) is .Some(pix) {
                     let len = s.offline_playlists[pix].tracks.len()
                     if from < len && to <= len && from != to {
@@ -3269,8 +3624,10 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .OpenTrackMenuAt { id, x, y } => {
             s.track_menu_id = id.clone()
+            s.track_menu_playlist_picker = false
             s.menu_x = x
             s.menu_y = y
+            cmds.focus(track_menu_play_button_id())
         }
         .SetQueueTab { tab } => {
             if tab < 2u64 { s.queue_tab = tab }
@@ -3362,7 +3719,36 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             }
         }
         .ToggleTrackSelected { id } => {
-            if track_selected(s, id) { remove_string(mut s.selected_tracks, id) } else { s.selected_tracks.push(id.clone()) }
+            if track_selected(s, id) { remove_string(mut s.selected_tracks, id.clone()) } else { s.selected_tracks.push(id.clone()) }
+            s.selection_anchor = id.clone()
+        }
+        .SelectTrackOnly { id } => {
+            select_track_only(mut s, id)
+        }
+        .SelectTrackRange { id } => {
+            select_track_range(mut s, id)
+        }
+        .BatchPlayNextSelected => {
+            let added = 0u64
+            let current_id = if s.playback.track is .Some(cur) { cur.id } else { "" }
+            let at = track_index(s.queue.view_of(), current_id).unwrap_or(0u64)
+            let dest = if s.queue.len() == 0u64 { 0u64 } else { std.num.min<u64>(at + 1u64, s.queue.len()) }
+            let pos = s.selected_tracks.len()
+            while pos > 0u64 {
+                pos -= 1u64
+                let id = s.selected_tracks[pos].clone()
+                if find_track_any(s, id) is .Some(track) {
+                    if try { s.queue.insert(dest, track.clone())?; true } catch { _err => false } {
+                        let _ = try { s.queue_sources.insert(dest, tt(s.russian, "play-next"))?; true } catch { _err => false }
+                        added += 1u64
+                    }
+                }
+            }
+            if added > 0u64 {
+                reset_queue_list(mut s)
+                s.queue_dirty = true
+            }
+            s.status = if s.russian { "Следующими: ${added}" } else { "Playing ${added} selected tracks next" }
         }
         .BatchQueueSelected => {
             let added = 0u64
@@ -3418,6 +3804,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .BatchPlaylistRemoveSelected => {
             let removed = 0u64
+            if selected_playlist_editable(s) { ensure_offline_playlist(mut s, s.selected_playlist.clone()) }
             if selected_playlist_editable(s) && offline_playlist_index(s, s.selected_playlist) is .Some(pix) {
                 for id in s.selected_tracks {
                     let hit = 0u64
@@ -3441,6 +3828,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .BatchClearSelection => {
             s.selected_tracks.clear()
+            s.selection_anchor = ""
         }
         .CycleLibraryTab => {
             s.library_tab = (s.library_tab + 1u64) % 5u64
@@ -3482,13 +3870,32 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.window_width = info.w
         }
         .HomeShelfPage { down } => {
-            let per = card_columns(card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden))
-            let max_page = home_shelf_max_page(s.playlists.len(), per)
-            if down {
-                if s.home_shelf_page < max_page { s.home_shelf_page += 1u64 }
-            } else if s.home_shelf_page > 0u64 {
-                s.home_shelf_page -= 1u64
-            }
+            let viewport = card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden)
+            let delta = if down { viewport } else { -viewport }
+            s.home_shelf_offset = clamp_home_shelf_offset(s.home_shelf_offset + delta, s.playlists.len(), viewport)
+            s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
+        }
+        .HomeShelfScroll { dx } => {
+            let viewport = card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden)
+            s.home_shelf_offset = clamp_home_shelf_offset(s.home_shelf_offset + dx, s.playlists.len(), viewport)
+            s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
+        }
+        .HomeShelfDragStart => {
+            s.home_shelf_drag_origin = s.home_shelf_offset
+        }
+        .HomeShelfDragMove { dx } => {
+            let viewport = card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden)
+            s.home_shelf_offset = clamp_home_shelf_offset(s.home_shelf_drag_origin - dx, s.playlists.len(), viewport)
+            s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
+        }
+        .HomeShelfDragEnd { dx } => {
+            let viewport = card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden)
+            s.home_shelf_offset = clamp_home_shelf_offset(s.home_shelf_drag_origin - dx, s.playlists.len(), viewport)
+            s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
+            s.home_shelf_drag_origin = s.home_shelf_offset
+        }
+        .HomeShelfDragCancel => {
+            s.home_shelf_drag_origin = s.home_shelf_offset
         }
         .Tick => {
             if s.page is .Settings { s.cache_bytes = media_cache_size() }

@@ -266,13 +266,13 @@ pub fn demo_tracks() -> Vec<Track> {
 pub fn demo_playlists() -> Vec<Playlist> {
     [
         Playlist { id: "liked", uri: "spotify:collection:tracks", name: "Liked Songs", owner: "You", track_count: 14, cover: 0x5b45c7 }
+        Playlist { id: "commute", uri: "spotify:playlist:commute", name: "Focus/Morning commute", owner: "You", owner_id: "demo-owner", description: "Bright synthetic fixture picks for the first train.", track_count: 26, cover: 0x7b6477 }
         Playlist { id: "discover", uri: "spotify:playlist:discover", name: "Discover Weekly", owner: "Spotify", description: "Your weekly mixtape of fresh music.", track_count: 30, cover: 0x557a62 }
         Playlist { id: "latenight", uri: "spotify:playlist:latenight", name: "Late night focus", owner: "Carmine", description: "Quiet electronics for the end of the day.", track_count: 42, cover: 0xbd7a3f }
         Playlist { id: "sunday", uri: "spotify:playlist:sunday", name: "Sunday morning", owner: "Carmine", description: "Soft music for a slow start.", track_count: 28, cover: 0x7aa45d }
         Playlist { id: "running", uri: "spotify:playlist:running", name: "Running 2026", owner: "Carmine", description: "A steady cadence.", track_count: 35, cover: 0xa95745 }
         Playlist { id: "release", uri: "spotify:playlist:release", name: "Release Radar", owner: "Spotify", description: "New music from artists you follow.", track_count: 30, cover: 0x668d9f }
         Playlist { id: "berlin", uri: "spotify:playlist:berlin", name: "Berlin nights", owner: "Carmine", description: "Club-shaped electronics.", track_count: 51, cover: 0x30343f }
-        Playlist { id: "commute", uri: "spotify:playlist:commute", name: "Morning commute", owner: "Carmine", description: "Bright synthetic fixture picks for the first train.", track_count: 26, cover: 0x7b6477 }
     ]
 }
 
