@@ -1927,7 +1927,7 @@ pub fn mini_player(s: AppState, mut v: ui.View<Msg>) {
             v.col("mini-content", ui.Box { w: .Fixed(content_w), h: .Fill, gap: 16.0, align: .Center }) { mut v =>
                 v.row("mini-head", ui.Box { w: .Fill, align: .Center }) { mut v =>
                     let brand_st = font_style(mut v, zoom, 12.0, ui.FACE_BOLD, spotify_green(zoom))
-                    v.text("brand", "Spotiblood mini", brand_st)
+                    v.text("brand", if s.fullscreen { "Spotiblood fullscreen" } else { "Spotiblood mini" }, brand_st)
                     v.space()
                     tiny_button(mut v, zoom, "expand", if s.fullscreen { tt(s.russian, "exit-fullscreen") } else { tt(s.russian, "full-player") }, false, if s.fullscreen { .ToggleFullscreen } else { .ToggleMini })
                 }
