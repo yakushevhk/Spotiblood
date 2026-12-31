@@ -755,6 +755,7 @@ test "palette focus targets include field and only filtered action controls" {
     let all_targets = modal_focus_targets(s)
     assert all_targets.len() == palette_rows(false).len() + 1u64
     assert all_targets[0] == palette_field_id()
+    assert all_targets[all_targets.len() - 1u64] == palette_control_id("shortcuts")
     s.palette_query.set("library")
     let filtered = modal_focus_targets(s)
     assert filtered.len() == 2u64
