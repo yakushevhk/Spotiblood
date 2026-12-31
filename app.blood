@@ -330,6 +330,7 @@ pub struct AppState {
     pub home_shelf_page: u64 = 0
     pub home_shelf_offset: f32 = 0.0
     pub home_shelf_drag_origin: f32 = 0.0
+    pub home_shelf_dragging: bool = false
     pub home_shelf_hot: bool = false
     pub window_width: f32 = 1240.0
     pub library_tab: u64 = 0
@@ -1026,12 +1027,15 @@ pub fn home_shelf_visible_range(offset: f32, count: u64, viewport_width: f32) ->
     (first, std.num.max<u64>(first, last))
 }
 
-pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], offset: f32, hot_state: bool) {
+pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playlists: [Playlist], covers: [UploadedCover], offset: f32, hot_state: bool, dragging: bool) {
     if playlists.len() == 0u64 { return }
     let viewport_w = std.f32.max(172.0, area_width)
     let max_offset = home_shelf_max_offset(playlists.len(), viewport_w)
     let clamped = clamp_home_shelf_offset(offset, playlists.len(), viewport_w)
     v.stack("home-card-shelf", ui.Box { w: .Fill, h: .Fixed(229.0) }) { mut v =>
+        // Wheel and arrow changes glide through Blood's motion system like the upstream
+        // shelf. Pointer drags remain direct one-to-one manipulation while the button is held.
+        let shown_offset = if dragging { clamped } else { v.spring("offset", clamped, motion.SETTLE) }
         let shelf_id = v.scope_id()
         let hot = v.hover_within(shelf_id) || hot_state
         let clip_st = v.style(ui.Style { clip_children: true })
@@ -1040,8 +1044,8 @@ pub fn home_card_shelf(mut v: ui.View<Msg>, zoom: UiLook, area_width: f32, playl
             // visible card window, clip its trailing partial card to the exact content width,
             // and use end justification so the resulting positive-width row lands at -offset.
             let stride = 179.0
-            let content_w = viewport_w + clamped
-            let (first, last) = home_shelf_visible_range(clamped, playlists.len(), viewport_w)
+            let content_w = viewport_w + shown_offset
+            let (first, last) = home_shelf_visible_range(shown_offset, playlists.len(), viewport_w)
             v.row("cards", ui.Box { w: .Fill, h: .Fill, justify: .End }) { mut v =>
                 let lead = first.to_f32() * stride
                 if lead > 0.0 { v.spacer("lead", .Fixed(lead), .Fixed(1.0)) }
@@ -1155,7 +1159,7 @@ pub fn home_page(s: AppState, mut v: ui.View<Msg>) {
             section_title(mut v, zoom, tt(s.russian, "good-evening"), "")
             quick_access_grid(mut v, zoom, s.playlists.view_of(), s.covers.view_of(), s.sidebar_hidden, s.queue_hidden, s.queue_width)
             section_title(mut v, zoom, tt(s.russian, "made-for-you"), tt(s.russian, "your-library-new-releases-and-the-queue-are-one"))
-            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden, s.queue_width), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_offset, s.home_shelf_hot)
+            home_card_shelf(mut v, zoom, card_area_width(v.width(), s.sidebar_hidden, s.queue_hidden, s.queue_width), s.playlists.view_of(), s.covers.view_of(), s.home_shelf_offset, s.home_shelf_hot, s.home_shelf_dragging)
             // Upstream Home continues with horizontal media-card shelves rather than a dense
             // track table. Keep these as cards even in the deterministic fixture.
             if s.albums.len() > 0u64 {
@@ -4204,6 +4208,7 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
         }
         .HomeShelfDragStart => {
             s.home_shelf_drag_origin = s.home_shelf_offset
+            s.home_shelf_dragging = true
         }
         .HomeShelfDragMove { dx } => {
             let viewport = window_card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden, s.queue_width)
@@ -4211,12 +4216,14 @@ pub fn on(mut s: AppState, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { ui.Win
             s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
         }
         .HomeShelfDragEnd { dx } => {
+            s.home_shelf_dragging = false
             let viewport = window_card_area_width(s.window_width, s.sidebar_hidden, s.queue_hidden, s.queue_width)
             s.home_shelf_offset = clamp_home_shelf_offset(s.home_shelf_drag_origin - dx, s.playlists.len(), viewport)
             s.home_shelf_page = if s.home_shelf_offset > 1.0 { 1u64 } else { 0u64 }
             s.home_shelf_drag_origin = s.home_shelf_offset
         }
         .HomeShelfDragCancel => {
+            s.home_shelf_dragging = false
             s.home_shelf_drag_origin = s.home_shelf_offset
         }
         .HomeShelfHover { inside } => {

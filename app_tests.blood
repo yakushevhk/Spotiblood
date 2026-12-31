@@ -84,9 +84,11 @@ test "home shelf scrolls continuously and clamps partial overflow" {
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfPage { down: true }, mut cmds) }
     assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true))
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragStart, mut cmds) }
+    assert s.home_shelf_dragging
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragMove { dx: 120.0 }, mut cmds) }
     assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true)) - 120.0
     provide { std.sys.SystemFs, std.sys.Env.Snapshot, ui.WindowHost } { on(mut s, .HomeShelfDragEnd { dx: 120.0 }, mut cmds) }
+    assert !s.home_shelf_dragging
     assert s.home_shelf_offset == home_shelf_max_offset(8u64, card_area_width(1280.0, false, true)) - 120.0
 }
 
